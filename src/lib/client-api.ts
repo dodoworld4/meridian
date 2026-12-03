@@ -489,7 +489,7 @@ export const api = {
       body: JSON.stringify({ provider, count }),
     }),
 
-  updateProspect: (id: string, patch: Partial<{ status: string; notes: string }>) =>
+  updateProspect: (id: string, patch: Partial<{ status: string; notes: string; watched: boolean }>) =>
     request<{ prospect: ProspectDto }>(`/api/prospects/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteProspect: (id: string) => request<{ ok: boolean }>(`/api/prospects/${id}`, { method: "DELETE" }),
   getProspect: (id: string) => request<{ prospect: ProspectDto; activity: ActivityEventDto[] }>(`/api/prospects/${id}`),
