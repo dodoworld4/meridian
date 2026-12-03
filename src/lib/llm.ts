@@ -12,22 +12,31 @@
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 
-type Provider = "anthropic" | "deepseek" | "openai";
+type Provider = "gemini" | "groq" | "anthropic" | "deepseek" | "openai";
 
-function pickProvider(): Provider | null {
+function availableProviders(): Provider[] {
   const forced = (process.env.LLM_PROVIDER || "").toLowerCase();
-  if (forced === "anthropic" && process.env.ANTHROPIC_API_KEY) return "anthropic";
-  if (forced === "deepseek" && process.env.DEEPSEEK_API_KEY) return "deepseek";
-  if (forced === "openai" && process.env.OPENAI_API_KEY) return "openai";
-  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
-  if (process.env.DEEPSEEK_API_KEY) return "deepseek";
-  if (process.env.OPENAI_API_KEY) return "openai";
-  return null;
+  const preferred: Provider[] = ["gemini", "groq", "anthropic", "deepseek", "openai"];
+  const configured: Provider[] = preferred.filter((p) => {
+    if (p === "gemini") return Boolean(process.env.GEMINI_API_KEY);
+    if (p === "groq") return Boolean(process.env.GROQ_API_KEY);
+    if (p === "anthropic") return Boolean(process.env.ANTHROPIC_API_KEY);
+    if (p === "deepseek") return Boolean(process.env.DEEPSEEK_API_KEY);
+    return Boolean(process.env.OPENAI_API_KEY);
+  });
+  if (forced && configured.includes(forced as Provider)) {
+    return [forced as Provider, ...configured.filter((p) => p !== forced)];
+  }
+  return configured;
 }
 
-export function aiConfigured(): { llm: boolean; search: boolean; provider: Provider | null } {
-  const provider = pickProvider();
-  return { llm: provider !== null, search: Boolean(process.env.TAVILY_API_KEY), provider };
+function pickProvider(): Provider | null {
+  return availableProviders()[0] ?? null;
+}
+
+export function aiConfigured(): { llm: boolean; search: boolean; provider: Provider | null; providers: Provider[] } {
+  const providers = availableProviders();
+  return { llm: providers.length > 0, search: Boolean(process.env.TAVILY_API_KEY), provider: providers[0] ?? null, providers };
 }
 
 export class UpstreamError extends Error {
@@ -48,65 +57,98 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms: number): Pro
   }
 }
 
-/** One system+user completion. Returns the text. Throws UpstreamError on HTTP failure. */
-export async function llmComplete(system: string, user: string, opts: { maxTokens?: number; temperature?: number } = {}): Promise<string> {
-  const provider = pickProvider();
-  if (!provider) throw new UpstreamError("No LLM key configured. Set ANTHROPIC_API_KEY, DEEPSEEK_API_KEY or OPENAI_API_KEY.", 500);
-  const maxTokens = opts.maxTokens ?? 3000;
-  const temperature = opts.temperature ?? 0.4;
-  const timeout = 45_000;
-
+async function completeWithProvider(
+  provider: Provider,
+  system: string,
+  user: string,
+  maxTokens: number,
+  temperature: number,
+  timeout: number
+): Promise<string> {
   if (provider === "anthropic") {
-    const res = await fetchWithTimeout(
-      "https://api.anthropic.com/v1/messages",
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-api-key": process.env.ANTHROPIC_API_KEY as string,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: process.env.LLM_MODEL || "claude-sonnet-4-6",
-          max_tokens: maxTokens,
-          temperature,
-          system,
-          messages: [{ role: "user", content: user }],
-        }),
+    const res = await fetchWithTimeout("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": process.env.ANTHROPIC_API_KEY as string,
+        "anthropic-version": "2023-06-01",
       },
-      timeout
-    );
+      body: JSON.stringify({
+        model: process.env.ANTHROPIC_MODEL || process.env.LLM_MODEL || "claude-sonnet-4-6",
+        max_tokens: maxTokens,
+        temperature,
+        system,
+        messages: [{ role: "user", content: user }],
+      }),
+    }, timeout);
     if (!res.ok) throw new UpstreamError(`anthropic ${res.status}: ${(await res.text()).slice(0, 200)}`, res.status);
     const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
     return (data.content || []).filter((b) => b.type === "text").map((b) => b.text || "").join("");
   }
 
-  const base =
-    provider === "deepseek"
-      ? "https://api.deepseek.com"
-      : process.env.LLM_BASE_URL || "https://api.openai.com/v1";
-  const key = provider === "deepseek" ? process.env.DEEPSEEK_API_KEY : process.env.OPENAI_API_KEY;
-  const model = process.env.LLM_MODEL || (provider === "deepseek" ? "deepseek-chat" : "gpt-4o-mini");
-  const res = await fetchWithTimeout(
-    `${base.replace(/\/$/, "")}/chat/completions`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model,
-        max_tokens: maxTokens,
-        temperature,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-      }),
-    },
-    timeout
-  );
+  let base = "";
+  let key = "";
+  let defaultModel = "";
+  if (provider === "gemini") {
+    base = "https://generativelanguage.googleapis.com/v1beta/openai";
+    key = process.env.GEMINI_API_KEY as string;
+    defaultModel = "gemini-2.0-flash";
+  } else if (provider === "groq") {
+    base = "https://api.groq.com/openai/v1";
+    key = process.env.GROQ_API_KEY as string;
+    defaultModel = "llama-3.3-70b-versatile";
+  } else if (provider === "deepseek") {
+    base = "https://api.deepseek.com";
+    key = process.env.DEEPSEEK_API_KEY as string;
+    defaultModel = "deepseek-chat";
+  } else {
+    base = process.env.LLM_BASE_URL || "https://api.openai.com/v1";
+    key = process.env.OPENAI_API_KEY as string;
+    defaultModel = "gpt-4o-mini";
+  }
+
+  const model = provider === "gemini"
+    ? (process.env.GEMINI_MODEL || defaultModel)
+    : provider === "groq"
+      ? (process.env.GROQ_MODEL || defaultModel)
+      : (process.env.LLM_MODEL || defaultModel);
+  const res = await fetchWithTimeout(`${base.replace(/\/$/, "")}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      temperature,
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+    }),
+  }, timeout);
   if (!res.ok) throw new UpstreamError(`${provider} ${res.status}: ${(await res.text()).slice(0, 200)}`, res.status);
   const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
   return data.choices?.[0]?.message?.content ?? "";
+}
+
+/** Try configured providers in priority order; a quota or provider outage falls through to the next key. */
+export async function llmComplete(system: string, user: string, opts: { maxTokens?: number; temperature?: number } = {}): Promise<string> {
+  const providers = availableProviders();
+  if (!providers.length) {
+    throw new UpstreamError("No AI provider configured. Set GEMINI_API_KEY or GROQ_API_KEY (or an existing supported provider key).", 500);
+  }
+  const maxTokens = opts.maxTokens ?? 3000;
+  const temperature = opts.temperature ?? 0.4;
+  const timeout = 45_000;
+  let lastError: unknown;
+  for (const provider of providers) {
+    try {
+      const result = await completeWithProvider(provider, system, user, maxTokens, temperature, timeout);
+      if (result.trim()) return result;
+      throw new UpstreamError(`${provider} returned an empty response.`, 502);
+    } catch (err) {
+      lastError = err;
+      console.error(`AI provider ${provider} failed; trying fallback if configured:`, err instanceof Error ? err.message : err);
+    }
+  }
+  if (lastError instanceof UpstreamError) throw lastError;
+  throw new UpstreamError("All configured AI providers failed. Check provider keys, quotas and network access.", 502);
 }
 
 /* ---------------- Web search (Tavily) ---------------- */
