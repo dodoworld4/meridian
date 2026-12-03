@@ -95,6 +95,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [name, setName] = useState("");
   const [filters, setFilters] = useState<CampaignFilters>(EMPTY_FILTERS);
   const [notes, setNotes] = useState("");
+  const [customBuyingSignals, setCustomBuyingSignals] = useState("");
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -180,15 +181,16 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         if (parsedFilters) effectiveFilters = parsedFilters;
       }
 
+      const campaignBrief = [notes.trim(), customBuyingSignals.trim() ? `\n\nCUSTOM BUYING SIGNALS TO PRIORITIZE:\n${customBuyingSignals.trim()}` : ""].join("");
       let id = campaignId;
       if (campaignId) {
         /* Going back to Step 1 must UPDATE the campaign, not create a second
            one — the old code POSTed again and silently duplicated campaigns
            (burning the plan's active-campaign quota on the way). */
-        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: notes, filters: effectiveFilters });
+        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters });
         id = campaign.id;
       } else {
-        const { campaign } = await api.createCampaign(name.trim(), notes, effectiveFilters);
+        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters);
         id = campaign.id;
         setCampaignId(campaign.id);
       }
@@ -409,6 +411,21 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   Helpful, not required: who it&apos;s for · the pain it solves · company sizes · regions · buying signals.
                 </p>
                 <p className="font-mono text-[10px] text-inkfaint">{notes.length} / 8000</p>
+              </div>
+              <div className="mt-4 space-y-2">
+                <Label htmlFor="camp-buying-signals" className="flex items-center gap-2 text-sm font-medium">
+                  <Signal className="h-3.5 w-3.5 text-gold" /> Custom buying signals
+                  <span className="text-xs font-normal text-inkfaint">optional</span>
+                </Label>
+                <Textarea
+                  id="camp-buying-signals"
+                  className="min-h-[96px] border-line2 bg-background/70 leading-relaxed"
+                  placeholder={`What should make an account worth calling now? For example:\n• Recently hired a new VP of Sales or CRO\n• Hiring 3+ SDRs or Account Executives\n• Announced a Salesforce migration or CRM replacement\n• Raised funding or expanded into a new market`}
+                  value={customBuyingSignals}
+                  onChange={(e) => setCustomBuyingSignals(e.target.value)}
+                  maxLength={2500}
+                />
+                <p className="text-[11px] text-inkfaint">Meridian will use these triggers as research priorities and explain which evidence supports each opportunity.</p>
               </div>
               {understood && (
                 <div className="mt-3 flex items-start gap-2 rounded-lg border border-goldline/50 bg-background/60 px-3 py-2.5" role="status">
