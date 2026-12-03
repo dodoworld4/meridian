@@ -92,11 +92,11 @@ async function completeWithProvider(
   if (provider === "gemini") {
     base = "https://generativelanguage.googleapis.com/v1beta/openai";
     key = process.env.GEMINI_API_KEY as string;
-    defaultModel = "gemini-2.0-flash";
+    defaultModel = "gemini-3.8-flash";
   } else if (provider === "groq") {
     base = "https://api.groq.com/openai/v1";
     key = process.env.GROQ_API_KEY as string;
-    defaultModel = "llama-3.3-70b-versatile";
+    defaultModel = "openai/gpt-oss-120b";
   } else if (provider === "deepseek") {
     base = "https://api.deepseek.com";
     key = process.env.DEEPSEEK_API_KEY as string;
