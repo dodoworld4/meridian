@@ -140,7 +140,7 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="mono-label">SIGNAL FEED</p>
-          <p className="mt-1 text-xs text-inkmuted">Intent signals derived from each lead&rsquo;s triggers — hiring, funding, expansion and more, refreshed for your researched leads.</p>
+          <p className="mt-1 text-xs text-inkmuted">Buying signals and account opportunities from your researched leads. Add accounts to your watchlist from their research brief, then refresh this feed when you want to check for new triggers.</p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <Button
@@ -174,7 +174,7 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
           ))}
           {data.watched > 0 && (
             <span className="font-mono text-[10px] uppercase tracking-wider text-inkfaint">
-              watched {data.watched} lead{data.watched === 1 ? "" : "s"}
+              watchlist {data.watched} account{data.watched === 1 ? "" : "s"}
             </span>
           )}
         </div>
