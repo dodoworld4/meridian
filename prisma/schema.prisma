@@ -79,6 +79,7 @@ model Prospect {
   briefJson   String?
   notes       String?
   contactedAt DateTime?
+  watchedAt   DateTime?
   campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   activity    ActivityEvent[]
   outreach    Outreach[]
