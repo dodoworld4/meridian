@@ -28,10 +28,10 @@ export function RoyalTicker() {
       <Ticker
         items={[
           "One sentence in,",
-          "prospects with public emails,",
+          "prospects worth calling,",
           "research with receipts,",
-          "emails worth opening,",
-          "meetings booked.",
+          "sales conversations prepared,",
+          "better-prioritized outreach.",
         ]}
         speed={34}
         separator={
@@ -50,26 +50,26 @@ export function RoyalTicker() {
 const CAPABILITIES = [
   {
     n: "01",
-    title: "Public-email sourcing",
-    body: "Prospects are only accepted when their email is published on the open web — directories, press pages, team pages. Every lead carries the exact source site. No guessed addresses, ever.",
+    title: "Bring your prospect lists",
+    body: "Import the contacts your team already works with from Apollo, Lusha or CSV and Excel files. Keep web discovery as an optional way to expand a list.",
     chip: "Sourcing",
   },
   {
     n: "02",
-    title: "Intent-based signals",
-    body: "Campaign signals fit your product — hiring sprees, stack changes, funding news. The AI reads live pages and ranks who to call first by observable trigger events.",
+    title: "Research and buying signals",
+    body: "Meridian researches each company and decision-maker, looks for relevant buying signals and explains why an account may be worth contacting.",
     chip: "Signals",
   },
   {
     n: "03",
-    title: "Framework-wheel emails",
-    body: "Six rotating personalization frameworks keep every email different, specific and never generic. The first line mirrors an observable trigger — so replies feel earned.",
+    title: "Actionable call preparation",
+    body: "Get relevant openers, icebreakers, pitch angles, objections to avoid and personalized email or LinkedIn drafts based on each prospect’s research.",
     chip: "Writing",
   },
   {
     n: "04",
-    title: "Priority scoring",
-    body: "Every lead gets a 0–100 priority score. Anything above 85 gets called today; 75–84 gets queued for the week. The work order builds itself.",
+    title: "A ranked call list",
+    body: "See which prospects best match your ideal customer profile and which have meaningful buying signals, so SDRs know who to contact first.",
     chip: "Ranking",
   },
 ];
@@ -165,8 +165,8 @@ const STEPS = [
   },
   {
     n: "02",
-    title: "Source & verify",
-    body: "Public-web sourcing accepts only leads whose emails are publicly visible, each with its source site attached.",
+    title: "Add your prospects",
+    body: "Import an existing list from Apollo, Lusha or CSV/Excel. Use web discovery only when you want to find additional prospects.",
   },
   {
     n: "03",
@@ -175,8 +175,8 @@ const STEPS = [
   },
   {
     n: "04",
-    title: "Send what fits",
-    body: "A different, intent-based email for every lead. Approve, send, and let the signals tell you who to push next.",
+    title: "Prepare the conversation",
+    body: "Get a call opener, useful talking points, likely objections and a personalized email or LinkedIn draft before you reach out.",
   },
 ];
 
