@@ -246,7 +246,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const visible = useMemo(() => {
     let list = [...prospects];
     if (tierFilter !== "all") list = list.filter((p) => p.tier === tierFilter);
-    if (statusFilter !== "all") list = list.filter((p) => p.status === statusFilter);
+    if (statusFilter === "watchlist") list = list.filter((p) => Boolean(p.watchedAt));
+    else if (statusFilter !== "all") list = list.filter((p) => p.status === statusFilter);
     if (sortBy === "score") list.sort((a, b) => b.score - a.score);
     if (sortBy === "recent") list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     if (sortBy === "name") list.sort((a, b) => a.name.localeCompare(b.name));
@@ -515,11 +516,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           </Select>
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-8 w-[140px] border-line2 bg-ink/5 text-xs" aria-label="Filter by status">
+          <SelectTrigger className="h-8 w-[140px] border-line2 bg-ink/5 text-xs" aria-label="Filter by status or watchlist">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="watchlist">Watchlist only</SelectItem>
             <SelectItem value="new">New</SelectItem>
             <SelectItem value="researched">Researched</SelectItem>
             <SelectItem value="contacted">Contacted</SelectItem>
