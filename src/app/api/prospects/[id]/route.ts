@@ -1,0 +1,85 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser, unauthorized } from "@/lib/auth";
+import { prospectUpdateSchema, parseBody } from "@/lib/validation";
+import { guard } from "@/lib/rate-limit";
+import { logAudit, logActivity, AUDIT } from "@/lib/audit";
+
+export const runtime = "nodejs";
+
+const STATUS_LABELS: Record<string, string> = {
+  new: "New",
+  researching: "Researching",
+  researched: "Researched",
+  contacted: "Contacted",
+  qualified: "Qualified",
+  archived: "Archived",
+};
+
+async function getOwnedProspect(req: NextRequest, id: string) {
+  const user = await getSessionUser(req);
+  if (!user) return { error: unauthorized() as NextResponse, user: null };
+  const prospect = await db.prospect.findUnique({ where: { id }, include: { campaign: true } });
+  if (!prospect || prospect.campaign.userId !== user.id) {
+    return { error: NextResponse.json({ error: "Prospect not found." }, { status: 404 }), user: null };
+  }
+  return { prospect, user };
+}
+
+/** Prospect detail + pipeline timeline (activity events). */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { prospect, error } = await getOwnedProspect(req, id);
+  if (error) return error;
+
+  const activity = await db.activityEvent.findMany({
+    where: { prospectId: prospect.id },
+    orderBy: { createdAt: "desc" },
+    take: 30,
+    select: { id: true, type: true, message: true, createdAt: true },
+  });
+  return NextResponse.json({ prospect, activity });
+}
+
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { prospect, user, error } = await getOwnedProspect(req, id);
+  if (error) return error;
+
+  const limited = guard(req, { name: "prospect-update", max: 60, windowMs: 10 * 60 * 1000, userId: user.id, scope: "user" });
+  if (limited) return limited;
+
+  const parsed = await parseBody(req, prospectUpdateSchema);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+  const body = parsed.data;
+
+  try {
+    const data: { status?: string; notes?: string; contactedAt?: Date } = {};
+    if (body.status) {
+      data.status = body.status;
+      if (body.status === "contacted") data.contactedAt = new Date();
+    }
+    if (body.notes !== undefined) data.notes = body.notes;
+    const updated = await db.prospect.update({ where: { id: prospect.id }, data });
+
+    if (body.status && body.status !== prospect.status) {
+      await logActivity(prospect.id, prospect.campaignId, user.id, "status", `Status changed ${STATUS_LABELS[prospect.status] || prospect.status} → ${STATUS_LABELS[body.status] || body.status}`);
+      await logAudit(user.id, AUDIT.PROSPECT_STATUS, `${prospect.name}: ${prospect.status} -> ${body.status}`, req);
+    }
+    return NextResponse.json({ prospect: updated });
+  } catch (err) {
+    console.error("prospect patch error", err);
+    return NextResponse.json({ error: "Could not update prospect." }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { prospect, user, error } = await getOwnedProspect(req, id);
+  if (error) return error;
+  await db.prospect.delete({ where: { id: prospect.id } });
+  await logAudit(user.id, AUDIT.PROSPECT_DELETED, `${prospect.name} (${prospect.company || "unknown"})`, req);
+  return NextResponse.json({ ok: true });
+}

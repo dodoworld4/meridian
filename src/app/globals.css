@@ -1,0 +1,1463 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-dm-sans), var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  /* Meridian custom palette — token names kept for compatibility */
+  --color-ink: var(--ink);
+  --color-inkmuted: var(--inkmuted);
+  --color-inkfaint: var(--inkfaint);
+  --color-inkghost: var(--inkghost);
+  --color-lime: var(--lime);
+  --color-limeink: var(--limeink);
+  --color-limesoft: var(--limesoft);
+  --color-gold: var(--gold);
+  --color-gold2: var(--gold2);
+  --color-goldsoft: var(--goldsoft);
+  --color-goldline: var(--goldline);
+  --color-amber: var(--amber);
+  --color-bgbg: var(--bgbg);
+  --color-bg2: var(--bg2);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  /* Halcyon additions — dark forest section tokens + fresh accents */
+  --color-everbg: var(--everbg);
+  --color-everpanel: var(--everpanel);
+  --color-everink: var(--everink);
+  --color-evermuted: var(--evermuted);
+  --color-everline: var(--everline);
+  --color-clay: var(--clay);
+  --color-sky2: var(--sky2);
+  /* nk.studio mint — the signal accent (live dots, underlines, punctuation) */
+  --color-mint: var(--mint);
+  --color-mintink: var(--mintink);
+  --color-mintsoft: var(--mintsoft);
+}
+
+:root {
+  --radius: 0.875rem;
+  /* Font chain — dm sans (nk.studio voice) leads, instrument sans fallback.
+     Defined here because @theme inline does not emit the variable. */
+  --font-sans: var(--font-dm-sans), var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Meridian "Royal" — the landing's deep space voice carried into the tool.
+     Warm black ground, aubergine surfaces, royal purple fills, lilac accents
+     and warm ivory type. Dark only — legacy token names kept so the whole
+     tool inherits the flip without touching a thousand call-sites. */
+  --bgbg: #0a0514;                      /* page ground — warm black, purple breath (soty-black) */
+  --bg2: #100a1c;                       /* raised ground */
+  --panel: #120b20;                     /* raised surface (soty-panel) */
+  --line: rgba(241, 234, 246, 0.10);    /* soty-line-d */
+  --line2: rgba(241, 234, 246, 0.18);
+  --ink: #f2ede3;                       /* primary type — warm ivory (soty-paper) */
+  --inkmuted: rgba(235, 228, 244, 0.62);
+  --inkfaint: rgba(235, 228, 244, 0.42);
+  --inkghost: rgba(235, 228, 244, 0.5);
+  /* accent voice — the landing's soft lilac marks, royal purple fills */
+  --gold: #c6b4ea;                      /* accent type, dots, chips (soty-acid) */
+  --gold2: #9f7fdc;
+  --goldsoft: rgba(198, 180, 234, 0.09);
+  --goldline: rgba(198, 180, 234, 0.30);
+  --lime: #5f2fb4;                      /* primary fill — royal purple (soty-royal) */
+  --limeink: #f4efe7;                   /* type on royal fills (soty-acid-ink) */
+  --limesoft: rgba(95, 47, 180, 0.16);
+  --amber: #8a63d2;
+  --on-gold: #f4efe7;
+
+  /* signal accent — quiet violet (pulse dots, underlines, punctuation) */
+  --mint: #b39ddb;
+  --mintink: #1c1033;
+  --mintsoft: rgba(179, 157, 219, 0.14);
+
+  /* Deep aubergine band tokens — sidebar, dark rails, closing bands */
+  --everbg: #0e081c;
+  --everpanel: #150c26;
+  --everink: #efe9f7;
+  --evermuted: rgba(235, 228, 244, 0.60);
+  --everline: rgba(235, 228, 244, 0.10);
+  --clay: #d98a6a;
+  --sky2: #a794cf;
+
+  --background: #0a0514;
+  --foreground: #f2ede3;
+  --card: #120b20;
+  --card-foreground: #f2ede3;
+  --popover: #150c26;
+  --popover-foreground: #f2ede3;
+  --primary: #5f2fb4;
+  --primary-foreground: #f4efe7;
+  --secondary: rgba(241, 234, 246, 0.06);
+  --secondary-foreground: #f2ede3;
+  --muted: rgba(241, 234, 246, 0.06);
+  --muted-foreground: rgba(235, 228, 244, 0.62);
+  --accent: rgba(95, 47, 180, 0.16);
+  --accent-foreground: #d9ccf3;
+  --destructive: #e0663f;
+  --destructive-foreground: #2a0f08;
+  --success: #5ba97e;
+  --warning: #c9a04e;
+  --border: rgba(241, 234, 246, 0.10);
+  --input: rgba(241, 234, 246, 0.14);
+  --ring: rgba(139, 92, 246, 0.55);
+  --chart-1: #5f2fb4;
+  --chart-2: #8b5cf6;
+  --chart-3: #c6b4ea;
+  --chart-4: #45217e;
+  --chart-5: #e0663f;
+  /* Dark royal sidebar with lilac active states */
+  --sidebar: #0e081c;
+  --sidebar-foreground: #efe9f7;
+  --sidebar-primary: #5f2fb4;
+  --sidebar-primary-foreground: #f4efe7;
+  --sidebar-accent: rgba(235, 228, 244, 0.07);
+  --sidebar-accent-foreground: #efe9f7;
+  --sidebar-border: rgba(235, 228, 244, 0.09);
+  --sidebar-ring: rgba(139, 92, 246, 0.5);
+}
+
+.dark {
+  /* Royal is dark-only — .dark mirrors :root so nothing drifts if the
+     class ever lands on a node. */
+  --bgbg: #0a0514;
+  --bg2: #100a1c;
+  --panel: #120b20;
+  --line: rgba(241, 234, 246, 0.10);
+  --line2: rgba(241, 234, 246, 0.18);
+  --ink: #f2ede3;
+  --inkmuted: rgba(235, 228, 244, 0.62);
+  --inkfaint: rgba(235, 228, 244, 0.42);
+  --inkghost: rgba(235, 228, 244, 0.5);
+  --gold: #c6b4ea;
+  --gold2: #9f7fdc;
+  --goldsoft: rgba(198, 180, 234, 0.09);
+  --goldline: rgba(198, 180, 234, 0.30);
+  --lime: #5f2fb4;
+  --limeink: #f4efe7;
+  --limesoft: rgba(95, 47, 180, 0.16);
+  --amber: #8a63d2;
+  --on-gold: #f4efe7;
+  --background: #0a0514;
+  --foreground: #f2ede3;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-bgbg text-ink antialiased;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: rgba(95, 47, 180, 0.85);
+    color: #f4efe7;
+  }
+}
+
+/* ============ Meridian typography utilities ============ */
+.si {
+  /* Reference style is pure geometric sans — serif-italic de-emphasized */
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: inherit;
+  color: var(--inkghost);
+}
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--mint);
+  opacity: 0.9;
+  flex: none;
+}
+
+/* Static royal gradient text */
+.text-gradient {
+  background: linear-gradient(100deg, #f2ede3 5%, #c6b4ea 45%, #9f7fdc 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Animated sheen sweeping through gradient text */
+.text-shine {
+  background: linear-gradient(
+    110deg,
+    #c6b4ea 15%,
+    #f2ede3 34%,
+    #9f7fdc 52%,
+    #f2ede3 70%,
+    #c6b4ea 85%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine-sweep 5.5s ease-in-out infinite;
+}
+@keyframes shine-sweep {
+  0%,
+  100% {
+    background-position: 0% 0;
+  }
+  50% {
+    background-position: 100% 0;
+  }
+}
+
+/* ============ Backgrounds ============ */
+.grid-bg {
+  background-image: linear-gradient(rgba(241, 234, 246, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(241, 234, 246, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 62% at 50% 0%, #000 25%, transparent 72%);
+  mask-image: radial-gradient(ellipse 75% 62% at 50% 0%, #000 25%, transparent 72%);
+}
+
+/* Soft perspective grid floor (lilac lines on the warm black ground) */
+.grid-floor {
+  background-image: linear-gradient(rgba(241, 234, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(241, 234, 246, 0.08) 1px, transparent 1px);
+  background-size: 44px 44px;
+  transform: perspective(700px) rotateX(62deg) scale(1.9);
+  transform-origin: center top;
+  animation: grid-move 3.4s linear infinite;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 78%, transparent);
+}
+@keyframes grid-move {
+  from {
+    background-position-y: 0;
+  }
+  to {
+    background-position-y: 44px;
+  }
+}
+
+.bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+/* Aurora glow blobs — soft forest/lime washes for the light ground */
+.aurora {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: blur(48px);
+}
+.aurora-a {
+  animation: aurora-a 26s ease-in-out infinite alternate;
+}
+.aurora-b {
+  animation: aurora-b 32s ease-in-out infinite alternate;
+}
+.aurora-c {
+  animation: aurora-c 22s ease-in-out infinite alternate;
+}
+@keyframes aurora-a {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(70px, 40px) scale(1.18);
+  }
+  100% {
+    transform: translate(-50px, 90px) scale(1.05);
+  }
+}
+@keyframes aurora-b {
+  0% {
+    transform: translate(0, 0) scale(1.1);
+  }
+  50% {
+    transform: translate(-80px, 50px) scale(1);
+  }
+  100% {
+    transform: translate(40px, 110px) scale(1.2);
+  }
+}
+@keyframes aurora-c {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(50px, -60px) scale(1.15);
+  }
+  100% {
+    transform: translate(-60px, 30px) scale(0.95);
+  }
+}
+
+/* ============ Surfaces ============ */
+.glass {
+  background: linear-gradient(180deg, rgba(241, 234, 246, 0.05), rgba(241, 234, 246, 0.018));
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+}
+
+/* Dark-section glass */
+.glass-ever {
+  background: linear-gradient(180deg, rgba(235, 228, 244, 0.05), rgba(235, 228, 244, 0.02));
+  border: 1px solid var(--everline);
+  backdrop-filter: blur(14px);
+}
+
+.gold-glow {
+  box-shadow: 0 12px 34px -12px rgba(95, 47, 180, 0.5);
+}
+
+/* Mouse-follow spotlight inside cards */
+.spotlight-card {
+  position: relative;
+}
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(139, 92, 246, 0.12),
+    transparent 65%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* ============ Signals & micro-animations ============ */
+.pulse-dot {
+  position: relative;
+  flex: none;
+}
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--mint);
+  opacity: 0;
+  animation: ping 2.6s ease-out infinite;
+}
+@keyframes ping {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.reveal {
+  animation: reveal-up 0.7s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+}
+
+/* Scroll-triggered rise — pair .rise with .in added by IntersectionObserver */
+.rise {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.65, 0.25, 1), transform 0.8s cubic-bezier(0.2, 0.65, 0.25, 1);
+  transition-delay: var(--rise-delay, 0ms);
+  will-change: opacity, transform;
+}
+.rise.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Split-line mask reveal — wrap each line in .mask-line > .mask-line-inner */
+.mask-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.mask-line-inner {
+  display: block;
+  transform: translateY(110%);
+  transition: transform 0.9s cubic-bezier(0.19, 1, 0.22, 1);
+  transition-delay: var(--line-delay, 0ms);
+  will-change: transform;
+}
+.in .mask-line-inner,
+.mask-line.in .mask-line-inner {
+  transform: translateY(0);
+}
+
+/* Sweep reveal — clip-path wipe for cards/images on scroll */
+.sweep {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1.1s cubic-bezier(0.65, 0, 0.25, 1);
+  transition-delay: var(--rise-delay, 0ms);
+}
+.sweep.in {
+  clip-path: inset(0 0 0 0);
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 32s linear infinite;
+}
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent, rgba(198, 180, 234, 0.45), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 2.4s linear infinite;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--chip-rotate, 0deg));
+  }
+  50% {
+    transform: translateY(-12px) rotate(var(--chip-rotate, 0deg));
+  }
+}
+.float-chip {
+  animation: float-y 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Dashboard scanning beam */
+.scanline {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.5), transparent);
+  animation: scan 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes scan {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(230px);
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+/* Typewriter caret */
+.caret {
+  animation: blink 1.1s steps(2, start) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Logo orbiting satellite */
+.logo-orbit {
+  animation: orbit 5.5s linear infinite;
+  transform-box: view-box;
+  transform-origin: center;
+}
+.logo-orbit-rev {
+  animation: orbit 9s linear infinite reverse;
+  transform-box: view-box;
+  transform-origin: center;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.glow-pulse {
+  animation: glow-pulse 3.4s ease-in-out infinite;
+}
+@keyframes glow-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 5px rgba(139, 92, 246, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 13px rgba(95, 47, 180, 0.65));
+  }
+}
+
+/* Sheen sweep on primary buttons */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.75s cubic-bezier(0.2, 0.6, 0.2, 1);
+  pointer-events: none;
+}
+.btn-sheen:hover::after {
+  transform: translateX(120%);
+}
+
+/* ============ Halo hero — the forest signature (SpaceFS dust + eclipse) ============ */
+.eclipse-halo {
+  background: radial-gradient(
+    closest-side,
+    rgba(64, 116, 76, 0.14),
+    rgba(30, 53, 36, 0.05) 55%,
+    transparent 76%
+  );
+  animation: eclipse-breathe 7s ease-in-out infinite;
+}
+.eclipse-ring {
+  border: 1px solid rgba(30, 53, 36, 0.28);
+  box-shadow:
+    0 0 70px -14px rgba(30, 53, 36, 0.35),
+    inset 0 0 48px -20px rgba(64, 116, 76, 0.45);
+}
+.eclipse-flare {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(30, 53, 36, 0) 40deg,
+    rgba(30, 53, 36, 0.4) 68deg,
+    rgba(150, 189, 47, 0.5) 84deg,
+    transparent 112deg,
+    transparent 190deg,
+    rgba(64, 116, 76, 0.26) 250deg,
+    transparent 292deg
+  );
+  -webkit-mask-image: radial-gradient(closest-side, transparent 58%, black 63%, black 76%, transparent 81%);
+  mask-image: radial-gradient(closest-side, transparent 58%, black 63%, black 76%, transparent 81%);
+  animation: flare-rotate 26s linear infinite;
+}
+.eclipse-core {
+  background: radial-gradient(closest-side, var(--bgbg) 56%, rgba(236, 236, 238, 0.9) 70%, transparent 100%);
+}
+@keyframes flare-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes eclipse-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.045);
+  }
+}
+
+/* ============ Premium — Awwwards-grade flourishes ============ */
+
+/* Giant outlined typography (footer wordmark, kinetic band) */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(23, 24, 28, 0.2);
+}
+.text-outline-faint {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(23, 24, 28, 0.1);
+}
+/* Outlined type tuned for dark forest sections */
+.text-outline-ever {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(240, 246, 234, 0.18);
+}
+
+/* Wordmark — filled stroke on hover */
+.wordmark {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(23, 24, 28, 0.26);
+  transition: -webkit-text-stroke-color 0.6s ease;
+}
+.wordmark:hover {
+  -webkit-text-stroke-color: rgba(30, 53, 36, 0.75);
+}
+
+/* Cinematic cool vignette frame */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 62%, rgba(20, 21, 25, 0.14) 100%);
+}
+
+/* Kinetic marquee — huge scroll band, two rows */
+.kinetic-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+.kinetic-track {
+  animation: marquee 46s linear infinite;
+  will-change: transform;
+}
+.kinetic-track-fast {
+  animation: marquee 34s linear infinite;
+  will-change: transform;
+}
+.kinetic-track-rev {
+  animation: marquee 52s linear infinite reverse;
+  will-change: transform;
+}
+
+/* Preloader curtain + counter */
+.preloader-panel {
+  transform-origin: top;
+  will-change: transform;
+}
+.preloader-exit-top {
+  animation: curtain-up 0.9s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+.preloader-exit-bottom {
+  animation: curtain-up-rev 0.9s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+@keyframes curtain-up {
+  to {
+    transform: scaleY(0);
+  }
+}
+@keyframes curtain-up-rev {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
+}
+.preloader-count {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+/* Custom cursor — ink dot + lagging forest ring (desktop pointers only) */
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  pointer-events: none;
+  border-radius: 9999px;
+  will-change: transform;
+}
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--ink);
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.55);
+}
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1px solid rgba(198, 180, 234, 0.45);
+  transition: width 0.25s ease, height 0.25s ease, margin 0.25s ease, border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+.cursor-ring[data-hover="true"] {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-color: rgba(139, 92, 246, 0.8);
+  background: rgba(95, 47, 180, 0.14);
+}
+@media (pointer: coarse) {
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+}
+
+/* Circular award badge text */
+.orbit-badge-text {
+  animation: orbit 18s linear infinite;
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+/* Decode/scramble caret */
+.scramble-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1px;
+  margin-left: 2px;
+  vertical-align: 0.18em;
+  background: var(--gold);
+  animation: blink 1s steps(2, start) infinite;
+}
+
+/* Holo hairline — forest/lime shift divider */
+.holo-line {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(198, 180, 234, 0.4) 20%,
+    rgba(139, 92, 246, 0.6) 50%,
+    rgba(198, 180, 234, 0.4) 80%,
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: holo-shift 9s ease-in-out infinite;
+}
+@keyframes holo-shift {
+  0%,
+  100% {
+    background-position: 0% 0;
+  }
+  50% {
+    background-position: 100% 0;
+  }
+}
+
+/* ============ Vellum additions — new motion machinery ============ */
+
+/* Scroll progress hairline (JS sets --progress 0..1) */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 120;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--gold), var(--gold2), var(--lime));
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* Nav underline draw */
+.underline-draw {
+  position: relative;
+}
+.underline-draw::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  height: 1.5px;
+  width: 100%;
+  background: var(--mint);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.35s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.underline-draw:hover::after,
+.underline-draw[data-active="true"]::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Animated conic mesh — hero wash, royal edition */
+.blob-mesh {
+  background: conic-gradient(
+    from 180deg at 50% 50%,
+    rgba(95, 47, 180, 0.15),
+    rgba(139, 92, 246, 0.11),
+    rgba(69, 33, 126, 0.13),
+    rgba(198, 180, 234, 0.09),
+    rgba(95, 47, 180, 0.15)
+  );
+  filter: blur(56px);
+  animation: mesh-spin 24s linear infinite;
+  will-change: transform;
+}
+@keyframes mesh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 3D tilt card (JS sets --tilt-x / --tilt-y) */
+.tilt-card {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.18s ease-out;
+  will-change: transform;
+}
+
+/* Breathing halo for hero medallion */
+.breathing-halo {
+  animation: breathe-halo 6.5s ease-in-out infinite;
+}
+@keyframes breathe-halo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+/* Stagger pop for badges/chips */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.7) translateY(8px);
+  }
+  70% {
+    transform: scale(1.04) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pop-in {
+  animation: pop-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  animation-delay: var(--pop-delay, 0ms);
+}
+
+/* Horizontal ticker of intent signals (slower, reverse-friendly) */
+.ticker-track {
+  animation: marquee 38s linear infinite;
+}
+.ticker-track-rev {
+  animation: marquee 44s linear infinite reverse;
+}
+
+/* Number flash on count-up completion */
+@keyframes count-settle {
+  0% {
+    transform: translateY(6px);
+    opacity: 0.4;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.count-settle {
+  animation: count-settle 0.4s ease-out both;
+}
+
+/* Soft card lift */
+.lift {
+  transition: transform 0.35s cubic-bezier(0.2, 0.65, 0.25, 1), box-shadow 0.35s ease;
+}
+.lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -18px rgba(20, 21, 26, 0.24);
+}
+
+/* Seamed edge for panels — dark aubergine plate */
+.paper {
+  background:
+    linear-gradient(180deg, rgba(241, 234, 246, 0.045), rgba(241, 234, 246, 0.012)),
+    var(--panel);
+  border: 1px solid var(--line);
+}
+
+/* ============ Scrollbar & focus ============ */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(241, 234, 246, 0.16);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.6);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+
+/* ============ Halcyon additions — reference-style patterns ============ */
+
+/* SpaceFS particle dust — soft speckle clouds (warm + cool) */
+.dust-field {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.dust-warm {
+  background-image: radial-gradient(rgba(198, 180, 234, 0.6) 1.1px, transparent 1.7px),
+    radial-gradient(rgba(198, 180, 234, 0.35) 0.9px, transparent 1.4px),
+    radial-gradient(rgba(139, 92, 246, 0.45) 0.8px, transparent 1.2px);
+  background-size: 13px 10px, 21px 15px, 31px 23px;
+  background-position: 0 0, 6px 4px, 14px 9px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 12%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 12%, transparent 100%);
+  filter: blur(0.4px);
+  animation: dust-drift 17s ease-in-out infinite alternate;
+}
+.dust-cool {
+  background-image: radial-gradient(rgba(167, 148, 207, 0.65) 1.1px, transparent 1.7px),
+    radial-gradient(rgba(167, 148, 207, 0.38) 0.9px, transparent 1.4px),
+    radial-gradient(rgba(124, 88, 222, 0.45) 0.8px, transparent 1.2px);
+  background-size: 12px 9px, 19px 14px, 27px 21px;
+  background-position: 0 0, 5px 3px, 12px 8px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 12%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 12%, transparent 100%);
+  filter: blur(0.4px);
+  animation: dust-drift 21s ease-in-out infinite alternate-reverse;
+}
+@keyframes dust-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate(26px, -18px) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-20px, 24px) scale(0.97);
+    opacity: 0.8;
+  }
+}
+
+/* SpaceFS-style soft card, recut for the warm black ground */
+.card-float {
+  background: var(--panel);
+  border: 1px solid rgba(241, 234, 246, 0.08);
+  border-radius: 24px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 18px 44px -22px rgba(0, 0, 0, 0.55);
+}
+
+/* Royal block CTA (was the lime CTA — same token, new world) */
+.btn-lime {
+  background: var(--lime);
+  color: var(--limeink);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.2s ease;
+}
+.btn-lime:hover {
+  background: #6d3ac9;
+  box-shadow: 0 14px 34px -14px rgba(95, 47, 180, 0.6);
+}
+
+/* Ghost-numbered feature rows (SpaceFS) */
+.row-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--inkfaint);
+}
+
+/* Ghost gray display line (SpaceFS two-tone headline) */
+.text-ghost {
+  color: var(--inkghost);
+}
+
+/* nk.studio mint punctuation — accent periods on display type */
+.dot-mint {
+  color: var(--mint);
+}
+
+/* nk.studio uppercase underlined CTA — ink text over a mint rule */
+.link-nk {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+  padding-bottom: 2px;
+}
+.link-nk::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  background: var(--mint);
+  transform-origin: left center;
+  transition: transform 0.4s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.link-nk:hover::after {
+  transform: scaleX(0.5);
+}
+.link-nk .nk-arrow {
+  transition: transform 0.3s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+.link-nk:hover .nk-arrow {
+  transform: translateX(4px);
+}
+
+/* ============ Reduced motion ============ */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-a,
+  .aurora-b,
+  .aurora-c,
+  .grid-floor,
+  .logo-orbit,
+  .logo-orbit-rev,
+  .orbit-badge-text,
+  .float-chip,
+  .float-slow,
+  .marquee-track,
+  .ticker-track,
+  .ticker-track-rev,
+  .kinetic-track,
+  .kinetic-track-fast,
+  .kinetic-track-rev,
+  .holo-line,
+  .scramble-caret,
+  .shimmer,
+  .text-shine,
+  .scanline,
+  .glow-pulse,
+  .pulse-dot::after,
+  .reveal,
+  .eclipse-flare,
+  .eclipse-halo,
+  .blob-mesh,
+  .breathing-halo,
+  .dust-warm,
+  .dust-cool,
+  .pop-in,
+  .count-settle {
+    animation: none !important;
+  }
+  .rise,
+  .mask-line-inner,
+  .sweep {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  .cursor-dot,
+  .cursor-ring {
+    display: none !important;
+  }
+}
+
+/* ============================================================
+   MERIDIAN — deep space royal edition
+   Meridian "Royal" system — the award-site synthesis.
+   Deep royal purple + warm black only, no light mode, no neon.
+   ERA Residence: hairline inset frame, aubergine ground, serif display.
+   Siena: warm ivory type on black, giant serif wordmark close.
+   Terminal: neutral grotesk body, mono micro-labels, structured footer.
+   ============================================================ */
+
+/* ---------- Tool (dashboard) — the landing voice inside the app ---------- */
+
+/* Royal atmosphere at the top of the tool — the same silk mood the
+   landing paints, done as a pure CSS wash so it costs nothing. */
+.tool-aurora {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 460px;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 60% at 50% 0%, rgba(95, 47, 180, 0.13), transparent 70%),
+    radial-gradient(30% 40% at 88% 6%, rgba(124, 77, 208, 0.08), transparent 72%),
+    radial-gradient(26% 34% at 6% 10%, rgba(69, 33, 126, 0.10), transparent 74%);
+}
+
+/* View transition — every tool route rises in like a landing band */
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.view-enter {
+  animation: view-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none;
+  }
+}
+
+.soty {
+  --soty-black: #0a0514;         /* page ground — warm black, purple breath */
+  --soty-panel: #120b20;         /* raised surface */
+  --soty-panel2: #170e2b;        /* raised surface, lit edge */
+  --soty-aubergine: #1c0e33;     /* band ground — deep royal field */
+  --soty-royal: #5f2fb4;         /* royal purple — fills, buttons */
+  --soty-royal-deep: #45217e;    /* deep royal — gradient tail, fills */
+  --soty-acid: #c6b4ea;          /* soft lilac — small type, rules, marks */
+  --soty-acid-ink: #f4efe7;      /* type on royal fills — warm ivory */
+  --soty-paper: #f2ede3;         /* primary type — warm ivory (Siena) */
+  --soty-mut: rgba(229, 221, 236, 0.58);
+  --soty-line-d: rgba(241, 234, 246, 0.13);
+}
+
+/* Display voice — the luxury serif (Fraunces at high optical size).
+   Set calm and editorial: normal case, gentle tracking, generous
+   line-height so the serifs breathe. */
+.soty-display {
+  font-family: var(--font-fraunces), var(--font-instrument-serif), Georgia, serif;
+  font-weight: 400;
+  font-variation-settings: "opsz" 130;
+  text-transform: none;
+  letter-spacing: -0.005em;
+  line-height: 1.04;
+}
+.soty-display em {
+  font-style: italic;
+  font-weight: 340;
+}
+/* Small-caps serif for wordmarks and prices that must read engraved */
+.soty-wordmark {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-weight: 480;
+  text-transform: uppercase;
+  letter-spacing: 0.34em;
+  font-variation-settings: "opsz" 40;
+}
+.soty-grotesk {
+  font-family: var(--font-instrument-sans), var(--font-dm-sans), sans-serif;
+}
+.soty .font-mono,
+.soty .hud {
+  font-family: var(--font-plex-mono), monospace;
+}
+
+/* Micro label — mono, uppercase, wide but calm tracking (Terminal) */
+.hud {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.hud-dim { opacity: 0.55; }
+
+/* Serif italic accent inside display lines */
+.soty-accent {
+  color: var(--soty-acid);
+}
+
+@keyframes soty-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.soty-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: soty-ticker var(--ticker-speed, 30s) linear infinite;
+}
+.soty-ticker-reverse { animation-direction: reverse; }
+
+/* Rotating circular CTA (kept, recoloured ivory) */
+@keyframes soty-spin {
+  to { transform: rotate(360deg); }
+}
+.soty-spin-slow { animation: soty-spin 18s linear infinite; }
+
+/* Logo mark — quiet, luminous on hover */
+.soty-logo-glow {
+  transition: filter 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:hover .soty-logo-glow {
+  filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.45));
+  transform: scale(1.03);
+}
+
+/* Reveal on scroll */
+.soty-rise {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--soty-delay, 0ms);
+}
+.soty-rise.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Line-by-line mask reveal for hero headline */
+.soty-mask {
+  display: block;
+  overflow: hidden;
+}
+.soty-mask > span {
+  display: block;
+  transform: translateY(110%);
+  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--soty-delay, 0ms);
+}
+.soty.is-booted .soty-mask > span,
+.soty-mask.is-in > span {
+  transform: none;
+}
+
+/* Royal button — flat, engraved, confident. No glow, no gradient noise. */
+.soty-btn-royal {
+  background: var(--soty-royal);
+  color: var(--soty-acid-ink);
+  transition: background 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.soty-btn-royal:hover {
+  background: #6d3ac9;
+}
+.soty-btn-royal:active {
+  transform: scale(0.985);
+}
+
+/* Hairline card — nothing but a rule and air; fills on hover */
+.soty-card-dark {
+  background: transparent;
+  border: 1px solid var(--soty-line-d);
+  transition: background 0.45s ease, border-color 0.45s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.soty-card-dark:hover {
+  background: rgba(241, 234, 246, 0.035);
+  border-color: rgba(198, 180, 234, 0.4);
+}
+
+/* Spotlight card — a royal light rides the cursor across the surface.
+   --sx / --sy are set by SpotlightCard on pointermove. */
+.soty-spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  background: radial-gradient(
+    240px circle at var(--sx, 50%) var(--sy, 50%),
+    rgba(139, 92, 246, 0.13),
+    transparent 68%
+  );
+}
+.soty-spot:hover::after {
+  opacity: 1;
+}
+
+/* The page-wide silk — a fixed atmosphere behind every band.
+   The canvas paints over this fallback; the fallback alone carries
+   the mood when WebGL is unavailable, and sits calm and static under
+   prefers-reduced-motion. */
+.soty-silk-fallback {
+  background:
+    radial-gradient(46% 40% at 50% 30%, rgba(95, 47, 180, 0.13), transparent 70%),
+    radial-gradient(52% 40% at 50% 98%, rgba(69, 33, 126, 0.15), transparent 72%),
+    radial-gradient(30% 26% at 82% 12%, rgba(124, 77, 208, 0.09), transparent 74%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .soty-silk-fallback {
+    animation: silk-breathe 26s ease-in-out infinite alternate;
+  }
+  @keyframes silk-breathe {
+    from { transform: scale(1) translateY(0); opacity: 0.9; }
+    to   { transform: scale(1.08) translateY(-2.5%); opacity: 1; }
+  }
+}
+
+/* The inset hairline frame — ERA Residence. One quiet rule that
+   holds the whole composition together. Hidden on small screens. */
+.soty-frame {
+  position: fixed;
+  inset: 14px;
+  border: 1px solid rgba(241, 234, 246, 0.10);
+  pointer-events: none;
+  z-index: 70;
+}
+@media (max-width: 768px) {
+  .soty-frame { display: none; }
+}
+
+/* Blip dot — live indicator (royal now, quiet) */
+@keyframes soty-blip {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.soty-blip { animation: soty-blip 2.4s ease-in-out infinite; }
+
+/* Scroll progress — a single royal hairline */
+.soty-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 1px;
+  background: rgba(198, 180, 234, 0.75);
+  z-index: 90;
+  width: 0%;
+}
+
+/* selection — ivory on royal */
+.soty ::selection {
+  background: var(--soty-royal);
+  color: var(--soty-acid-ink);
+}
+
+/* Anchored sections stop below the fixed nav so headings are never
+   hidden behind the bar after a smooth-scroll jump */
+.soty section[id] {
+  scroll-margin-top: 92px;
+}
+
+/* Mobile nav menu pop-in */
+@keyframes soty-pop {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.soty-pop {
+  animation: soty-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Reduced motion — calm the ambient loops, keep the content readable */
+@media (prefers-reduced-motion: reduce) {
+  .soty-ticker-track,
+  .soty-spin-slow,
+  .soty-blip {
+    animation: none;
+  }
+  .soty-rise,
+  .soty-mask > span {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* soty tokens last-updated marker */

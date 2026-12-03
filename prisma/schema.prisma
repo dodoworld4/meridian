@@ -1,0 +1,331 @@
+generator client {
+  provider      = "prisma-client-js"
+  /* rhel-openssl-3.0.x = Vercel serverless (Amazon Linux 2023) engine */
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String?
+  company      String?
+  passwordHash String
+  /* Google OAuth identity — set through /api/auth/google/callback; accounts can also link later */
+  googleId     String?    @unique
+  avatarUrl    String?
+  /* free | pro | scale — paid plans are only set through /api/billing/checkout */
+  plan         String     @default("free")
+  apolloKey    String?
+  lushaKey     String?
+  isDemo       Boolean    @default(false)
+  /* security: bumped to revoke every issued session (password change, sign-out-all) */
+  tokenVersion Int        @default(0)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  campaigns    Campaign[]
+  auditLogs    AuditLog[]
+  outreach     Outreach[]
+  meetingNotes MeetingNote[]
+  payments     Payment[]
+}
+
+model Campaign {
+  id        String     @id @default(cuid())
+  userId    String
+  name      String
+  brief     String
+  status    String     @default("draft")
+  /* Structured ICP filters chosen in the wizard (industries, seniorities, personas, geographies) */
+  filtersJson String?
+  icpJson   String?
+  sourceMix String?
+  /* Meeting Link booking page configuration (enabled, slotMin, hours, days, buffer) */
+  bookingJson String?
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prospects Prospect[]
+  outreach  Outreach[]
+  meetingNotes MeetingNote[]
+  bookings  MeetingBooking[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([userId])
+}
+
+model Prospect {
+  id          String   @id @default(cuid())
+  campaignId  String
+  name        String
+  title       String?
+  company     String?
+  email       String?
+  phone       String?
+  location    String?
+  industry    String?
+  companySize String?
+  website     String?
+  linkedinUrl String?
+  score       Int      @default(0)
+  tier        String   @default("pending")
+  source      String   @default("manual")
+  status      String   @default("new")
+  briefJson   String?
+  notes       String?
+  contactedAt DateTime?
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  activity    ActivityEvent[]
+  outreach    Outreach[]
+  meetingNotes MeetingNote[]
+  bookings    MeetingBooking[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([campaignId, score])
+}
+
+/* Billing: checkout receipts for plan upgrades (sandbox payment provider) */
+model Payment {
+  id        String   @id @default(cuid())
+  userId    String
+  /* pro | scale */
+  plan      String
+  /* monthly | annual */
+  cycle     String
+  /* Amount charged, in USD cents (e.g. 4900 = $49.00) */
+  amount    Int
+  /* paid | refunded | failed */
+  status    String   @default("paid")
+  /* Sandbox provider id — swap for "stripe" when live payments are wired */
+  provider  String   @default("sandbox")
+  reference String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/* Security: immutable trail of security-relevant actions */
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  detail    String?
+  ip        String?
+  userAgent String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/* Pipeline: per-prospect timeline shown in the lead drawer */
+model ActivityEvent {
+  id         String   @id @default(cuid())
+  prospectId String
+  campaignId String
+  userId     String
+  type       String
+  message    String?
+  prospect   Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([prospectId, createdAt])
+}
+
+/* Post-research layer: drafted + approved + simulated-sent outreach emails */
+model Outreach {
+  id           String    @id @default(cuid())
+  userId       String
+  campaignId   String
+  prospectId   String
+  subject      String
+  body         String
+  sequenceStep Int       @default(1)
+  scheduledFor DateTime?
+  /* pending | approved | sent | replied | meeting | nurture | archived */
+  status       String    @default("pending")
+  sentAt       DateTime?
+  replyText    String?
+  replyIntent  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign     Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect     Prospect  @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, status])
+  @@index([userId])
+}
+
+/* Meeting intelligence: transcript + AI summary for a logged sales meeting */
+model MeetingNote {
+  id          String   @id @default(cuid())
+  userId      String
+  campaignId  String
+  prospectId  String
+  transcript  String
+  summaryJson String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect    Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+}
+
+/* Sales Memory: durable learnings extracted from replies + meetings */
+model MemoryEntry {
+  id         String    @id @default(cuid())
+  userId     String
+  campaignId String?
+  /* objection | opener | pattern | insight */
+  kind       String
+  title      String
+  body       String
+  /* meeting | reply | manual */
+  source     String    @default("manual")
+  confidence Int       @default(60)
+  timesUsed  Int       @default(0)
+  archived   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, kind])
+}
+
+/* Buying signals: hiring / funding / expansion / tech triggers per prospect */
+model Signal {
+  id         String   @id @default(cuid())
+  userId     String
+  campaignId String
+  prospectId String
+  /* hiring | funding | expansion | tech | leadership | risk */
+  type       String
+  headline   String
+  detail     String
+  /* high | medium | low */
+  severity   String   @default("medium")
+  detectedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, detectedAt])
+  @@index([prospectId])
+}
+
+/* Prospect-facing booking made through the public Meeting Link page */
+model MeetingBooking {
+  id          String   @id @default(cuid())
+  userId      String
+  campaignId  String
+  prospectId  String?
+  name        String
+  email       String
+  /* ISO timestamp of the chosen slot */
+  slot        DateTime
+  durationMin Int      @default(30)
+  notes       String?
+  /* scheduled | completed | cancelled */
+  status      String   @default("scheduled")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect Prospect? @relation(fields: [prospectId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, slot])
+  @@index([userId, status])
+}
+
+/* Team workspace: seats + invited members */
+model TeamInvite {
+  id        String   @id @default(cuid())
+  ownerId   String
+  email     String
+  name      String?
+  /* owner | admin | member */
+  role      String   @default("member")
+  /* pending | accepted | revoked */
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId, status])
+}
+
+/* Developer platform: API key + inbound webhook config */
+model DeveloperSetting {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  apiKeyPrefix    String?
+  apiKeyHash      String?
+  keyCreatedAt    DateTime?
+  webhookUrl      String?
+  webhookSecret   String?
+  lastTestAt      DateTime?
+  lastTestStatus  String?
+  deliveriesJson  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+/* CRM sync state per provider (HubSpot / Salesforce / Pipedrive) */
+model CrmSync {
+  id          String    @id @default(cuid())
+  userId      String
+  provider    String
+  connected   Boolean   @default(false)
+  autoSync    Boolean   @default(false)
+  syncedCount Int       @default(0)
+  lastSyncAt  DateTime?
+  logJson     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, provider])
+}
+
+/* Email deliverability: sending domain + authentication checks */
+model Deliverability {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  domain         String?
+  spfVerified    Boolean   @default(false)
+  dkimVerified   Boolean   @default(false)
+  dmarcVerified  Boolean   @default(false)
+  warmupStartedAt DateTime?
+  checkJson      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+/* Public landing-page waitlist + private admin inbox */
+model WaitlistLead {
+  id             String   @id @default(cuid())
+  firstName      String
+  lastName       String
+  email          String
+  company        String
+  jobTitle       String
+  website        String
+  salesTeamSize  String?
+  pipelineSource String?
+  aiPriority     String?
+  meetingsTarget String?
+  notes          String?
+  timeSinks      String?
+  verifyHp       String?
+  utm            String?
+  /* new | contacted | archived */
+  status         String   @default("new")
+  createdAt      DateTime @default(now())
+
+  @@index([status, createdAt])
+}
