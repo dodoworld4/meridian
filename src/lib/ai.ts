@@ -495,8 +495,7 @@ Web search results:
 ${hitsText}
 
 Identify up to ${batchCount} distinct prospects that best match the ICP (prioritize strong signal matches).
-Capture every prospect's company website when visible in the results — the next step verifies their publicly published contact email by reading the site's contact/team pages, so websites are critical.
-If an email is literally printed in the results above, include it with emailSource set to the host where you found it. Never invent or pattern-build an email — leave it out instead.`;
+Capture the company website and the exact sourceUrl from the supplied results for every prospect when available. Include a real person and company when the source supports the match, even if no email is present. Email enrichment is optional; never invent or pattern-build an email.`;
   const parsed = await chatJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user);
   if (!parsed?.prospects) return [];
 
@@ -527,6 +526,7 @@ If an email is literally printed in the results above, include it with emailSour
       companySize: p.companySize?.trim() || undefined,
       website: p.website?.trim() || undefined,
       linkedinUrl: p.linkedinUrl?.trim() || undefined,
+      sourceUrl: p.sourceUrl?.trim() || undefined,
       email: undefined,
       emailSource: undefined,
       whyMatch: p.whyMatch?.trim() || "Matches the campaign ICP",
