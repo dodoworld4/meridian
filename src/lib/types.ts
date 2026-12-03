@@ -23,6 +23,8 @@ export interface ProspectCandidate {
   companySize?: string;
   website?: string;
   linkedinUrl?: string;
+  /** Exact public page where this prospect was identified. */
+  sourceUrl?: string;
   email?: string;
   /** Where this email was found publicly (host/URL), e.g. "crunchbase.com" */
   emailSource?: string;
