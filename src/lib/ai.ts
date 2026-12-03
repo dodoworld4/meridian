@@ -723,6 +723,17 @@ export async function researchProspect(
   }
   if (!brief.emailStrategy) brief.emailStrategy = "ai-researched";
   if (!brief.linkedinDraft) brief.linkedinDraft = `Hi ${prospect.name.split(" ")[0]} — saw ${brief.intentHook}. I work with ${icp?.targetIndustries[0] || "similar"} teams on exactly the follow-on problems that come after a move like that. Thought it'd be valuable to connect.`;
+  // Preserve the actual search results used for this brief. Never ask the model to invent source URLs.
+  brief.sources = flat
+    .filter((h) => /^https?:\\/\\//i.test(h.url))
+    .slice(0, 8)
+    .map((h) => ({
+      title: (h.name || h.host || "Source").slice(0, 180),
+      url: h.url,
+      date: (h.date || "").slice(0, 40),
+      snippet: (h.snippet || "").replace(/\\s+/g, " ").trim().slice(0, 360),
+      host: (h.host || domainOf(h.url)).slice(0, 100),
+    }));
   return brief;
 }
 
