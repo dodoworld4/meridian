@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowRight, ArrowUpRight, Building2, Check, ChevronRight, FileSpreadsheet,
-  Globe2, Mail, Search, Signal, Sparkles, Target, Users, Zap,
+  Globe2, Mail, Signal, Sparkles, Target, Users, Zap,
 } from "lucide-react";
 
 const scenes = [
@@ -85,7 +85,7 @@ export function MeridianExplainer() {
   );
 }
 
-function MiniLabel({ children }: { children: React.ReactNode }) {
+function MiniLabel({ children }: { children: ReactNode }) {
   return <p className="mb-3 font-mono text-[8px] tracking-[.16em] text-white/35">{children}</p>;
 }
 
