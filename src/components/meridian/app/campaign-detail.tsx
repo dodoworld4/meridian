@@ -229,6 +229,20 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     }
   }
 
+  async function setWatched(prospect: ProspectDto, watched: boolean) {
+    const previous = prospect.watchedAt;
+    const optimistic = watched ? new Date().toISOString() : null;
+    setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, watchedAt: optimistic } : p)));
+    try {
+      const { prospect: updated } = await api.updateProspect(prospect.id, { watched });
+      setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, watchedAt: updated.watchedAt } : p)));
+      toast({ title: watched ? "Added to watchlist" : "Removed from watchlist", description: prospect.company || prospect.name });
+    } catch (err) {
+      setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, watchedAt: previous } : p)));
+      toast({ title: "Watchlist update failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    }
+  }
+
   const visible = useMemo(() => {
     let list = [...prospects];
     if (tierFilter !== "all") list = list.filter((p) => p.tier === tierFilter);
@@ -629,7 +643,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       />
 
       {/* Prospect brief drawer */}
-      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} onStatus={(s) => drawerProspect && void setStatus(drawerProspect, s)} />
+      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} onStatus={(s) => drawerProspect && void setStatus(drawerProspect, s)} onWatch={(watched) => drawerProspect && void setWatched(drawerProspect, watched)} />
     </div>
   );
 }
