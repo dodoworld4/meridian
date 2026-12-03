@@ -74,10 +74,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
     if (finalCandidates.length === 0) {
       return NextResponse.json(
-        {
-          error:
-            "No prospects with publicly listed emails surfaced this pass. Meridian only accepts leads whose email is visible on the web — try another run, widen your ICP, or import a CSV list.",
-        },
+        { error: "No matching prospects surfaced from the web results. Try broadening the industries, job titles or target region." },
         { status: 502 }
       );
     }
@@ -85,9 +82,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const created: Prospect[] = [];
     for (const c of finalCandidates) {
       const email = c.email?.slice(0, 160) || null;
-      if (!email) continue; // hard rule: sourced leads must carry a public email
-      if (emails.has(email.toLowerCase())) continue;
-      emails.add(email.toLowerCase());
+      // A verified public email is useful enrichment, not a prerequisite
+      // for saving a real prospect found in public web sources.
+      if (email && emails.has(email.toLowerCase())) continue;
+      if (email) emails.add(email.toLowerCase());
       const whyNote = c.whyMatch ? `Why matched: ${c.whyMatch}` : "";
       const sourceNote = c.emailSource ? `Public email found via ${c.emailSource}` : "";
       const prospect = await db.prospect.create({
@@ -106,7 +104,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           status: "new",
           score: 0,
           tier: "pending",
-          notes: [whyNote, sourceNote].filter(Boolean).join(" — ") || null,
+          notes: [whyNote, sourceNote, c.website ? `Company website: ${c.website}` : "Public web prospect — email not verified"].filter(Boolean).join(" — ") || null,
         },
       });
       await logActivity(
@@ -127,7 +125,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       found: created.length,
       requested,
       planLimit: plan.aiLeadsPerCampaign,
-      emailOnly: true,
+      emailOnly: false,
     });
   } catch (err) {
     console.error("source error", err);
