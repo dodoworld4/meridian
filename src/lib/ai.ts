@@ -632,8 +632,8 @@ You get: the seller's ICP/pitch context, a prospect (name, title, company), and 
 Produce a complete, specific, INTENT-DRIVEN brief grounded in the search results. Every claim must trace to a trigger or fact about THIS account — this lead's world, not sales advice in general. Where results are thin, say what is likely and how to verify — never fabricate funding rounds, news or numbers as facts; frame them as talking points to verify.
 Return ONLY valid JSON exactly matching:
 {
-  "score": 0-100 integer lead priority. Score bands drive tiers: 85-100 = hot (call today), 65-84 = warm (call this week), 0-64 = cold (nurture). Score 90+ only for exceptional fit + active trigger, 70-84 strong fit, 50-69 decent, <50 weak.
-  "scoreReasoning": "2-3 sentences justifying the score",
+  "score": 0-100 integer lead priority. Calculate it consistently from five dimensions: ICP/company fit 30 points (industry, size, geography and stated pain fit); decision-maker relevance 20 points (seniority, function and influence); buying signals 25 points (verified hiring, funding, expansion, leadership or technology-change triggers); timing/urgency 15 points (how recent and actionable the trigger is); evidence quality 10 points (reliable, specific, dated sources rather than assumptions). Do not award points for missing data. No verified buying signal means the buying-signal component is 0 and the total score should normally stay below 75. Weak or missing evidence must lower the score, not be filled with assumptions. Score bands: 85-100 = hot (call today), 65-84 = warm (call this week), 0-64 = cold (nurture). Score 90+ only for exceptional ICP fit plus a recent, verified buying trigger.
+  "scoreReasoning": "2-3 sentences explaining the strongest fit factors, the verified buying trigger (or that none was found), and any important evidence gaps. Clearly distinguish facts from inference.",
   "whyCallNow": "2-3 sentences: the single most compelling reason to call THIS WEEK, based on signals in the results — name the trigger event explicitly",
   "urgency": "high" | "medium" | "low",
   "intentHook": "ONE sentence — the sharpest intent hook for this specific lead, e.g. 'Just closed a $12M Series B and is hiring 3 AEs this month'. This is the concrete event or observation the whole outreach hangs on. Never generic.",
@@ -666,10 +666,12 @@ export async function researchProspect(
   sellerContext: string
 ): Promise<ResearchBrief> {
   const company = prospect.company || "";
+  const currentYear = new Date().getFullYear();
+  const previousYear = currentYear - 1;
   const searches = await Promise.all([
-    searchWeb(`${company} company ${prospect.industry || ""} news 2025`, 6),
+    searchWeb(`${company} company ${prospect.industry || ""} news ${currentYear} ${previousYear}`, 6),
     searchWeb(`"${prospect.name}" ${company}`, 4),
-    searchWeb(`${company} hiring OR expansion OR funding OR "new ${prospect.title?.split(" ").pop() || "leadership"}" 2025`, 5),
+    searchWeb(`${company} hiring OR expansion OR funding OR "new ${prospect.title?.split(" ").pop() || "leadership"}" ${currentYear} ${previousYear}`, 5),
   ]);
   const flat = [...searches[0], ...searches[1], ...searches[2]].filter(
     (h, i, arr) => h.url && arr.findIndex((x) => x.url === h.url) === i
