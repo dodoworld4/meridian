@@ -104,7 +104,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           status: "new",
           score: 0,
           tier: "pending",
-          notes: [whyNote, sourceNote, c.website ? `Company website: ${c.website}` : "Public web prospect — email not verified"].filter(Boolean).join(" — ") || null,
+          notes: [whyNote, sourceNote, c.sourceUrl ? `Source: ${c.sourceUrl}` : "", c.website ? `Company website: ${c.website}` : "", !email ? "Email not publicly verified" : ""].filter(Boolean).join(" — ") || null,
         },
       });
       await logActivity(
