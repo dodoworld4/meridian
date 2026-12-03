@@ -20,6 +20,7 @@ import {
   BrainCircuit,
   Download,
   RefreshCw,
+  Bookmark,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -33,9 +34,10 @@ interface Props {
   prospect: ProspectDto | null;
   onClose: () => void;
   onStatus: (status: string) => void;
+  onWatch: (watched: boolean) => void;
 }
 
-export default function ProspectDrawer({ prospect, onClose, onStatus }: Props) {
+export default function ProspectDrawer({ prospect, onClose, onStatus, onWatch }: Props) {
   const brief = useMemo(() => parseBrief(prospect?.briefJson || null), [prospect?.briefJson]);
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
@@ -110,6 +112,9 @@ export default function ProspectDrawer({ prospect, onClose, onStatus }: Props) {
             )}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="h-8 border-line2" onClick={() => onWatch(!prospect.watchedAt)}>
+              <Bookmark className="h-3.5 w-3.5" /> {prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}
+            </Button>
             <Button size="sm" className="h-8" onClick={() => markStatus("contacted")}>
               <PhoneCall className="h-3.5 w-3.5" /> Mark contacted
             </Button>
