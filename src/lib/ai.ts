@@ -725,7 +725,7 @@ export async function researchProspect(
   if (!brief.linkedinDraft) brief.linkedinDraft = `Hi ${prospect.name.split(" ")[0]} — saw ${brief.intentHook}. I work with ${icp?.targetIndustries[0] || "similar"} teams on exactly the follow-on problems that come after a move like that. Thought it'd be valuable to connect.`;
   // Preserve the actual search results used for this brief. Never ask the model to invent source URLs.
   brief.sources = flat
-    .filter((h) => /^https?:\\/\\//i.test(h.url))
+    .filter((h) => h.url.startsWith("https://") || h.url.startsWith("http://"))
     .slice(0, 8)
     .map((h) => ({
       title: (h.name || h.host || "Source").slice(0, 180),
