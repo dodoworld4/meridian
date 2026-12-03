@@ -25,6 +25,7 @@ import { ScrollSilk } from "./soty/soty-scroll-silk";
 import { SotyNav } from "./soty/soty-nav";
 import { SotyHero } from "./soty/soty-hero";
 import { SotyProductPreview } from "./soty/soty-product-preview";
+import { MeridianExplainer } from "./soty/meridian-explainer";
 import { CommandBand, FlowBand, ProductBand, RoyalTicker, StatsBand, VoicesBand } from "./soty/soty-bands";
 import { SotyCta, SotyFaq, SotyFooter, SotyPricing } from "./soty/soty-close";
 
@@ -44,6 +45,7 @@ export default function LandingPage({
         <VelocitySkew>
           <SotyHero onNavigate={onNavigate} />
           <RoyalTicker />
+          <MeridianExplainer />
           <SotyProductPreview />
           <ProductBand onNavigate={onNavigate} />
           <FlowBand />
