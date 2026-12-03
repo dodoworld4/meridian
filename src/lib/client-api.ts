@@ -38,6 +38,7 @@ export interface ProspectDto {
   status: string;
   briefJson: string | null;
   notes: string | null;
+  watchedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
