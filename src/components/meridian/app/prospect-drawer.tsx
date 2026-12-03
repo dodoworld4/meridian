@@ -198,6 +198,31 @@ export default function ProspectDrawer({ prospect, onClose, onStatus }: Props) {
                 </section>
               )}
 
+              {/* Evidence — URLs come directly from the search results used for this brief. */}
+              {brief.sources && brief.sources.length > 0 && (
+                <section>
+                  <SectionTitle icon={<History className="h-3.5 w-3.5" />} label="RESEARCH SOURCES" />
+                  <div className="mt-2.5 space-y-2">
+                    {brief.sources.map((source, i) => (
+                      <a
+                        key={source.url || i}
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block rounded-lg border border-line px-3.5 py-3 transition-colors hover:border-goldline hover:bg-goldsoft/30"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-ink">{source.title || source.host || "Research source"}</span>
+                          <span className="font-mono text-[9px] uppercase tracking-wider text-inkfaint">{source.date || source.host}</span>
+                        </div>
+                        {source.snippet && <p className="mt-1 text-xs leading-relaxed text-inkmuted">{source.snippet}</p>}
+                        <p className="mt-1 truncate text-[10px] text-gold">{source.url}</p>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {/* Account facts */}
               {brief.accountFacts?.length > 0 && (
                 <section>
