@@ -108,7 +108,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [analyzing, setAnalyzing] = useState(false);
 
   // Step 3
-  const [sources, setSources] = useState<SourceKey[]>(["ai"]);
+  const [sources, setSources] = useState<SourceKey[]>([]);
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [integrationCount, setIntegrationCount] = useState(10);
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
@@ -579,8 +579,8 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         <div className="mt-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-semibold tracking-tight">Where should leads come from?</h2>
-              <p className="mt-1 text-sm text-inkmuted">Pick one or combine sources. Everything gets merged, deduped and ranked.</p>
+              <h2 className="font-semibold tracking-tight">Add your prospects</h2>
+              <p className="mt-1 text-sm text-inkmuted">Start with prospects you already have from a list or sales database. Meridian will research and rank them. Web discovery is optional.</p>
             </div>
             <div className="hidden items-center gap-2 sm:flex">
               <Checkbox id="research-after" checked={researchAfter} onCheckedChange={(v) => setResearchAfter(v === true)} />
@@ -594,9 +594,9 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             {/* AI sourcing */}
             <SourceCard
               icon={<Globe className="h-4 w-4" />}
-              title="AI web sourcing"
+              title="Optional AI web discovery"
               badge={`${plan.name} limit: ${plan.aiLeadsPerCampaign}`}
-              description="Meridian searches the live web for companies and decision-makers matching your ICP — and only sources leads whose email address is publicly available on the web."
+              description="Discover additional companies and decision-makers from public web sources when you need to expand a list. This is optional — use your own list, Apollo or Lusha as the primary sources."
               selected={sources.includes("ai")}
               onToggle={() => toggleSource("ai")}
             >
@@ -783,7 +783,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             <div className="flex justify-between gap-4 border-b border-line pb-3">
               <dt className="text-inkmuted">Lead sources</dt>
               <dd className="text-right">
-                {sources.includes("ai") && <span className="mr-2">AI web · {aiCount}</span>}
+                {sources.includes("ai") && <span className="mr-2">Web discovery · {aiCount}</span>}
                 {sources.includes("csv") && <span className="mr-2">CSV · {parsed?.rows.length || 0} rows</span>}
                 {sources.includes("apollo") && <span className="mr-2">Apollo · {integrationCount}</span>}
                 {sources.includes("lusha") && <span>Lusha · {integrationCount}</span>}
