@@ -526,7 +526,7 @@ Capture the company website and the exact sourceUrl from the supplied results fo
       companySize: p.companySize?.trim() || undefined,
       website: p.website?.trim() || undefined,
       linkedinUrl: p.linkedinUrl?.trim() || undefined,
-      sourceUrl: p.sourceUrl?.trim() || undefined,
+      sourceUrl: uniqueHits.some((h) => h.url === p.sourceUrl) ? p.sourceUrl : undefined,
       email: undefined,
       emailSource: undefined,
       whyMatch: p.whyMatch?.trim() || "Matches the campaign ICP",
@@ -547,14 +547,16 @@ Capture the company website and the exact sourceUrl from the supplied results fo
         source = hit?.host || host || "web";
       }
     }
+    const companyTitleKey = `${candidate.company.toLowerCase().trim()}|${candidate.title?.toLowerCase() || ""}`;
+    seenCompanies.add(companyTitleKey);
+    existingKeys.add(key);
     if (email && !takenEmails.has(email)) {
       candidate.email = email;
       candidate.emailSource = source || "public web";
       takenEmails.add(email);
-      seenCompanies.add(`${candidate.company.toLowerCase().trim()}|${candidate.title?.toLowerCase() || ""}`);
-      existingKeys.add(key);
       out.push(candidate);
-    } else if (!email) {
+    } else {
+      // A shared/duplicate email should not suppress an otherwise valid lead.
       needsHunt.push(candidate);
     }
     if (out.length >= count) break;
