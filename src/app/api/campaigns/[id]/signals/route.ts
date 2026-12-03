@@ -83,7 +83,7 @@ async function loadFeed(campaignId: string) {
   const counts: Record<string, number> = {};
   for (const row of rows) counts[row.type] = (counts[row.type] || 0) + 1;
 
-  const watched = await db.prospect.count({ where: { campaignId, tier: { not: "pending" } } });
+  const watched = await db.prospect.count({ where: { campaignId, watchedAt: { not: null } } });
   const lastRefreshAt = signals.length > 0 ? signals[0].detectedAt.toISOString() : null;
 
   return { signals: rows, lastRefreshAt, counts, watched };
