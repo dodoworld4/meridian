@@ -262,16 +262,13 @@ function hasAnyParsed(f: CampaignFilters): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Step 2 — Source prospects (web search + LLM structuring + reading   */
-/* real public pages). STRICT RULE: a prospect is only kept when their */
-/* email address is verifiably published on the public web. No public  */
-/* email found = prospect discarded.                                   */
+/* Step 2 — Source prospects from real web search results. Public email is
+ * enriched when available, but it is not a requirement for a valid lead. */
 /* ------------------------------------------------------------------ */
 
 const CANDIDATE_SYSTEM = `You are Meridian's prospecting engine. You are given real web search results (company pages, directories, LinkedIn pages, news, job posts, press releases) and a target ICP.
 Identify REAL, specific people and companies from these results that match the ICP. Prefer decision makers (the titles given). If a search result clearly names a person + company + role, use them. If it names a company but no person, include it only when the ICP's decision-maker title IS the business owner or practitioner (owner-led businesses like clinics, law offices, agencies) — then the owner is the prospect.
-For EVERY prospect, capture the company website whenever it is visible anywhere in the results (a URL, a domain in the snippet, the company's own listing) — a later step verifies each prospect's publicly published contact email by reading that site's contact/team pages, so the website is critical. If no site is visible, leave "website" out.
-If an email address is literally printed in the provided results, include it exactly with "emailSource" set to the host it was found on. NEVER guess, pattern-build or fabricate an email — leave "email" out instead; it gets verified from public pages afterwards.
+For EVERY prospect, capture the company website and the exact source URL from the supplied results when visible. Return real people and companies even when no email is published. If an email address is literally printed in the results, include it exactly with "emailSource" set to the host. NEVER guess, pattern-build or fabricate an email — leave "email" out instead. Email is optional; verified identity, company and source evidence are the priority.
 Return ONLY valid JSON: { "prospects": [ ... ] } with at most the requested count. No duplicates. No markdown.`;
 
 /* Extract any emails literally present in a block of text */
@@ -343,11 +340,8 @@ interface FoundEmail {
 }
 
 /* ------------------------------------------------------------------ */
-/* Public-email verification — read the real pages where a business    */
-/* publishes its contact email and extract it from there. Search       */
-/* snippets almost never contain raw emails, so this is the only       */
-/* reliable way to honor the "email publicly available on the web"     */
-/* rule without fabricating addresses.                                 */
+/* Optional public-email enrichment — never use missing email as a reason
+ * to discard an otherwise valid, source-backed company/contact prospect. */
 /* ------------------------------------------------------------------ */
 
 /** Strip markup and un-obfuscate emails from raw HTML so regex can find them. */
@@ -501,8 +495,7 @@ Web search results:
 ${hitsText}
 
 Identify up to ${batchCount} distinct prospects that best match the ICP (prioritize strong signal matches).
-Capture every prospect's company website when visible in the results — the next step verifies their publicly published contact email by reading the site's contact/team pages, so websites are critical.
-If an email is literally printed in the results above, include it with emailSource set to the host where you found it. Never invent or pattern-build an email — leave it out instead.`;
+Capture the company website and the exact sourceUrl from the supplied results for every prospect when available. Include a real person and company when the source supports the match, even if no email is present. Email enrichment is optional; never invent or pattern-build an email.`;
   const parsed = await chatJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user);
   if (!parsed?.prospects) return [];
 
@@ -533,6 +526,7 @@ If an email is literally printed in the results above, include it with emailSour
       companySize: p.companySize?.trim() || undefined,
       website: p.website?.trim() || undefined,
       linkedinUrl: p.linkedinUrl?.trim() || undefined,
+      sourceUrl: uniqueHits.some((h) => h.url === p.sourceUrl) ? p.sourceUrl : undefined,
       email: undefined,
       emailSource: undefined,
       whyMatch: p.whyMatch?.trim() || "Matches the campaign ICP",
@@ -553,14 +547,16 @@ If an email is literally printed in the results above, include it with emailSour
         source = hit?.host || host || "web";
       }
     }
+    const companyTitleKey = `${candidate.company.toLowerCase().trim()}|${candidate.title?.toLowerCase() || ""}`;
+    seenCompanies.add(companyTitleKey);
+    existingKeys.add(key);
     if (email && !takenEmails.has(email)) {
       candidate.email = email;
       candidate.emailSource = source || "public web";
       takenEmails.add(email);
-      seenCompanies.add(`${candidate.company.toLowerCase().trim()}|${candidate.title?.toLowerCase() || ""}`);
-      existingKeys.add(key);
       out.push(candidate);
-    } else if (!email) {
+    } else {
+      // A shared/duplicate email should not suppress an otherwise valid lead.
       needsHunt.push(candidate);
     }
     if (out.length >= count) break;
@@ -569,8 +565,10 @@ If an email is literally printed in the results above, include it with emailSour
   // Pass 2 — verify a public email for the strongest remaining candidates by
   // reading the company's own contact/team pages and the page where the
   // prospect surfaced (bounded so the run stays inside the request budget).
-  const verifyDeadline = Date.now() + 52_000;
-  const huntBudget = Math.min(needsHunt.length, Math.max(0, count - out.length), 8);
+  // Email enrichment is deliberately best-effort and tightly bounded; lead
+  // discovery must not wait nearly the full Vercel function timeout.
+  const verifyDeadline = Date.now() + 10_000;
+  const huntBudget = Math.min(needsHunt.length, Math.max(0, count - out.length), 3);
   const huntQueue = needsHunt.slice(0, huntBudget);
   const huntWorkers = Array.from({ length: Math.min(3, huntQueue.length) }, async () => {
     while (huntQueue.length && out.length < count) {
@@ -593,9 +591,11 @@ If an email is literally printed in the results above, include it with emailSour
           candidate.email = found.email;
           candidate.emailSource = found.source;
           takenEmails.add(found.email);
-          existingKeys.add(`${candidate.name}|${candidate.company}`.toLowerCase().trim());
-          out.push(candidate);
         }
+        // Keep the real prospect even when the site blocks scraping or does
+        // not publish an email. The UI can show the website/LinkedIn instead.
+        existingKeys.add(`${candidate.name}|${candidate.company}`.toLowerCase().trim());
+        out.push(candidate);
       } catch {
         /* verification is best-effort */
       }
@@ -605,8 +605,16 @@ If an email is literally printed in the results above, include it with emailSour
   });
   await Promise.all(huntWorkers);
 
-  // Final guard — the campaign only accepts prospects with a public email.
-  return out.filter((p) => Boolean(p.email));
+  // Candidates beyond the small optional email-enrichment budget are still
+  // valid source-backed leads; do not silently discard them.
+  for (const candidate of needsHunt.slice(huntBudget)) {
+    if (out.length >= count) break;
+    existingKeys.add(`${candidate.name}|${candidate.company}`.toLowerCase().trim());
+    out.push(candidate);
+  }
+
+  // Email is optional. Never fabricate it; retain verified prospect records.
+  return out.slice(0, count);
 }
 
 /* ------------------------------------------------------------------ */
