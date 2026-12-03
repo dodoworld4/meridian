@@ -447,7 +447,7 @@ export async function generateProspects(
   // upstream and rarely expose company websites/emails anyway.
   const rawQueries = icp.searchQueries || [];
   const hasOperator = (q: string) => /site:|inurl:|intitle:|related:/i.test(q);
-  const queries = [...rawQueries.filter((q) => !hasOperator(q)), ...rawQueries.filter(hasOperator)].slice(0, 5);
+  const queries = [...rawQueries.filter((q) => !hasOperator(q)), ...rawQueries.filter(hasOperator)].slice(0, 4);
   if (queries.length === 0) return [];
 
   // run searches (limited concurrency 2 + stagger — the upstream search
@@ -462,7 +462,7 @@ export async function generateProspects(
       if (!q) break;
       if (!first) await new Promise((r) => setTimeout(r, 400));
       first = false;
-      const res = await searchWeb(q, 6);
+      const res = await searchWeb(q, 4);
       hits.push(...res);
     }
   });
@@ -478,9 +478,12 @@ export async function generateProspects(
 
   if (uniqueHits.length === 0) return [];
 
-  const hitsText = uniqueHits
-    .slice(0, 40)
-    .map((h, i) => `[${i + 1}] ${h.name}\nURL: ${h.url}\nHOST: ${h.host}\nDATE: ${h.date}\nSNIPPET: ${h.snippet}`)
+  // Keep the model input comfortably below Groq's 8k TPM ceiling. Search
+  // results can contain huge page extracts; sending 40 unbounded snippets
+  // previously produced 10k+ token requests and caused every provider to fail.
+  const modelHits = uniqueHits.slice(0, 12);
+  const hitsText = modelHits
+    .map((h, i) => `[${i + 1}] ${h.name.slice(0, 180)}\nURL: ${h.url}\nHOST: ${h.host}\nDATE: ${h.date}\nSNIPPET: ${h.snippet.slice(0, 420)}`)
     .join("\n\n");
 
   const user = `Target ICP:
@@ -496,12 +499,15 @@ ${hitsText}
 
 Identify up to ${batchCount} distinct prospects that best match the ICP (prioritize strong signal matches).
 Capture the company website and the exact sourceUrl from the supplied results for every prospect when available. Include a real person and company when the source supports the match, even if no email is present. Email enrichment is optional; never invent or pattern-build an email.`;
-  const parsed = await chatJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user);
+  // One compact structured extraction call; retrying the entire provider chain
+  // several times can exceed Vercel's 60s function budget when providers are
+  // rate-limited. The provider layer already tries configured fallbacks.
+  const parsed = await chatJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user, 0);
   if (!parsed?.prospects) return [];
 
   // Build a global email index from ALL snippets so regex catches what the
   // LLM overlooks, and so we can attach emails to candidates it returned.
-  const allText = uniqueHits.map((h) => `${h.snippet} ${h.name} ${h.url}`).join("\n");
+  const allText = modelHits.map((h) => `${h.snippet} ${h.name} ${h.url}`).join("\n");
   const allEmails = extractEmails(allText);
 
   const out: ProspectCandidate[] = [];
