@@ -95,6 +95,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [name, setName] = useState("");
   const [filters, setFilters] = useState<CampaignFilters>(EMPTY_FILTERS);
   const [notes, setNotes] = useState("");
+  const [customBuyingSignals, setCustomBuyingSignals] = useState("");
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +109,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [analyzing, setAnalyzing] = useState(false);
 
   // Step 3
-  const [sources, setSources] = useState<SourceKey[]>(["ai"]);
+  const [sources, setSources] = useState<SourceKey[]>([]);
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [integrationCount, setIntegrationCount] = useState(10);
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
@@ -180,15 +181,16 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         if (parsedFilters) effectiveFilters = parsedFilters;
       }
 
+      const campaignBrief = [notes.trim(), customBuyingSignals.trim() ? `\n\nCUSTOM BUYING SIGNALS TO PRIORITIZE:\n${customBuyingSignals.trim()}` : ""].join("");
       let id = campaignId;
       if (campaignId) {
         /* Going back to Step 1 must UPDATE the campaign, not create a second
            one — the old code POSTed again and silently duplicated campaigns
            (burning the plan's active-campaign quota on the way). */
-        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: notes, filters: effectiveFilters });
+        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters });
         id = campaign.id;
       } else {
-        const { campaign } = await api.createCampaign(name.trim(), notes, effectiveFilters);
+        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters);
         id = campaign.id;
         setCampaignId(campaign.id);
       }
@@ -410,6 +412,21 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                 </p>
                 <p className="font-mono text-[10px] text-inkfaint">{notes.length} / 8000</p>
               </div>
+              <div className="mt-4 space-y-2">
+                <Label htmlFor="camp-buying-signals" className="flex items-center gap-2 text-sm font-medium">
+                  <Signal className="h-3.5 w-3.5 text-gold" /> Custom buying signals
+                  <span className="text-xs font-normal text-inkfaint">optional</span>
+                </Label>
+                <Textarea
+                  id="camp-buying-signals"
+                  className="min-h-[96px] border-line2 bg-background/70 leading-relaxed"
+                  placeholder={`What should make an account worth calling now? For example:\n• Recently hired a new VP of Sales or CRO\n• Hiring 3+ SDRs or Account Executives\n• Announced a Salesforce migration or CRM replacement\n• Raised funding or expanded into a new market`}
+                  value={customBuyingSignals}
+                  onChange={(e) => setCustomBuyingSignals(e.target.value)}
+                  maxLength={2500}
+                />
+                <p className="text-[11px] text-inkfaint">Meridian will use these triggers as research priorities and explain which evidence supports each opportunity.</p>
+              </div>
               {understood && (
                 <div className="mt-3 flex items-start gap-2 rounded-lg border border-goldline/50 bg-background/60 px-3 py-2.5" role="status">
                   <Check className="mt-0.5 h-3.5 w-3.5 flex-none text-gold" />
@@ -579,8 +596,8 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         <div className="mt-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-semibold tracking-tight">Where should leads come from?</h2>
-              <p className="mt-1 text-sm text-inkmuted">Pick one or combine sources. Everything gets merged, deduped and ranked.</p>
+              <h2 className="font-semibold tracking-tight">Add your prospects</h2>
+              <p className="mt-1 text-sm text-inkmuted">Start with prospects you already have from a list or sales database. Meridian will research and rank them. Web discovery is optional.</p>
             </div>
             <div className="hidden items-center gap-2 sm:flex">
               <Checkbox id="research-after" checked={researchAfter} onCheckedChange={(v) => setResearchAfter(v === true)} />
@@ -594,9 +611,9 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             {/* AI sourcing */}
             <SourceCard
               icon={<Globe className="h-4 w-4" />}
-              title="AI web sourcing"
+              title="Optional AI web discovery"
               badge={`${plan.name} limit: ${plan.aiLeadsPerCampaign}`}
-              description="Meridian searches the live web for companies and decision-makers matching your ICP — and only sources leads whose email address is publicly available on the web."
+              description="Discover additional companies and decision-makers from public web sources when you need to expand a list. This is optional — use your own list, Apollo or Lusha as the primary sources."
               selected={sources.includes("ai")}
               onToggle={() => toggleSource("ai")}
             >
@@ -783,7 +800,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             <div className="flex justify-between gap-4 border-b border-line pb-3">
               <dt className="text-inkmuted">Lead sources</dt>
               <dd className="text-right">
-                {sources.includes("ai") && <span className="mr-2">AI web · {aiCount}</span>}
+                {sources.includes("ai") && <span className="mr-2">Web discovery · {aiCount}</span>}
                 {sources.includes("csv") && <span className="mr-2">CSV · {parsed?.rows.length || 0} rows</span>}
                 {sources.includes("apollo") && <span className="mr-2">Apollo · {integrationCount}</span>}
                 {sources.includes("lusha") && <span>Lusha · {integrationCount}</span>}

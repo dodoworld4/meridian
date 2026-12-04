@@ -229,10 +229,25 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     }
   }
 
+  async function setWatched(prospect: ProspectDto, watched: boolean) {
+    const previous = prospect.watchedAt;
+    const optimistic = watched ? new Date().toISOString() : null;
+    setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, watchedAt: optimistic } : p)));
+    try {
+      const { prospect: updated } = await api.updateProspect(prospect.id, { watched });
+      setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, watchedAt: updated.watchedAt } : p)));
+      toast({ title: watched ? "Added to watchlist" : "Removed from watchlist", description: prospect.company || prospect.name });
+    } catch (err) {
+      setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, watchedAt: previous } : p)));
+      toast({ title: "Watchlist update failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    }
+  }
+
   const visible = useMemo(() => {
     let list = [...prospects];
     if (tierFilter !== "all") list = list.filter((p) => p.tier === tierFilter);
-    if (statusFilter !== "all") list = list.filter((p) => p.status === statusFilter);
+    if (statusFilter === "watchlist") list = list.filter((p) => Boolean(p.watchedAt));
+    else if (statusFilter !== "all") list = list.filter((p) => p.status === statusFilter);
     if (sortBy === "score") list.sort((a, b) => b.score - a.score);
     if (sortBy === "recent") list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     if (sortBy === "name") list.sort((a, b) => a.name.localeCompare(b.name));
@@ -501,11 +516,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           </Select>
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-8 w-[140px] border-line2 bg-ink/5 text-xs" aria-label="Filter by status">
+          <SelectTrigger className="h-8 w-[140px] border-line2 bg-ink/5 text-xs" aria-label="Filter by status or watchlist">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="watchlist">Watchlist only</SelectItem>
             <SelectItem value="new">New</SelectItem>
             <SelectItem value="researched">Researched</SelectItem>
             <SelectItem value="contacted">Contacted</SelectItem>
@@ -629,7 +645,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       />
 
       {/* Prospect brief drawer */}
-      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} onStatus={(s) => drawerProspect && void setStatus(drawerProspect, s)} />
+      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} onStatus={(s) => drawerProspect && void setStatus(drawerProspect, s)} onWatch={(watched) => drawerProspect && void setWatched(drawerProspect, watched)} />
     </div>
   );
 }

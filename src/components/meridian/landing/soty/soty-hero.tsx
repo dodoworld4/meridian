@@ -52,7 +52,7 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
   return (
     <section
       className={`soty relative flex min-h-[100svh] flex-col overflow-hidden text-[var(--soty-paper)] ${booted ? "is-booted" : ""}`}
-      aria-label="Meridian — every lead researched, every email worth opening"
+      aria-label="Meridian — know which prospects deserve your attention"
     >
       {/* deep royal pools — light breathing through the silk */}
       <div
@@ -86,11 +86,11 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
 
         <h1 className="soty-display text-[clamp(46px,7.6vw,132px)] text-[var(--soty-paper)]">
           <span className="soty-mask" style={{ "--soty-delay": "80ms" } as React.CSSProperties}>
-            <span>Every lead researched,</span>
+            <span>Stop guessing who</span>
           </span>
           <span className="soty-mask" style={{ "--soty-delay": "220ms" } as React.CSSProperties}>
             <span>
-              every email <em className="text-[var(--soty-acid)]">worth opening.</em>
+              deserves your <em className="text-[var(--soty-acid)]">attention.</em>
             </span>
           </span>
         </h1>
@@ -99,10 +99,10 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
           className="soty-grotesk mt-10 max-w-[620px] text-balance text-[15px] leading-relaxed text-[var(--soty-mut)] md:text-[17px]"
           style={{ transitionDelay: "400ms" }}
         >
-          Meridian is the AI marketing platform that turns one sentence about your
-          ideal customer into a running campaign — sourcing prospects whose emails
-          are publicly visible, researching every account, and writing intent-based
-          outreach specific enough to book meetings.
+          Meridian helps sales teams focus on the right prospects. Bring your list from
+          Apollo, Lusha or a spreadsheet. Meridian researches every account, spots
+          relevant buying signals, ranks who to contact first and prepares your next
+          sales conversation.
         </p>
 
         <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row">
@@ -112,7 +112,7 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
               onClick={() => onNavigate("signup")}
               className="soty-btn-royal group flex h-14 items-center gap-3 rounded-full px-8 text-[15px] font-medium tracking-[0.01em]"
             >
-              Start booking meetings
+              Build your first call list
               <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" aria-hidden />
             </button>
           </Magnetic>
@@ -132,7 +132,7 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
         <Ticker
           items={[
             "AI research briefs",
-            "Public-email sourcing",
+            "Apollo & Lusha imports",
             "Intent-based emails",
             "Priority ranking",
             "Signals engine",

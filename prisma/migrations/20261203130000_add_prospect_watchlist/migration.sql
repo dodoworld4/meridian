@@ -1,0 +1,1 @@
+ALTER TABLE "Prospect" ADD COLUMN "watchedAt" TIMESTAMP(3);

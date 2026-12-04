@@ -176,6 +176,7 @@ export const bulkSchema = z.object({
 export const prospectUpdateSchema = z.object({
   status: z.enum(["new", "researching", "researched", "contacted", "qualified", "archived"]).optional(),
   notes: z.string().max(4000, "Notes are too long (max 4000 characters).").optional(),
+  watched: z.boolean().optional(),
 });
 
 /* ------------------------------------------------------------------ */
