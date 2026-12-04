@@ -4,7 +4,8 @@ import {authenticateApiKey,apiUnauthorized,ownedCampaign} from "@/lib/api-key-au
 export const runtime="nodejs";
 export async function GET(req:NextRequest){
  const auth=await authenticateApiKey(req);if(!auth)return apiUnauthorized();
- const status=req.nextUrl.searchParams.get("status")==="open"?"open":undefined;
+ const requestedStatus=req.nextUrl.searchParams.get("status");
+ const status=requestedStatus==="open"||requestedStatus==="completed"?requestedStatus:undefined;
  const tasks=await db.task.findMany({where:{userId:auth.user.id,...(status?{status}:{})},orderBy:{createdAt:"desc"},take:100});
  return NextResponse.json({tasks});
 }
