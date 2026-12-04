@@ -37,7 +37,7 @@ const buildSpec = (origin: string) => ({
     },
     responses: {
       Unauthorized: { description: "Missing or invalid Meridian API key.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
-      PlanLimit: { description: "Workspace plan limit reached.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+      PlanLimit: { description: "Workspace plan limit reached.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
     },
   },
   paths: {
