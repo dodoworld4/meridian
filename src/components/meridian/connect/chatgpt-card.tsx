@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink, MessageSquareText } from "lucide-react";
 
-const ACTIONS_URL = "https://meridian-meridian-801e.vercel.app/api/v1/openapi.json";
+const ACTIONS_URL = typeof window !== "undefined" ? `${window.location.origin}/api/v1/openapi.json` : "https://meridian-meridian-801e.vercel.app/api/v1/openapi.json";
 
 export function ChatGptCard() {
   const [copied, setCopied] = useState(false);
