@@ -10,6 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 import { EmptyState, Spinner } from "@/components/meridian/app/ui-bits";
 import { api, type DeveloperDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
+import { ChatGptCard } from "@/components/meridian/connect/chatgpt-card";
+import { ClaudeCard } from "@/components/meridian/connect/claude-card";
 
 function timeAgo(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -135,6 +137,16 @@ export default function DeveloperTab() {
       <p className="mono-label">DEVELOPER PLATFORM</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">API keys &amp; webhooks</h1>
       <p className="mt-1.5 text-sm text-inkmuted">Automate Meridian from your own stack — REST endpoints, signed webhooks.</p>
+
+      <div className="mt-7 space-y-4">
+        <div>
+          <p className="mono-label">AI ASSISTANT CONNECTIONS</p>
+          <h2 className="mt-1 text-lg font-semibold tracking-tight">Connect Claude and ChatGPT</h2>
+          <p className="mt-1 text-sm text-inkmuted">Use your own AI assistants to research prospects and work with campaigns, leads and drafts in this Meridian workspace.</p>
+        </div>
+        <ClaudeCard />
+        <ChatGptCard />
+      </div>
 
       {/* API key */}
       <div className="glass mt-7 rounded-xl p-5 sm:p-6">
