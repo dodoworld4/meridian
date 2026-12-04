@@ -135,7 +135,7 @@ const buildSpec = (origin: string) => ({
         operationId: "createCampaign",
         summary: "Create a campaign",
         description: "Create a campaign from a name and natural-language brief. Meridian derives the ICP from the brief.",
-        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/CampaignInput" } } },
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/CampaignInput" } } } },
         responses: {
           "201": { description: "Campaign created.", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } },
           "400": { description: "Invalid campaign input." },
@@ -173,7 +173,7 @@ const buildSpec = (origin: string) => ({
         operationId: "submitProspects",
         summary: "Submit researched leads",
         description: "Submit up to 25 leads. Every lead must include a real sourceUrl and supporting evidence; invalid leads are rejected.",
-        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/LeadBatch" } } },
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/LeadBatch" } } } },
         responses: {
           "200": { description: "Accepted count and per-lead rejections.", content: { "application/json": { schema: { type: "object", properties: { accepted: { type: "integer" }, rejected: { type: "array", items: { type: "object", properties: { index: { type: "integer" }, reason: { type: "string" } }, required: ["index", "reason"] } } }, required: ["accepted", "rejected"] } } },
           "400": { description: "Invalid batch or more than 25 leads." },
@@ -189,7 +189,7 @@ const buildSpec = (origin: string) => ({
         operationId: "saveProspectBrief",
         summary: "Save prospect research",
         description: "Save a sourced research brief for a prospect. Separate verified facts from clearly labeled inferences.",
-        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ResearchBrief" } } },
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ResearchBrief" } } } },
         responses: {
           "200": { description: "Research brief saved.", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } },
           "400": { description: "Invalid research brief." },
@@ -204,7 +204,7 @@ const buildSpec = (origin: string) => ({
         operationId: "saveOutreachDraft",
         summary: "Save outreach draft",
         description: "Save an email draft for human review. Meridian never sends the email.",
-        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/OutreachDraft" } } },
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/OutreachDraft" } } } },
         responses: {
           "201": { description: "Draft saved and awaiting human approval.", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } },
           "400": { description: "Invalid outreach draft." },
@@ -231,7 +231,7 @@ const buildSpec = (origin: string) => ({
         operationId: "completeTask",
         summary: "Complete a task",
         description: "Mark a dashboard-created task complete and store a short completion summary.",
-        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/TaskCompletion" } } },
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/TaskCompletion" } } } },
         responses: {
           "200": { description: "Task completed.", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } },
           "400": { description: "Invalid completion summary." },
