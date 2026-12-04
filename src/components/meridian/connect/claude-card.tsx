@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink, PlugZap } from "lucide-react";
 
-const MCP_URL = "https://meridian-meridian-801e.vercel.app/api/mcp";
+const MCP_URL = typeof window !== "undefined" ? `${window.location.origin}/api/mcp` : "https://meridian-meridian-801e.vercel.app/api/mcp";
 
 export function ClaudeCard() {
   const [copied, setCopied] = useState(false);
