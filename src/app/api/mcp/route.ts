@@ -13,7 +13,10 @@ const tools = [
  {name:"list_prospects",description:"List prospects in a campaign.",inputSchema:{type:"object",required:["campaignId"],properties:{campaignId:{type:"string"}},additionalProperties:false}},
  {name:"submit_prospects",description:"Submit up to 25 researched leads. Every lead needs a public sourceUrl and evidence.",inputSchema:{type:"object",required:["campaignId","leads"],properties:{campaignId:{type:"string"},leads:{type:"array",minItems:1,maxItems:25,items:{type:"object",required:["name","title","company","website","sourceUrl","evidence"],properties:{name:{type:"string"},title:{type:"string"},company:{type:"string"},website:{type:"string"},email:{type:"string"},sourceUrl:{type:"string"},evidence:{type:"string"}}}}},additionalProperties:false}},
  {name:"save_research_brief",description:"Save a sourced research brief for a prospect. Clearly distinguish facts from inferences.",inputSchema:{type:"object",required:["prospectId","brief"],properties:{prospectId:{type:"string"},brief:{type:"object",additionalProperties:true}},additionalProperties:false}},
- {name:"save_email_draft",description:"Save an email draft for human review. Meridian never sends emails.",inputSchema:{type:"object",required:["prospectId","subject","body"],properties:{prospectId:{type:"string"},subject:{type:"string"},body:{type:"string"}},additionalProperties:false}}
+ {name:"save_email_draft",description:"Save an email draft for human review. Meridian never sends emails.",inputSchema:{type:"object",required:["prospectId","subject","body"],properties:{prospectId:{type:"string"},subject:{type:"string"},body:{type:"string"}},additionalProperties:false}},
+ {name:"list_tasks",description:"List your open Meridian workspace tasks.",inputSchema:{type:"object",properties:{status:{type:"string",enum:["open","completed"]}},additionalProperties:false}},
+ {name:"create_task",description:"Create a task in your Meridian workspace.",inputSchema:{type:"object",required:["title"],properties:{title:{type:"string"},description:{type:"string"},campaignId:{type:"string"}},additionalProperties:false}},
+ {name:"complete_task",description:"Complete one of your Meridian tasks with a factual summary.",inputSchema:{type:"object",required:["taskId","summary"],properties:{taskId:{type:"string"},summary:{type:"string"}},additionalProperties:false}}
 ];
 function result(id:any,data:any){return NextResponse.json({jsonrpc:"2.0",id,result:data},{headers:{"MCP-Protocol-Version":PROTOCOL_VERSION}})}
 function err(id:any,code:number,message:string){return NextResponse.json({jsonrpc:"2.0",id,error:{code,message}},{status:200,headers:{"MCP-Protocol-Version":PROTOCOL_VERSION}})}
@@ -64,6 +67,17 @@ async function execute(user:any,name:string,args:any){
   const p=await db.prospect.findFirst({where:{id:String(args.prospectId||""),campaign:{userId:user.id}}});if(!p)throw new Error("Prospect not found.");
   if(typeof args.subject!=="string"||!args.subject.trim()||typeof args.body!=="string"||!args.body.trim())throw new Error("Subject and body are required.");
   return await db.outreach.create({data:{userId:user.id,campaignId:p.campaignId,prospectId:p.id,subject:args.subject.trim().slice(0,200),body:args.body.trim().slice(0,12000),status:"pending"}});
+ }
+ if(name==="list_tasks")return await db.task.findMany({where:{userId:user.id,...(args.status==="completed"?{status:"completed"}:{status:"open"})},orderBy:{createdAt:"desc"},take:100});
+ if(name==="create_task"){
+  const title=String(args.title||"").trim();if(!title||title.length>180)throw new Error("Task title is required (max 180 characters).");
+  if(args.campaignId){const campaign=await db.campaign.findFirst({where:{id:String(args.campaignId),userId:user.id}});if(!campaign)throw new Error("Campaign not found.");}
+  return await db.task.create({data:{userId:user.id,campaignId:args.campaignId||null,title,description:typeof args.description==="string"?args.description.slice(0,3000):null}});
+ }
+ if(name==="complete_task"){
+  const task=await db.task.findFirst({where:{id:String(args.taskId||""),userId:user.id}});if(!task)throw new Error("Task not found.");
+  const summary=String(args.summary||"").trim();if(!summary)throw new Error("Completion summary is required.");
+  return await db.task.update({where:{id:task.id},data:{status:"completed",summary:summary.slice(0,3000),completedAt:new Date()}});
  }
  throw new Error("Unknown tool.");
 }
