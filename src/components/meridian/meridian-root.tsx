@@ -9,6 +9,7 @@ import BookingPageView from "@/components/meridian/booking/booking-page-view";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
 import AppView, { type AppRoute } from "@/components/meridian/app/app-view";
 import { api, type BillingCycle, type UserDto } from "@/lib/client-api";
+import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
 import { useToast } from "@/hooks/use-toast";
 
 type Route =
@@ -72,7 +73,7 @@ export default function MeridianRoot() {
         setUser(user);
         // If already authed and hash points at a protected app route, allow it
         const current = parseHash(window.location.hash);
-        if (!user && current.view === "app") {
+        if (!user && current.view === "app" && current.appRoute !== "integrations") {
           window.location.hash = "#/login";
         }
       })
@@ -103,6 +104,12 @@ export default function MeridianRoot() {
   const handleAuthed = useCallback(
     (authedUser: UserDto, opts?: { planIntent?: string | null }) => {
       setUser(authedUser);
+      if (new URLSearchParams(window.location.search).get("connect") === "chatgpt") {
+        window.location.assign(CHATGPT_AUTHORIZE_PATH);
+        return;
+      }
+      const current = parseHash(window.location.hash);
+      if (current.view === "app" && current.appRoute === "integrations") return;
       const intent = opts?.planIntent;
       if (intent && (intent === "pro" || intent === "scale")) {
         navigate(`#/checkout?plan=${intent}`);

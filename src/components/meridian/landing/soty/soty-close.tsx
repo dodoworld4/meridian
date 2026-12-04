@@ -1,5 +1,7 @@
 "use client";
 
+import { CHATGPT_SETUP_PATH } from "@/lib/chatgpt-connector";
+
 /*
  * Meridian close — pricing (hairline cards, one royal featured),
  * FAQ (minimal accordion), final CTA (waitlist wired to /api/waitlist)
@@ -538,6 +540,9 @@ export function SotyFooter({ onNavigate }: { onNavigate: (v: "pricing" | "signup
               The AI workforce between finding a prospect and booking the meeting.
               Built for teams who&apos;d rather sell than research.
             </p>
+            <a href={CHATGPT_SETUP_PATH} className="soty-grotesk mt-5 inline-block text-[14px] text-[var(--soty-paper)]/85 underline-offset-4 hover:underline">
+              Connect ChatGPT
+            </a>
             <p className="hud mt-8 flex items-center gap-2.5 text-[var(--soty-mut)]">
               <span className="soty-blip inline-block size-1.5 rounded-full bg-[var(--soty-acid)]" aria-hidden />
               All systems operational

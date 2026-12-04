@@ -35,6 +35,7 @@ model User {
   meetingNotes MeetingNote[]
   payments     Payment[]
   tasks        Task[]
+  chatGptGrants ChatGptGrant[]
 }
 
 model Campaign {
@@ -351,4 +352,23 @@ model Task {
 
   @@index([userId, status, createdAt])
   @@index([campaignId])
+}
+
+model ChatGptGrant {
+  id                String   @id
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenVersion      Int
+  clientId          String
+  redirectUri       String
+  resource          String
+  scope             String
+  codeHash          String?  @unique
+  codeChallenge     String?
+  accessHash        String?  @unique
+  accessExpiresAt   DateTime?
+  refreshHash       String?  @unique
+  expiresAt         DateTime
+
+  @@index([userId, expiresAt])
 }

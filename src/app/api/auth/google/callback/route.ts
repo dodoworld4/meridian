@@ -2,6 +2,8 @@ import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { setSessionCookie } from "@/lib/auth";
+import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
+import { readPending } from "@/lib/chatgpt-oauth";
 import { logAudit, AUDIT } from "@/lib/audit";
 import { guard } from "@/lib/rate-limit";
 import {
@@ -40,7 +42,7 @@ export async function GET(req: NextRequest) {
   const appOrigin = req.headers.get("x-forwarded-proto")?.split(",")[0]
     ? `${req.headers.get("x-forwarded-proto")!.split(",")[0]}://${req.headers.get("x-forwarded-host") ?? req.headers.get("host")}`
     : appUrl.origin;
-  const intoApp = `${appOrigin}/#/app`;
+  const intoApp = readPending(req) ? appOrigin + CHATGPT_AUTHORIZE_PATH : `${appOrigin}/#/app`;
 
   if (!isGoogleConfigured()) {
     return googleErrorPage("Google sign-in is not configured on this deployment.");
