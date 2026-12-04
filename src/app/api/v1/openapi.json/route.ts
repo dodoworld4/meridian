@@ -224,6 +224,18 @@ const buildSpec = (origin: string) => ({
           "401": { $ref: "#/components/responses/Unauthorized" },
         },
       },
+      post: {
+        operationId: "createTask",
+        summary: "Create a workspace task",
+        description: "Create a task in the connected workspace, optionally linked to a campaign.",
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["title"], properties: { title: { type: "string", maxLength: 180 }, description: { type: "string" }, campaignId: { type: "string" } }, additionalProperties: false } } } },
+        responses: {
+          "201": { description: "Task created.", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } },
+          "400": { description: "Invalid task input." },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "404": { description: "Campaign not found." }
+        }
+      },
     },
     "/api/v1/tasks/{taskId}/complete": {
       parameters: [{ name: "taskId", in: "path", required: true, schema: { type: "string" }, description: "Meridian task ID." }],
