@@ -1,5 +1,7 @@
 "use client";
 
+import { ChatGptMcpCard } from "@/components/meridian/connect/chatgpt-mcp-card";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Plug, Check, Loader2, KeyRound, ExternalLink, ShieldCheck, Globe, Upload, Database,
@@ -299,8 +301,10 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
 
   return (
     <div className="mx-auto max-w-[820px] px-4 py-8 sm:px-8">
-      <p className="mono-label">DATA PROVIDERS</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Integrations</h1>
+      <div className="mt-6"><ChatGptMcpCard /></div>
+
+      <h2 className="mono-label mt-8">DATA PROVIDERS</h2>
       <p className="mt-1.5 text-sm text-inkmuted">
         Bring your existing subscriptions. Meridian never marks up your provider credits — your keys stay encrypted at rest and are only
         used to fetch leads you request.

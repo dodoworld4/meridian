@@ -27,7 +27,17 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: process.env.VERCEL ? undefined : "standalone",
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/api/chatgpt/oauth/authorize",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: securityHeaders.find(({ key }) => key === "Content-Security-Policy")!.value
+            .replace("form-action 'self'", "form-action 'self' https://chatgpt.com"),
+        }],
+      },
+    ];
   },
   typescript: {
     ignoreBuildErrors: true,
