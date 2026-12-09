@@ -57,7 +57,7 @@ function parseHash(hash: string): Route {
   return { view: "landing" };
 }
 
-export default function MeridianRoot() {
+export default function MeridianRoot({ googleEnabled }: { googleEnabled: boolean }) {
   const { toast } = useToast();
   const [booting, setBooting] = useState(true);
   const [route, setRoute] = useState<Route>({ view: "landing" });
@@ -202,6 +202,7 @@ export default function MeridianRoot() {
   if (route.view === "login") {
     return (
       <AuthView
+        googleEnabled={googleEnabled}
         initialTab="login"
         onBack={() => navigate("#/")}
         onAuthed={(u) => handleAuthed(u)}
@@ -214,6 +215,7 @@ export default function MeridianRoot() {
     const intent = route.planIntent && (route.planIntent === "pro" || route.planIntent === "scale") ? route.planIntent : null;
     return (
       <AuthView
+        googleEnabled={googleEnabled}
         initialTab="signup"
         planIntent={intent}
         onBack={() => navigate("#/")}
@@ -228,6 +230,7 @@ export default function MeridianRoot() {
     if (!user) {
       return (
         <AuthView
+          googleEnabled={googleEnabled}
           initialTab="login"
           onBack={() => navigate("#/")}
           /* Preserve the checkout intent: without it a signed-out visitor who
@@ -264,6 +267,7 @@ export default function MeridianRoot() {
   if (!user) {
     return (
       <AuthView
+        googleEnabled={googleEnabled}
         initialTab="login"
         onBack={() => navigate("#/")}
         onAuthed={(u) => handleAuthed(u)}

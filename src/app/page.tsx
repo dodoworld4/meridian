@@ -1,4 +1,5 @@
 import dynamicImport from "next/dynamic";
+import { isGoogleConfigured } from "@/lib/google-auth";
 
 const MeridianRoot = dynamicImport(() => import("@/components/meridian/meridian-root"), {
   loading: () => (
@@ -29,5 +30,5 @@ const MeridianRoot = dynamicImport(() => import("@/components/meridian/meridian-
 });
 
 export default function Page() {
-  return <MeridianRoot />;
+  return <MeridianRoot googleEnabled={isGoogleConfigured()} />;
 }

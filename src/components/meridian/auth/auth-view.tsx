@@ -60,6 +60,7 @@ const GOOGLE_ERROR_COPY: Record<string, string> = {
 interface AuthViewProps {
   /** Which tab is active when the view mounts. */
   initialTab?: AuthTab;
+  googleEnabled: boolean;
   /** Optional paid plan the visitor intends to buy right after signup. */
   planIntent?: string | null;
   onBack: () => void;
@@ -70,6 +71,7 @@ interface AuthViewProps {
 
 export default function AuthView({
   initialTab = "login",
+  googleEnabled,
   planIntent = null,
   onBack,
   onAuthed,
@@ -84,6 +86,10 @@ export default function AuthView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<AuthTab>(initialTab);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   /* OAuth callback failure codes arrive as ?google=<code> before the hash. */
   useEffect(() => {
@@ -268,24 +274,27 @@ export default function AuthView({
             )}
 
             <div className="mt-7">
-              {/* Google OAuth — shared by both tabs */}
-              <button
-                type="button"
-                onClick={continueWithGoogle}
-                className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-line2 bg-panel text-[14.5px] font-medium text-ink transition-all duration-200 hover:border-ink/25 hover:bg-bg2 focus-visible:outline-2 focus-visible:outline-ring active:translate-y-px"
-              >
-                <GoogleG className="h-[18px] w-[18px]" />
-                Continue with Google
-              </button>
+              {googleEnabled && (
+                <>
+                  <button
+                    type="button"
+                    onClick={continueWithGoogle}
+                    className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-line2 bg-panel text-[14.5px] font-medium text-ink transition-all duration-200 hover:border-ink/25 hover:bg-bg2 focus-visible:outline-2 focus-visible:outline-ring active:translate-y-px"
+                  >
+                    <GoogleG className="h-[18px] w-[18px]" />
+                    Continue with Google
+                  </button>
 
-              <div className="my-5 flex items-center gap-3" aria-hidden>
-                <span className="h-px flex-1 bg-line" />
-                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-inkfaint">
-                  or continue with email
-                </span>
-                <span className="h-px flex-1 bg-line" />
-              </div>
+                  <div className="my-5 flex items-center gap-3" aria-hidden>
+                    <span className="h-px flex-1 bg-line" />
+                    <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-inkfaint">
+                      or continue with email
+                    </span>
+                    <span className="h-px flex-1 bg-line" />
+                  </div>
 
+                </>
+              )}
               <Tabs
                 value={tab}
                 onValueChange={(v) => {
@@ -355,6 +364,9 @@ export default function AuthView({
                         />
                       </div>
                     </div>
+                    <a href="/forgot-password" className="block w-fit text-sm text-gold underline-offset-4 hover:underline">
+                      Forgot password?
+                    </a>
                     <Button
                       type="submit"
                       disabled={busy}

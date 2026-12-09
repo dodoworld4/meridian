@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      { source: "/reset-password", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
       {
         source: "/api/chatgpt/oauth/authorize",
         headers: [

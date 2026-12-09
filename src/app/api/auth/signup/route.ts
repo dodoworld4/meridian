@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { hashPassword, setSessionCookie, publicUser } from "@/lib/auth";
@@ -19,11 +20,6 @@ export async function POST(req: NextRequest) {
   const { email, password, name, company } = parsed.data;
 
   try {
-    const existing = await db.user.findUnique({ where: { email } });
-    if (existing) {
-      // Do not confirm account existence beyond what's necessary.
-      return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
-    }
     const user = await db.user.create({
       data: {
         email,
@@ -39,6 +35,10 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json({ user: publicUser(user) });
     return setSessionCookie(res, user.id, user.tokenVersion);
   } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002" &&
+        Array.isArray(err.meta?.target) && err.meta.target.includes("email")) {
+      return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
+    }
     console.error("signup error", err);
     return NextResponse.json({ error: "Sign up failed. Please try again." }, { status: 500 });
   }

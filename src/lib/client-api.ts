@@ -430,6 +430,10 @@ export const api = {
     request<{ user: UserDto }>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   signup: (payload: { email: string; password: string; name?: string; company?: string }) =>
     request<{ user: UserDto }>("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
+  forgotPassword: (email: string) =>
+    request<{ message: string }>("/api/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
+  resetPassword: (token: string, password: string) =>
+    request<{ ok: boolean }>("/api/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST", body: JSON.stringify({}) }),
   updateProfile: (patch: { name?: string; company?: string }) =>
     request<{ user: UserDto }>("/api/auth/profile", { method: "PATCH", body: JSON.stringify(patch) }),

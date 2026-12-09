@@ -36,6 +36,7 @@ model User {
   payments     Payment[]
   tasks        Task[]
   chatGptGrants ChatGptGrant[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Campaign {
@@ -371,4 +372,23 @@ model ChatGptGrant {
   expiresAt         DateTime
 
   @@index([userId, expiresAt])
+}
+
+model PasswordResetToken {
+  digest       String   @id
+  userId       String
+  tokenVersion Int
+  expiresAt    DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
