@@ -54,10 +54,6 @@ import { MeridianLogo } from "@/components/meridian/landing/logo";
 import { TierBadge, StatCard, UsageBar, EmptyState, SourceChip, Spinner } from "@/components/meridian/app/ui-bits";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
-import IntegrationsView from "@/components/meridian/app/integrations-view";
-import CommandCenterView from "@/components/meridian/app/command-center-view";
-import PlaybooksView from "@/components/meridian/app/playbooks-view";
-import WaitlistView from "@/components/meridian/app/waitlist-view";
 import TeamTab from "@/components/meridian/app/team-tab";
 import DeveloperTab from "@/components/meridian/app/developer-tab";
 import { cn } from "@/lib/utils";
@@ -277,6 +273,11 @@ function UsageStat({ label, limit }: { label: string; used?: number; limit: numb
 }
 
 /* Lazy-load heavy views */
+const IntegrationsView = dynamicImport(() => import("@/components/meridian/app/integrations-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
+const CommandCenterView = dynamicImport(() => import("@/components/meridian/app/command-center-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
+const PlaybooksView = dynamicImport(() => import("@/components/meridian/app/playbooks-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
+const WaitlistView = dynamicImport(() => import("@/components/meridian/app/waitlist-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
+
 const WizardLazy = dynamicImport(() => import("@/components/meridian/app/campaign-wizard"), {
   loading: () => <ViewLoader />,
 });
