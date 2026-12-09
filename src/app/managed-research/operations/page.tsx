@@ -112,7 +112,7 @@ function ReviewForm({ order, campaigns, onReviewed }: { order: Order; campaigns:
         );
       })}
       {selected.length === count && <>
-        {order.offer === "pilot" && <label>Confirmed $49 payment reference<input className={field} name="payment" required maxLength={120} /></label>}
+        {order.offer === "pilot" && <label>Confirmed payment reference<input className={field} name="payment" required maxLength={120} /></label>}
         <label className="flex items-start gap-2">
           <input type="checkbox" name="confirmed" required className="mt-1" />
           I opened each source, verified the evidence and checked the account against the brief.
