@@ -31,12 +31,15 @@ export default function ResearchPreview({ onContinue }: { onContinue: () => void
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ brief }),
+        signal: AbortSignal.timeout(20_000),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not run the preview.");
       setResult(data as Preview);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not run the preview.");
+      setError(cause instanceof Error && cause.name === "TimeoutError"
+        ? "The preview took too long. Please try again."
+        : cause instanceof Error ? cause.message : "Could not run the preview.");
     } finally {
       setBusy(false);
     }
