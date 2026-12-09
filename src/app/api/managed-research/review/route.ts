@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
       where: { id: campaignId, userId: user.id },
       select: { prospects: {
         orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, company: true, sourceUrl: true, evidence: true },
+        select: { id: true, name: true, company: true, title: true, linkedinUrl: true, sourceUrl: true, evidence: true },
       } },
     });
     if (!campaign) return problem("Campaign not found.", 404);
@@ -66,8 +66,10 @@ const publicSource = z.url({ protocol: /^https?$/ });
 const reviewSchema = z.object({
   id: z.uuid(),
   campaignId: z.string().min(1).max(80),
-  accounts: z.array(z.object({
+  prospects: z.array(z.object({
     id: z.string().min(1).max(80),
+    contactUrl: z.string().trim().max(2000).pipe(publicSource),
+    email: z.email().max(254).optional(),
     notes: z.string().trim().min(10).max(1500),
     evidence: z.string().trim().min(10).max(1500),
     sourceUrl: z.string().trim().max(2000).pipe(publicSource),
@@ -83,31 +85,37 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const parsed = await parseBody(req, reviewSchema);
   if (!parsed.ok) return problem(parsed.error);
-  const { id, campaignId, accounts, paymentReference } = parsed.data;
-  const reviewed = new Map(accounts.map((account) => [account.id, account]));
+  const { id, campaignId, prospects: selections, paymentReference } = parsed.data;
+  const reviewed = new Map(selections.map((prospect) => [prospect.id, prospect]));
   const order = await db.managedResearchOrder.findUnique({ where: { id }, select: { offer: true, reviewedAt: true } });
   if (!order || !isResearchOffer(order.offer)) return problem("Research request not found.", 404);
   if (order.reviewedAt) return problem("This report was already reviewed.", 409);
-  const count = researchOffers[order.offer].accounts;
-  if (reviewed.size !== count || accounts.length !== count) return problem(`Select ${count} accounts.`);
+  const count = researchOffers[order.offer].prospects;
+  if (reviewed.size !== count || selections.length !== count) return problem(`Select ${count} prospects.`);
   if (order.offer === "pilot" && !paymentReference) return problem("Enter the reference for the confirmed pilot payment.");
 
   const prospects = await db.prospect.findMany({
     where: { id: { in: [...reviewed.keys()] }, campaignId, campaign: { userId: user.id } },
     orderBy: [{ company: "asc" }, { id: "asc" }],
-    select: { id: true, company: true, website: true },
+    select: { id: true, name: true, title: true, company: true, website: true },
   });
-  const companies = new Set(prospects.map((p) => p.company?.trim().toLowerCase()));
-  if (prospects.length !== count || companies.size !== count || prospects.some((p) => !p.company?.trim())) {
-    return problem("Select accounts for distinct companies from the chosen campaign.");
+  const identities = new Set(prospects.map((p) => JSON.stringify([
+    p.name.trim().toLowerCase().replace(/\s+/g, " "),
+    p.company?.trim().toLowerCase().replace(/\s+/g, " "),
+  ])));
+  if (prospects.length !== count || identities.size !== count ||
+      prospects.some((p) => !p.company?.trim() || !p.name.trim() || !p.title?.trim())) {
+    return problem("Select distinct named prospects with a role and company from the chosen campaign.");
   }
+  const emails = selections.flatMap((p) => p.email ? [p.email.toLowerCase()] : []);
+  if (new Set(emails).size !== emails.length) return problem("Use a distinct work email for each prospect.");
 
-  const rows = [["Company", "Website", "Research notes", "Evidence", "Source URL", "Reviewed on"]];
+  const rows = [["Prospect", "Role", "Company", "Website", "Public contact route", "Verified work email", "Research notes", "Evidence", "Source URL", "Reviewed on"]];
   const now = new Date();
   for (const prospect of prospects) {
-    const account = reviewed.get(prospect.id)!;
-    rows.push([prospect.company ?? "", prospect.website ?? "", account.notes,
-      account.evidence, account.sourceUrl, now.toISOString().slice(0, 10)]);
+    const review = reviewed.get(prospect.id)!;
+    rows.push([prospect.name, prospect.title ?? "", prospect.company ?? "", prospect.website ?? "",
+      review.contactUrl, review.email ?? "", review.notes, review.evidence, review.sourceUrl, now.toISOString().slice(0, 10)]);
   }
   const reportCsv = "\uFEFF" + rows.map((row) => row.map(csvEscape).join(",")).join("\r\n");
   const result = await db.managedResearchOrder.updateMany({

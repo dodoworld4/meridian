@@ -59,7 +59,7 @@ import DeveloperTab from "@/components/meridian/app/developer-tab";
 import { cn } from "@/lib/utils";
 import { PLANS } from "@/lib/plans";
 
-export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks";
+export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects";
 
 interface AppViewProps {
   user: UserDto;
@@ -88,6 +88,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 
   const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; isNew?: boolean }[] = [
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, target: "#/app" },
+    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects" },
     { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", isNew: true },
     { key: "playbooks", label: "Playbooks", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/playbooks" },
     { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true },
@@ -229,6 +230,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           <div className="tool-aurora" aria-hidden />
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
             {route === "overview" && <Overview user={user} navigate={navigate} />}
+            {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
             {route === "command" && <CommandCenterView navigate={navigate} />}
             {route === "playbooks" && <PlaybooksView />}
             {route === "crm" && <CrmLazy navigate={navigate} />}
@@ -278,6 +280,9 @@ const CommandCenterView = dynamicImport(() => import("@/components/meridian/app/
 const PlaybooksView = dynamicImport(() => import("@/components/meridian/app/playbooks-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 const WaitlistView = dynamicImport(() => import("@/components/meridian/app/waitlist-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 
+const ProspectsWorkspace = dynamicImport(() => import("@/components/meridian/app/prospects-workspace"), {
+  loading: () => <ViewLoader />,
+});
 const WizardLazy = dynamicImport(() => import("@/components/meridian/app/campaign-wizard"), {
   loading: () => <ViewLoader />,
 });
@@ -374,11 +379,11 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         </button>
         <button
           type="button"
-          onClick={() => navigate("#/app/campaigns")}
+          onClick={() => navigate("#/app/prospects")}
           className="group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ListChecks className="h-4 w-4 text-inkmuted" />
-          <p className="mt-2.5 font-medium tracking-tight">Work your lists</p>
+          <p className="mt-2.5 font-medium tracking-tight">Work your prospects</p>
           <p className="mt-1 text-xs text-inkmuted">Review briefs and start dialing</p>
           <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-inkfaint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </button>

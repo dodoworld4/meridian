@@ -14,6 +14,8 @@
 
 import { useEffect, useId, useState } from "react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { researchNavigation } from "@/lib/research-navigation";
 
 /*
  * LogoMark — a globe crossed by its meridian.
@@ -46,14 +48,6 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-const LINKS: Array<{ label: string; hash: string }> = [
-  { label: "Product", hash: "#product" },
-  { label: "Flow", hash: "#flow" },
-  { label: "Command", hash: "#command" },
-  { label: "Pricing", hash: "#pricing" },
-  { label: "Managed research", hash: "#managed-research" },
-  { label: "FAQ", hash: "#faq" },
-];
 
 export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | "signup" | "app") => void }) {
   const [scrolled, setScrolled] = useState(false);
@@ -66,11 +60,6 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const go = (hash: string) => {
-    setOpen(false);
-    const el = document.querySelector(hash);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   return (
     <header className="fixed inset-x-0 top-0 z-[80]">
@@ -104,11 +93,10 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
 
           {/* center links */}
           <nav aria-label="Primary" className="hidden items-center gap-8 lg:flex">
-            {LINKS.map((l) => (
-              <button
-                key={l.hash}
-                type="button"
-                onClick={() => go(l.hash)}
+            {researchNavigation.map((l) => (
+              <Link
+                key={l.slug}
+                href={"/research/" + l.slug}
                 className="hud group relative py-2 text-[var(--soty-mut)] transition-colors hover:text-[var(--soty-paper)]"
               >
                 {l.label}
@@ -116,7 +104,7 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
                   className="absolute inset-x-0 -bottom-px h-px origin-left scale-x-0 bg-[rgba(198,180,234,0.7)] transition-transform duration-300 group-hover:scale-x-100"
                   aria-hidden
                 />
-              </button>
+              </Link>
             ))}
           </nav>
 
@@ -169,18 +157,17 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
             className="soty-pop border-t border-[var(--soty-line-d)] bg-[rgba(8,4,16,0.94)] backdrop-blur-xl lg:hidden"
           >
             <nav aria-label="Mobile" className="mx-auto flex max-w-[1600px] flex-col px-5 md:px-10">
-              {LINKS.map((l) => (
-                <button
-                  key={l.hash}
-                  type="button"
-                  onClick={() => go(l.hash)}
+              {researchNavigation.map((l) => (
+                <Link
+                  key={l.slug}
+                  href={"/research/" + l.slug}
                   className="hud flex items-center justify-between border-b border-[var(--soty-line-d)] py-4 text-left text-[var(--soty-paper)]/85 transition-colors hover:text-[var(--soty-acid)]"
                 >
                   {l.label}
                   <span className="text-[var(--soty-acid)]" aria-hidden>
                     →
                   </span>
-                </button>
+                </Link>
               ))}
               <div className="flex items-center gap-3 py-4">
                 <button

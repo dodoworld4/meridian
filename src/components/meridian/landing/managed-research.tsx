@@ -42,14 +42,13 @@ export function ManagedResearch() {
           <p className="mb-3 text-sm font-medium text-[#c6b4ea]">Meridian Intelligence</p>
           <h2 className="font-serif text-4xl sm:text-5xl">Managed B2B prospect research</h2>
           <p className="mt-5 max-w-lg text-white/75">
-            Tell us what you sell and who you want to reach. Get a manually reviewed account list with
-            the reason each company fits, buying signals where we find them, and public source links.
+            Tell us what you sell and who you want to reach. Get a manually reviewed list of named decision-makers with their role, company, a public contact route and sourced evidence for why they fit.
           </p>
           <dl className="mt-8 grid grid-cols-2 gap-3">
             {Object.values(researchOffers).map((plan) => (
               <div key={plan.name} className="rounded-xl border border-white/15 p-4">
                 <dt>{plan.name}</dt>
-                <dd className="mt-2 text-xl">{plan.price} · {plan.accounts} accounts</dd>
+                <dd className="mt-2 text-xl">{plan.price} · {plan.prospects} prospects</dd>
               </div>
             ))}
           </dl>
@@ -73,14 +72,14 @@ export function ManagedResearch() {
           <form onSubmit={submit} className="grid gap-4 rounded-xl border border-white/15 p-5 sm:p-7">
             <label>Choose a package
               <select className={inputClass} name="offer" disabled={busy} value={offer} onChange={(event) => setOffer(event.target.value === "pilot" ? "pilot" : "sample")}>
-                <option value="sample">Free sample · 3 accounts</option>
-                <option value="pilot">{researchOffers.pilot.price} pilot · 25 accounts</option>
+                <option value="sample">Free sample · 3 prospects</option>
+                <option value="pilot">{researchOffers.pilot.price} pilot · 25 prospects</option>
               </select>
             </label>
             <label>Work email<input className={inputClass} name="email" type="email" autoComplete="email" required maxLength={254} /></label>
             <label>Company<input className={inputClass} name="company" autoComplete="organization" required minLength={2} maxLength={120} /></label>
             <label>What do you sell?<textarea className={inputClass} name="product" required minLength={10} maxLength={1500} rows={2} /></label>
-            <label>Which accounts should we research?<textarea className={inputClass} name="audience" placeholder="Industry, region, company size, buying roles and exclusions" required minLength={10} maxLength={1500} rows={3} /></label>
+            <label>Which people should we research?<textarea className={inputClass} name="audience" placeholder="Target job titles, seniority, industries, regions and exclusions" required minLength={10} maxLength={1500} rows={3} /></label>
             <div hidden aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>
             {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
             <button disabled={busy} className="rounded-full bg-[#7c4dd0] px-5 py-3 font-medium text-white disabled:opacity-60">

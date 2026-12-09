@@ -32,7 +32,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   <main>
     <a href="/#managed-research">Back to Meridian</a>
     <h1>Pay for your Meridian pilot</h1>
-    <p>${researchOffers.pilot.price} for ${researchOffers.pilot.accounts} accounts</p>
+    <p>${researchOffers.pilot.price} for ${researchOffers.pilot.prospects} named prospects</p>
     <p>Request reference <code>${parsed.data}</code></p>
     <p>Use the same email address you entered on your request. Meridian verifies your payment before fulfillment.</p>
     <form><script src="https://checkout.razorpay.com/v1/payment-button.js" data-payment_button_id="pl_U9sjgol2E3vj7R" async></script></form>

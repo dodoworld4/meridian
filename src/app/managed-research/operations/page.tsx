@@ -14,7 +14,7 @@ type Order = {
   reviewedAt: string | null;
 };
 type Campaign = { id: string; name: string };
-type Prospect = { id: string; name: string; company: string | null; sourceUrl: string | null; evidence: string | null };
+type Prospect = { id: string; name: string; company: string | null; title: string | null; linkedinUrl: string | null; sourceUrl: string | null; evidence: string | null };
 const endpoint = "/api/managed-research/review";
 const field = "block w-full rounded-md border border-line bg-background p-2 text-foreground";
 
@@ -31,7 +31,7 @@ function ReviewForm({ order, campaigns, onReviewed }: { order: Order; campaigns:
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const count = researchOffers[order.offer].accounts;
+  const count = researchOffers[order.offer].prospects;
 
   async function loadCampaign(id: string) {
     setCampaignId(id);
@@ -62,8 +62,9 @@ function ReviewForm({ order, campaigns, onReviewed }: { order: Order; campaigns:
         body: JSON.stringify({
           id: order.id, campaignId, paymentReference: data.get("payment") || undefined,
           confirmed: data.has("confirmed"),
-          accounts: selected.map((id) => ({
-            id, notes: data.get("notes-" + id), evidence: data.get("evidence-" + id),
+          prospects: selected.map((id) => ({
+            id, contactUrl: data.get("contact-" + id), email: String(data.get("email-" + id) ?? "").trim() || undefined,
+            notes: data.get("notes-" + id), evidence: data.get("evidence-" + id),
             sourceUrl: data.get("source-" + id),
           })),
         }),
@@ -84,19 +85,25 @@ function ReviewForm({ order, campaigns, onReviewed }: { order: Order; campaigns:
           {campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}
         </select>
       </label>
-      {campaignId && <p>{selected.length} of {count} accounts selected.</p>}
-      {campaignId && !busy && prospects.length === 0 && <p>Add researched accounts to this campaign in Meridian first.</p>}
+      {campaignId && <p>{selected.length} of {count} prospects selected.</p>}
+      {campaignId && !busy && prospects.length === 0 && <p>Add named prospects to this campaign in Meridian first.</p>}
       {prospects.map((prospect) => {
         const checked = selected.includes(prospect.id);
         return (
           <div key={prospect.id} className="rounded-lg border border-line p-3">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={checked} disabled={busy || !prospect.company || (!checked && selected.length >= count)}
+              <input type="checkbox" checked={checked} disabled={busy || !prospect.company || !prospect.title || (!checked && selected.length >= count)}
                 onChange={() => setSelected((ids) => checked ? ids.filter((id) => id !== prospect.id) : [...ids, prospect.id])} />
-              {prospect.company ?? prospect.name}
+              {[prospect.name, prospect.title, prospect.company].filter(Boolean).join(" · ")}
             </label>
             {checked && (
               <div className="mt-3 grid gap-3">
+                <label>Public contact route (professional profile or contact page)
+                  <input className={field} name={"contact-" + prospect.id} type="url" defaultValue={prospect.linkedinUrl ?? ""} required maxLength={2000} />
+                </label>
+                <label>Publicly verified work email (optional)
+                  <input className={field} name={"email-" + prospect.id} type="email" maxLength={254} />
+                </label>
                 <label>Fit and buying signal, clearly marked if inferred
                   <textarea className={field} name={"notes-" + prospect.id} required minLength={10} maxLength={1500} />
                 </label>
@@ -115,7 +122,7 @@ function ReviewForm({ order, campaigns, onReviewed }: { order: Order; campaigns:
         {order.offer === "pilot" && <label>Confirmed payment reference<input className={field} name="payment" required maxLength={120} /></label>}
         <label className="flex items-start gap-2">
           <input type="checkbox" name="confirmed" required className="mt-1" />
-          I opened each source, verified the evidence and checked the account against the brief.
+          I verified each person’s current role, contact route, any work email, and supporting evidence.
         </label>
         <button className="w-fit rounded-md bg-[#7c4dd0] px-4 py-2 text-white disabled:opacity-60" disabled={busy}>Approve and prepare CSV</button>
       </>}
@@ -147,7 +154,7 @@ export default function ManagedResearchQueue() {
           <h2 className="text-xl">{order.company} · {researchOffers[order.offer].name}</h2>
           <p className="break-words">{order.email} · <span className="font-mono text-xs">{order.id}</span></p>
           <p className="whitespace-pre-wrap break-words"><strong>Product</strong> {order.product}</p>
-          <p className="whitespace-pre-wrap break-words"><strong>Target accounts</strong> {order.audience}</p>
+          <p className="whitespace-pre-wrap break-words"><strong>Target people</strong> {order.audience}</p>
           {order.reviewedAt ? (
             <p><a className="underline" href={endpoint + "?report=" + order.id}>Download reviewed CSV</a> for manual delivery to the requester.</p>
           ) : (
