@@ -67,16 +67,24 @@ function signPending(encoded: string) {
   return createHmac("sha256", secret).update("meridian-chatgpt-oauth:" + encoded).digest("base64url");
 }
 
-export function savePending(res: NextResponse, pending: PendingAuthorization, secure: boolean) {
+export function sealPending(pending: PendingAuthorization) {
   const encoded = Buffer.from(JSON.stringify(pending)).toString("base64url");
-  res.cookies.set(PENDING_COOKIE, `${encoded}.${signPending(encoded)}`, {
+  return `${encoded}.${signPending(encoded)}`;
+}
+
+export function savePending(res: NextResponse, pending: PendingAuthorization, secure: boolean) {
+  res.cookies.set(PENDING_COOKIE, sealPending(pending), {
     httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 15 * 60,
   });
   return res;
 }
 
 export function readPending(req: NextRequest): PendingAuthorization | null {
-  const value = req.cookies.get(PENDING_COOKIE)?.value ?? "";
+  return openPending(req, req.cookies.get(PENDING_COOKIE)?.value);
+}
+
+export function openPending(req: NextRequest, value: unknown): PendingAuthorization | null {
+  if (typeof value !== "string" || value.length > 4096) return null;
   const [encoded, signature, extra] = value.split(".");
   if (!encoded || !signature || extra !== undefined || !opaqueToken.test(signature)) return null;
   const expected = Buffer.from(signPending(encoded));

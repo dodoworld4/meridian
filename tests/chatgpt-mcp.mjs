@@ -78,12 +78,25 @@ async function signup() {
 const session = await signup();
 const consent = await raw(authorize, { headers: { cookie: [pending, session].join("; ") } });
 assert.equal(consent.status, 200);
-const request = (await consent.text()).match(/name="request" value="([^"]+)"/)[1];
-const consentCookies = [cookie(consent, "meridian_chatgpt_oauth"), session].join("; ");
-assert.equal((await form(authorize, { request, decision: "approve" }, { origin: "https://example.com", cookie: consentCookies })).status, 403);
-assert.equal((await form(authorize, { request, decision: "approve" }, { origin, cookie: [pending, await signup()].join("; ") })).status, 400);
-const approved = await form(authorize, { request, decision: "approve" }, { origin, cookie: consentCookies });
+assert.equal(consent.headers.get("referrer-policy"), "same-origin");
+const consentPage = await consent.text();
+const request = consentPage.match(/name="request" value="([^"]+)"/)[1];
+const authorization = consentPage.match(/name="authorization" value="([^"]+)"/)[1];
+const anotherTab = await raw(authorize + "?" + new URLSearchParams({ ...Object.fromEntries(query), state: "second-tab" }), {
+  headers: { cookie: session },
+});
+assert.equal(anotherTab.status, 200);
+const overwrittenCookie = cookie(anotherTab, "meridian_chatgpt_oauth");
+assert.notEqual(overwrittenCookie, pending);
+const consentCookies = [overwrittenCookie, session].join("; ");
+const approval = { request, authorization, decision: "approve" };
+assert.equal((await form(authorize, approval, { origin: "https://example.com", cookie: consentCookies })).status, 403);
+assert.equal((await form(authorize, approval, { origin, cookie: [pending, await signup()].join("; ") })).status, 400);
+assert.equal((await form(authorize, { ...approval, authorization: authorization + "x" }, { origin, cookie: consentCookies })).status, 400);
+const approved = await form(authorize, approval, { origin, cookie: consentCookies });
 assert.equal(approved.status, 303);
+assert.equal(approved.headers.getSetCookie().length, 0);
+assert.equal((await form(authorize, approval, { origin, cookie: consentCookies })).status, 400);
 const redirect = new URL(approved.headers.get("location"));
 assert.equal(redirect.origin + redirect.pathname, callback);
 assert.equal(redirect.searchParams.get("state"), "test-state");
