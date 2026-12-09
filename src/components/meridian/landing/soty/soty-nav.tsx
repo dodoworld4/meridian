@@ -51,6 +51,7 @@ const LINKS: Array<{ label: string; hash: string }> = [
   { label: "Flow", hash: "#flow" },
   { label: "Command", hash: "#command" },
   { label: "Pricing", hash: "#pricing" },
+  { label: "Managed research", hash: "#managed-research" },
   { label: "FAQ", hash: "#faq" },
 ];
 

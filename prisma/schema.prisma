@@ -409,3 +409,19 @@ model GtmMatch {
   @@unique([playbookId, accountKey])
   @@index([playbookId, createdAt])
 }
+
+model ManagedResearchOrder {
+  id               String    @id
+  email            String
+  company          String
+  offer            String
+  product          String
+  audience         String
+  createdAt        DateTime  @default(now())
+  reviewedAt       DateTime?
+  campaignId       String?
+  paymentReference String?
+  reportCsv        String?
+
+  @@index([createdAt])
+}

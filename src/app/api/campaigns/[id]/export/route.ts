@@ -3,24 +3,9 @@ import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { csvEscape } from "@/lib/csv";
 
 export const runtime = "nodejs";
-
-/** CSV cells that could be interpreted as formulas by spreadsheet apps. */
-function sanitizeCell(value: string): string {
-  if (/^[=+\-@\t\r]/.test(value)) {
-    return `'${value}`;
-  }
-  return value;
-}
-
-function csvEscape(value: string): string {
-  const safe = sanitizeCell(value);
-  if (/[",\n\r]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
 
 /**
  * Server-side CSV export with formula-injection sanitization.

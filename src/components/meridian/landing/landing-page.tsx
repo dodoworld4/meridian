@@ -26,6 +26,7 @@ import { SotyNav } from "./soty/soty-nav";
 import { SotyHero } from "./soty/soty-hero";
 import { SotyProductPreview } from "./soty/soty-product-preview";
 import { MeridianExplainer } from "./soty/meridian-explainer";
+import { ManagedResearch } from "./managed-research";
 import { CommandBand, FlowBand, ProductBand, RoyalTicker, StatsBand, VoicesBand } from "./soty/soty-bands";
 import { SotyCta, SotyFaq, SotyFooter, SotyPricing } from "./soty/soty-close";
 
@@ -60,6 +61,7 @@ export default function LandingPage({
               void plan;
             }}
           />
+          <ManagedResearch />
           <SotyFaq />
           <SotyCta onNavigate={onNavigate} />
         </VelocitySkew>
