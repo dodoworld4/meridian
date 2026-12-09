@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
             .replace("script-src 'self'", "script-src 'self' https://checkout.razorpay.com")
             .replace("connect-src 'self'", "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com")
             .replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://cdn.razorpay.com https://checkout.razorpay.com")
-            .replace("form-action 'self'", "frame-src https://api.razorpay.com https://checkout.razorpay.com; form-action 'self' https://razorpay.com https://api.razorpay.com"),
+            .replace("form-action 'self'", "frame-src https://razorpay.com https://api.razorpay.com https://checkout.razorpay.com; form-action 'self' https://razorpay.com https://api.razorpay.com"),
         }],
       },
       {
