@@ -329,7 +329,10 @@ export default function AuthView({
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="login-password">Password</Label>
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="login-password">Password</Label>
+                          <a href="#/forgot-password" className="text-sm underline underline-offset-4">Forgot password?</a>
+                        </div>
                         <button
                           type="button"
                           onClick={() => {
