@@ -31,11 +31,14 @@ const nextConfig: NextConfig = {
       { source: "/(.*)", headers: securityHeaders },
       {
         source: "/api/chatgpt/oauth/authorize",
-        headers: [{
-          key: "Content-Security-Policy",
-          value: securityHeaders.find(({ key }) => key === "Content-Security-Policy")!.value
-            .replace("form-action 'self'", "form-action 'self' https://chatgpt.com"),
-        }],
+        headers: [
+          { key: "Referrer-Policy", value: "same-origin" },
+          {
+            key: "Content-Security-Policy",
+            value: securityHeaders.find(({ key }) => key === "Content-Security-Policy")!.value
+              .replace("form-action 'self'", "form-action 'self' https://chatgpt.com"),
+          },
+        ],
       },
     ];
   },
