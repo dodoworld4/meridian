@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LogoMark } from "@/components/meridian/landing/soty/soty-nav";
+import { PublicShell } from "@/components/meridian/landing/public-shell";
+import { PublicPricing } from "@/components/meridian/landing/public-pricing";
 import { ManagedResearch } from "@/components/meridian/landing/managed-research";
 import { researchNavigation } from "@/lib/research-navigation";
 import { PLANS } from "@/lib/plans";
@@ -72,48 +73,32 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
   const { page } = await params;
   if (!isPageKey(page)) notFound();
   const content = pages[page];
+  if (page === "pricing") return <PublicShell active={page}><main><PublicPricing headingLevel={1} /></main></PublicShell>;
 
   return (
-    <div className="soty min-h-screen bg-[#0a0514] text-[#f2ede3]">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
-            <LogoMark className="size-8" /><span className="soty-wordmark">Meridian</span>
-          </Link>
-          <div className="flex gap-4 text-sm"><Link className="hover:underline" href="/#/login">Log in</Link><Link className="hover:underline" href="/#/signup">Sign up</Link></div>
-          <nav aria-label="Primary" className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 text-sm md:order-none md:w-auto">
-            {researchNavigation.map(({ slug, label }) => <Link key={slug} href={"/research/" + slug}
-              aria-current={slug === page ? "page" : undefined}
-              className={slug === page ? "text-[#c6b4ea] underline underline-offset-4" : "text-white/75 hover:text-white"}>{label}</Link>)}
-          </nav>
-        </div>
-      </header>
-
+    <PublicShell active={page}>
       <main>
-        <div className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top_right,#30194c,transparent_65%)]">
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24">
-            <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] sm:text-7xl">{content.title}</h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">{content.description}</p>
+        <div className="meridian-hero border-b border-line">
+          <div className="meridian-frame py-14 sm:py-20">
+            <h1 className="meridian-display max-w-5xl">{content.title}</h1>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-inkmuted">{content.description}</p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link href={page === "product" || page === "pricing" ? "/#/signup" : "/research/managed#managed-research"}
-                className="rounded-full bg-[#7c4dd0] px-5 py-3 font-medium text-white">
-                {page === "product" || page === "pricing" ? "Create a workspace" : "Request research"}
+              <Link href={page === "product" ? "/#/signup" : "/research/managed#managed-research"}
+                className="meridian-action">
+                {page === "product" ? "Create a workspace" : "Request research"}
               </Link>
-              {page === "product" && <Link href="/#/app/prospects" className="rounded-full border border-white/20 px-5 py-3">Open workspace</Link>}
-              {page === "product" && <Link href="/connect/chatgpt" className="rounded-full border border-white/20 px-5 py-3">Connect ChatGPT</Link>}
+              {page === "product" && <Link href="/#/app/prospects" className="meridian-nav-link inline-flex items-center px-2 text-sm">Open workspace</Link>}
+              {page === "product" && <Link href="/connect/chatgpt" className="meridian-nav-link inline-flex items-center px-2 text-sm">Connect ChatGPT</Link>}
             </div>
           </div>
         </div>
-        <section className="mx-auto grid max-w-7xl gap-4 px-5 py-12 sm:px-8 lg:grid-cols-3">
-          {content.sections.map(([title, body]) => <article className="rounded-2xl border border-white/15 bg-white/[0.025] p-6" key={title}>
-            <h2 className="font-serif text-2xl">{title}</h2><p className="mt-4 leading-relaxed text-white/75">{body}</p>
+        <section className="meridian-frame meridian-section grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {content.sections.map(([title, body]) => <article className="rounded-2xl border border-line bg-panel p-6" key={title}>
+            <h2 className="text-xl font-semibold tracking-tight">{title}</h2><p className="mt-4 leading-relaxed text-inkmuted">{body}</p>
           </article>)}
         </section>
         {page === "managed" && <ManagedResearch />}
       </main>
-      <footer className="mx-auto flex max-w-7xl flex-wrap gap-5 border-t border-white/10 px-5 py-8 text-sm text-white/75 sm:px-8">
-        <Link href="/">Meridian home</Link><Link href="/research/method">Research method</Link><Link href="/research/faq">Help</Link>
-      </footer>
-    </div>
+    </PublicShell>
   );
 }

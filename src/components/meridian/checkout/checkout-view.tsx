@@ -19,7 +19,7 @@ export default function CheckoutView({ user, onDone, onBack }: CheckoutViewProps
   const active = user.plan === "pro" || user.plan === "scale";
 
   return (
-    <main className="min-h-screen bg-bgbg px-5 py-12 text-ink">
+    <main className="meridian-paper min-h-screen px-5 py-12">
       <div className="mx-auto max-w-2xl">
         <MeridianLogo />
         <section className="glass mt-8 rounded-3xl p-6 sm:p-10">

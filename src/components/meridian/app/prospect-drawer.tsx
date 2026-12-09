@@ -127,8 +127,8 @@ export default function ProspectDrawer({ prospect, onClose, onStatus, onWatch }:
         <div className="relative px-6 py-6">
           {!brief ? (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
-              <Loader2 className="h-5 w-5 animate-spin text-gold" />
-              <p className="text-sm text-inkmuted">No research brief yet for this lead.</p>
+              {prospect.status === "researching" && <Loader2 className="h-5 w-5 animate-spin text-gold" aria-hidden />}
+              <p className="text-sm text-inkmuted">{prospect.status === "researching" ? "Researching this prospect…" : "No research brief yet. Run research to gather evidence."}</p>
             </div>
           ) : (
             <div className="space-y-7">

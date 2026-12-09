@@ -37,7 +37,7 @@ export default function PasswordRecoveryView({ reset, token }: { reset: boolean;
   }
 
   return (
-    <main className="grid min-h-screen place-items-center p-5">
+    <main className="meridian-paper grid min-h-screen place-items-center p-5">
       <section className="w-full max-w-md space-y-5 rounded-xl border bg-card p-6 sm:p-8">
         <a href="#/login" className="text-sm underline underline-offset-4">Back to sign-in</a>
         <h1 className="text-2xl font-semibold">{reset ? "Choose a new password" : "Forgot password?"}</h1>

@@ -1461,3 +1461,126 @@
 }
 
 /* soty tokens last-updated marker */
+
+/* Paper surfaces share tokens across public pages, workspace panels and dialogs. */
+body:has(.meridian-paper),
+.meridian-paper {
+  color-scheme: light;
+  --bgbg: #f7f6f2;
+  --bg2: #f0eee8;
+  --panel: #fffefb;
+  --line: #e1ddd5;
+  --line2: #ccc6bc;
+  --ink: #211d25;
+  --inkmuted: #59535e;
+  --inkfaint: #69626d;
+  --inkghost: #706875;
+  --gold: #5a349e;
+  --gold2: #7652bc;
+  --goldsoft: #f0eaf9;
+  --goldline: #d8c8ee;
+  --lime: #5a349e;
+  --limeink: #ffffff;
+  --limesoft: #eee7f8;
+  --on-gold: #ffffff;
+  --everbg: #f0ede7;
+  --everpanel: #fcfaf6;
+  --everink: #211d25;
+  --evermuted: #59535e;
+  --everline: #dcd6cc;
+  --mint: #2c7358;
+  --mintink: #153d2b;
+  --mintsoft: #e5f1e9;
+  --background: #f7f6f2;
+  --foreground: #211d25;
+  --card: #fffefb;
+  --card-foreground: #211d25;
+  --popover: #fffefb;
+  --popover-foreground: #211d25;
+  --primary: #5a349e;
+  --primary-foreground: #ffffff;
+  --secondary: #eeebe5;
+  --secondary-foreground: #211d25;
+  --muted: #eeebe5;
+  --muted-foreground: #59535e;
+  --accent: #eee7f8;
+  --accent-foreground: #3e236e;
+  --destructive: #a33431;
+  --destructive-foreground: #ffffff;
+  --success: #287354;
+  --warning: #8d5b17;
+  --border: #e1ddd5;
+  --input: #ccc6bc;
+  --ring: #8561bf;
+}
+.meridian-paper { background: var(--bgbg); color: var(--ink); }
+.meridian-frame { width: min(100% - 2rem, 76rem); margin-inline: auto; }
+.meridian-section { padding-block: clamp(2.5rem, 6vw, 5.25rem); }
+.meridian-display {
+  font-family: var(--font-instrument-sans), var(--font-sans);
+  font-size: clamp(2.55rem, 6.2vw, 5.65rem);
+  font-weight: 600;
+  letter-spacing: -0.074em;
+  line-height: 0.99;
+  text-wrap: balance;
+}
+.meridian-display span { color: var(--gold); }
+.meridian-section-heading {
+  font-family: var(--font-instrument-sans), var(--font-sans);
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.meridian-hero {
+  background: radial-gradient(ellipse at 83% 5%, #e9e0f4, transparent 52%),
+    repeating-linear-gradient(0deg, transparent 0 51px, #79727c10 51px 52px),
+    repeating-linear-gradient(90deg, transparent 0 51px, #79727c10 51px 52px);
+}
+.meridian-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  background: var(--lime);
+  color: var(--limeink);
+  padding: 0.7rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  transition: background-color 150ms ease;
+}
+.meridian-action:hover { background: #47247f; }
+.meridian-action:disabled { opacity: 0.65; }
+.meridian-action-small { padding: 0.45rem 0.75rem; }
+.meridian-nav-link { color: var(--inkmuted); text-underline-offset: 0.28rem; }
+.meridian-nav-link:hover, .meridian-nav-link[aria-current="page"] { color: var(--gold); text-decoration: underline; }
+.meridian-example {
+  min-width: 0;
+  border: 1px solid var(--line2);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 16px 40px #33204712;
+}
+.meridian-preview-tab {
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.83rem;
+  color: var(--inkmuted);
+}
+.meridian-preview-tab[aria-pressed="true"] { background: var(--goldsoft); border-color: var(--goldline); color: var(--gold); }
+.meridian-paper .glass, .meridian-paper .glass-ever, .meridian-paper .card-float {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px #33204709;
+}
+.meridian-paper .tool-aurora { display: none; }
+.meridian-paper .mono-label { color: var(--inkmuted); }
+.meridian-paper .text-shine { background: none; color: var(--gold); -webkit-text-fill-color: currentColor; }
+.meridian-workspace .workspace-nav-item:hover { background: var(--goldsoft); color: var(--gold); }
+.meridian-workspace .workspace-nav-item[aria-current="page"] { background: var(--goldsoft); color: var(--gold); box-shadow: inset 2px 0 var(--gold); }
+.meridian-workspace .workspace-row:hover { background: var(--goldsoft); }
+.meridian-workspace .workspace-row:focus-within { background: var(--goldsoft); }

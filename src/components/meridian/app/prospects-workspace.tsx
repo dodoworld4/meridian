@@ -108,15 +108,15 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
     <section className="mx-auto max-w-[1500px] p-5 sm:p-8 lg:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl tracking-tight text-ink">Prospects</h1>
+          <h1 className="meridian-section-heading text-ink">Prospects</h1>
           <p className="mt-2 max-w-xl text-sm text-inkmuted">Find people across campaigns, review their evidence, and update your pipeline.</p>
         </div>
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
       </header>
 
-      <div className="mt-7 rounded-2xl border border-line bg-bgbg/85">
+      <div className="mt-7 overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex flex-wrap items-end gap-3 p-4">
-          <form className="flex min-w-[230px] flex-1 gap-2" onSubmit={search}>
+          <form className="flex w-full min-w-0 gap-2 md:w-auto md:flex-1" onSubmit={search}>
             <Input value={input} onChange={(event) => setInput(event.target.value)} maxLength={120}
               aria-label="Search prospects" placeholder="Name, role, or company" />
             <Button type="submit" variant="outline"><Search className="size-4" /> Search</Button>
@@ -140,15 +140,16 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
         }}>Refresh</button></p>}
         {loading ? <p role="status" className="border-t border-line p-6 text-sm text-inkmuted">Loading prospects…</p> :
           data && (data.prospects.length ? (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-y border-line text-xs text-inkmuted">
+                <thead className="border-y border-line bg-bg2 text-xs text-inkmuted">
                   <tr>{["Prospect", "Company", "Campaign", "Score", "Status", "Evidence", "Research"].map((heading) => <th className="px-4 py-3 font-medium" key={heading}>{heading}</th>)}</tr>
                 </thead>
                 <tbody>
                   {data.prospects.map((row) => {
                     const source = safeSource(row.sourceUrl);
-                    return <tr className="border-b border-line last:border-0" key={row.id}>
+                    return <tr className="workspace-row border-b border-line last:border-0" key={row.id}>
                       <td className="px-4 py-3">
                         <button onClick={() => void openProspect(row.id)} disabled={opening !== null} className="flex items-center gap-2 text-left font-medium text-ink hover:underline">
                           <UserRound className="size-4 text-gold" /> {row.name}{row.watchedAt && <Bookmark className="size-3 text-gold" />}
@@ -166,6 +167,31 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                 </tbody>
               </table>
             </div>
+            <ul className="divide-y divide-line border-t border-line md:hidden">
+              {data.prospects.map((row) => {
+                const source = safeSource(row.sourceUrl);
+                return <li key={row.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <button onClick={() => void openProspect(row.id)} disabled={opening !== null}
+                        className="text-left font-semibold text-ink hover:underline">{row.name}</button>
+                      <p className="mt-1 text-sm text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</p>
+                    </div>
+                    <ScoreChip score={row.score} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <StatusBadge status={row.status} />
+                    {row.watchedAt && <span className="flex items-center gap-1 text-gold"><Bookmark className="size-3" /> Watchlist</span>}
+                    <button className="text-inkmuted underline" onClick={() => navigate("#/app/campaigns/" + row.campaign.id)}>{row.campaign.name}</button>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm">
+                    {source && <a href={source} target="_blank" rel="noreferrer" className="text-gold underline">Open source</a>}
+                    <Button variant="outline" size="sm" disabled={researching !== null} onClick={() => void research(row.id)}>{researching === row.id ? "Researching…" : "Research"}</Button>
+                  </div>
+                </li>;
+              })}
+            </ul>
+            </>
           ) : (
             <div className="border-t border-line p-8">
               <p className="font-medium text-ink">{campaign || query || filter !== "all" ? "No matches for these filters" : "Your prospect list is empty"}</p>
