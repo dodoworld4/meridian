@@ -16,6 +16,8 @@ model User {
   name         String?
   company      String?
   passwordHash String
+  resetTokenHash String?
+  resetExpiresAt DateTime?
   /* Google OAuth identity — set through /api/auth/google/callback; accounts can also link later */
   googleId     String?    @unique
   avatarUrl    String?
