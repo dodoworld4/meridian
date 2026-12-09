@@ -1461,3 +1461,65 @@
 }
 
 /* soty tokens last-updated marker */
+
+/* Compact Meridian landing and layered prospect preview */
+.meridian-short-home { color:#f5edf7; background:#0c0815; }
+.meridian-short-frame { width:min(calc(100% - 2rem), 74rem); margin-inline:auto; }
+.meridian-short-hero {
+  overflow:hidden;
+  padding:clamp(7.7rem,12vw,10.2rem) 0 clamp(1.5rem,5vw,4.2rem);
+  background:radial-gradient(ellipse at 82% 55%,#4c267565,transparent 56%),radial-gradient(ellipse at 10% 5%,#2e163852,transparent 52%);
+}
+.meridian-short-copy { position:relative; z-index:2; }
+.meridian-short-copy h1 {
+  margin:0; font-family:var(--font-fraunces),Georgia,serif; font-weight:500;
+  font-size:clamp(3rem,7vw,6.8rem); line-height:.97; letter-spacing:-.064em; text-wrap:balance;
+}
+.meridian-short-copy em { color:#e1b6fc; }
+.meridian-short-action { display:inline-flex; align-items:center; gap:.65rem; padding:.75rem 1.15rem; border-radius:999px; }
+.meridian-short-link { display:inline-flex; align-items:center; gap:.4rem; color:#ded0e8; text-underline-offset:4px; }
+.meridian-short-link:hover { color:#fff; text-decoration:underline; }
+.meridian-scene {
+  position:relative; isolation:isolate; display:grid; place-items:center; min-width:0;
+  perspective:880px; min-height:390px; padding:2rem 1.6rem 2.5rem;
+}
+.meridian-scene-orbit { position:absolute; z-index:-1; inset:10% 0; transform:rotate(-20deg); pointer-events:none; }
+.meridian-scene-orbit i { position:absolute; inset:19% 4%; border:1px solid #bd83ff58; border-radius:50%; box-shadow:0 0 22px #9b45fd36; transform:rotate(-14deg); }
+.meridian-scene-orbit i:nth-child(2) { inset:12% 1%; opacity:.65; transform:rotate(-11deg); }
+.meridian-scene-orbit i:nth-child(3) { inset:5% -3%; opacity:.38; transform:rotate(-8deg); }
+.meridian-scene-object {
+  position:relative; width:min(100%,25rem); transform-style:preserve-3d;
+  transform:rotateX(calc(8deg + var(--scene-x,0deg))) rotateY(calc(-11deg + var(--scene-y,0deg)));
+  transition:transform 220ms ease-out;
+}
+.meridian-scene-front,.meridian-scene-plate {
+  border-radius:1.15rem; border:1px solid #9262be;
+}
+.meridian-scene-front {
+  position:relative; transform:translateZ(28px); padding:1.25rem;
+  background:linear-gradient(145deg,#352047,#21122f 55%,#1a1127);
+  box-shadow:0 27px 70px #090513bb,0 1px 0 #e8b7ff80 inset;
+}
+.meridian-scene-plate {
+  position:absolute; inset:0; transform:translate3d(13px,12px,-16px); background:#4c2c66;
+  box-shadow:0 0 40px #9543ef3d;
+}
+.meridian-scene-avatar { display:grid; place-items:center; width:2.25rem; height:2.25rem; border-radius:.65rem; background:#573975; color:#f2d6ff; font-size:.72rem; }
+.meridian-scene-chip {
+  position:absolute; bottom:-1.1rem; right:0; display:flex; align-items:center; gap:.45rem;
+  transform:translateZ(52px); padding:.44rem .68rem; font-size:.72rem; border-radius:.55rem;
+  color:#f5ddff; border:1px solid #a477dc; background:#492565;
+  animation:meridian-chip-arrive .8s cubic-bezier(.2,.75,.2,1) both;
+}
+@keyframes meridian-chip-arrive { from { opacity:0; transform:translate3d(0,10px,26px); } to { opacity:1; transform:translateZ(52px); } }
+@media(max-width:1023px) {
+  .meridian-scene { min-height:300px; padding:1.2rem 1rem 2.4rem; }
+  .meridian-scene-object { transform:rotateX(4deg) rotateY(-5deg); }
+}
+@media(max-width:390px) {
+  .meridian-short-copy h1 { font-size:clamp(2.6rem,12vw,3rem); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .meridian-scene-object { transition:none; transform:rotateX(3deg) rotateY(-5deg); }
+  .meridian-scene-chip { animation:none; }
+}

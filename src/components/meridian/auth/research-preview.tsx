@@ -1,0 +1,83 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+type Source = { title: string; url: string };
+type Preview =
+  | { kind: "prospect"; name: string; role: string; company: string; fit: string; excerpt: string; source: Source }
+  | { kind: "source"; excerpt: string; source: Source }
+  | { kind: "empty" };
+
+export default function ResearchPreview({ onContinue }: { onContinue: () => void }) {
+  const [brief, setBrief] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Preview | null>(null);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    if (brief.trim().length < 20) {
+      setError("Add a little more detail about what you sell and who buys it.");
+      return;
+    }
+    setBusy(true);
+    setResult(null);
+    setError("");
+    try {
+      const response = await fetch("/api/research-preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ brief }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not run the preview.");
+      setResult(data as Preview);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not run the preview.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="preview-heading" className="w-full max-w-[36rem]">
+      <h2 id="preview-heading" className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">Try prospect research</h2>
+      <p className="mt-2 text-sm leading-relaxed text-inkmuted">Describe your offer and buyer. Meridian will search public sources and show a small preview.</p>
+      <form onSubmit={submit} className="mt-5 rounded-xl border border-goldline bg-panel p-3.5 shadow-xl sm:p-4">
+        <label className="block text-sm font-medium" htmlFor="preview-buyer-brief">What are you selling, and who buys it?</label>
+        <textarea id="preview-buyer-brief" className="mt-2 min-h-24 w-full resize-y rounded-md border border-line bg-bg2 p-3 text-sm text-ink"
+          name="brief" minLength={20} maxLength={360} required value={brief} disabled={busy} onChange={(event) => setBrief(event.target.value)}
+          placeholder="I sell sales onboarding software to VPs of Sales at B2B SaaS companies that are hiring." aria-describedby="preview-privacy" />
+        <p id="preview-privacy" className="mt-1.5 text-xs text-inkmuted">Use business context you’re comfortable sending to public search.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : "Find a prospect"}</Button>
+          <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>
+        </div>
+      </form>
+      {busy && <p role="status" className="mt-4 text-sm text-inkmuted">Looking for a named match and source evidence.</p>}
+      {error && <p role="alert" className="mt-4 text-sm text-ink">{error}</p>}
+      {result && <div aria-live="polite" className="mt-4 rounded-xl border border-line bg-panel p-4">
+        {result.kind === "empty" ? <p className="text-sm text-inkmuted">No usable sources turned up. Try a more specific buyer role or industry.</p> : (
+          <>
+            {result.kind === "prospect" ? (
+              <><h3 className="text-lg font-semibold text-ink">{result.name}</h3>
+              <p className="text-sm text-inkmuted">{result.role} · {result.company}</p>
+              <p className="mt-3 text-xs font-medium text-gold">Possible fit</p><p className="mt-1 text-sm text-ink">{result.fit}</p></>
+            ) : (
+              <><h3 className="font-semibold text-ink">Relevant public source</h3>
+              <p className="mt-1 text-xs text-inkmuted">The search surfaced evidence but did not confirm a named match.</p></>
+            )}
+            <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted">{result.excerpt}</blockquote>
+            <a href={result.source.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4">
+              {result.source.title || "Open source"} <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
+            </a>
+            <p className="mt-3 text-xs text-inkmuted">Sign in or create an account to research a full campaign.</p>
+          </>
+        )}
+      </div>}
+    </section>
+  );
+}

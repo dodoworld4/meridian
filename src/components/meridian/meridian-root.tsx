@@ -221,6 +221,7 @@ export default function MeridianRoot() {
     return (
       <AuthView
         initialTab="login"
+        showPreview
         onBack={() => navigate("#/")}
         onAuthed={(u) => handleAuthed(u)}
         onSwitchTab={(tab) => navigate(tab === "signup" ? "#/signup" : "#/login")}
@@ -233,6 +234,7 @@ export default function MeridianRoot() {
     return (
       <AuthView
         initialTab="signup"
+        showPreview
         planIntent={intent}
         onBack={() => navigate("#/")}
         onAuthed={(u) => handleAuthed(u, { planIntent: intent })}

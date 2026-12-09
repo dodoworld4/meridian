@@ -436,3 +436,11 @@ model WorkspaceUsage {
 
   @@id([userId, month])
 }
+
+model PublicResearchBudget {
+  day    DateTime @db.Date
+  bucket String
+  used   Int      @default(0)
+
+  @@id([day, bucket])
+}

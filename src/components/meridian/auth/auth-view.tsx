@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
+import ResearchPreview from "./research-preview";
 import { api, type UserDto } from "@/lib/client-api";
 
 export type AuthTab = "login" | "signup";
@@ -60,6 +61,7 @@ const GOOGLE_ERROR_COPY: Record<string, string> = {
 interface AuthViewProps {
   /** Which tab is active when the view mounts. */
   initialTab?: AuthTab;
+  showPreview?: boolean;
   /** Optional paid plan the visitor intends to buy right after signup. */
   planIntent?: string | null;
   onBack: () => void;
@@ -70,6 +72,7 @@ interface AuthViewProps {
 
 export default function AuthView({
   initialTab = "login",
+  showPreview = false,
   planIntent = null,
   onBack,
   onAuthed,
@@ -138,7 +141,15 @@ export default function AuthView({
     <div className="relative flex min-h-screen flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">
       <div className="bg-noise" aria-hidden />
 
-      {/* Left brand panel — deep forest (Bambuk) with lime accents */}
+      {showPreview ? (
+        <div className="relative flex flex-col justify-center border-b border-everline bg-everbg px-5 py-8 sm:px-10 lg:min-h-screen lg:border-b-0 lg:border-r lg:py-12">
+          <div className="mx-auto w-full max-w-[36rem]">
+            <MeridianLogo className="mb-7" />
+            <ResearchPreview onContinue={() => document.getElementById(isSignup ? "signup-email" : "login-email")?.focus()} />
+          </div>
+        </div>
+      ) : <>
+      {/* Brand panel for account-only flows */}
       <div className="relative hidden overflow-hidden border-r border-everline bg-everbg lg:flex lg:flex-col">
         <div
           className="pointer-events-none absolute -right-28 -top-36 h-[440px] w-[440px] rounded-full"
@@ -213,7 +224,9 @@ export default function AuthView({
         />
       </div>
 
-      {/* Right form panel — white card floating on cool light-gray */}
+      </>}
+
+      {/* Account form */}
       <div className="relative z-10 flex flex-1 flex-col bg-bgbg px-4 py-6 sm:px-10 sm:py-8">
         <button
           type="button"
@@ -246,7 +259,7 @@ export default function AuthView({
             </motion.h1>
             <p className="mt-2 text-sm text-inkmuted">
               {isSignup
-                ? "Start free — your first campaign is live in under two minutes."
+                ? "Create a workspace to save campaigns and research prospects."
                 : "Sign in to your campaigns, leads and meetings."}
             </p>
 
@@ -262,7 +275,7 @@ export default function AuthView({
                   Meridian plan selected
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-inkmuted">
-                  Create your account first — checkout takes 30 seconds and your limits unlock instantly.
+                  Create your account to explore the workspace while paid activation is pending.
                 </p>
               </motion.div>
             )}
