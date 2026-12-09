@@ -110,7 +110,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
   // Step 3
   const [sources, setSources] = useState<SourceKey[]>([]);
-  const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
+  const [aiCount, setAiCount] = useState(Math.min(3, plan.aiLeadsPerCampaign));
   const [integrationCount, setIntegrationCount] = useState(10);
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
   const [parsing, setParsing] = useState(false);
@@ -123,7 +123,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const countOptions = [5, 10, 15, 25, 50, 75].filter((n) => n <= plan.aiLeadsPerCampaign);
+  const countOptions = [3, 5, 10, 15, 25, 40, 50, 75].filter((n) => n <= plan.aiLeadsPerCampaign);
 
   /* ---------------- AI brief interpretation ---------------- */
 
@@ -243,7 +243,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
     setError(null);
     try {
       if (sources.includes("ai")) {
-        setLaunchLog((l) => [...l, `Sourcing ${aiCount} leads with AI web search…`]);
+        setLaunchLog((l) => [...l, `Finding up to ${aiCount} people through web research…`]);
         const res = await api.sourceLeads(campaignId, aiCount);
         setLaunchLog((l) => [...l, `AI sourcing done — ${res.found} leads added.`]);
       }
@@ -291,7 +291,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       <div className="flex items-center justify-between">
         <div>
           <p className="mono-label">NEW CAMPAIGN</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Build your next call list</h1>
+          <h1 className="product-section-title mt-2">Build your prospect list</h1>
         </div>
         <Button variant="ghost" size="icon" aria-label="Close wizard" onClick={() => navigate("#/app/campaigns")}>
           <X className="h-4 w-4" />
@@ -431,7 +431,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                 <div className="mt-3 flex items-start gap-2 rounded-lg border border-goldline/50 bg-background/60 px-3 py-2.5" role="status">
                   <Check className="mt-0.5 h-3.5 w-3.5 flex-none text-gold" />
                   <p className="text-xs leading-relaxed text-inkmuted">
-                    <span className="font-medium text-gold">What the AI understood: </span>
+                    <span className="font-medium text-gold">Review your buyer brief: </span>
                     {understood}
                   </p>
                 </div>

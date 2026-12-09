@@ -135,11 +135,11 @@ export default function AuthView({
   const isSignup = tab === "signup";
 
   return (
-    <div className="relative flex min-h-screen flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">
+    <div className="product-entry relative flex min-h-screen flex-col lg:grid lg:grid-cols-[1fr_1fr]">
       <div className="bg-noise" aria-hidden />
 
       {/* Left brand panel — deep forest (Bambuk) with lime accents */}
-      <div className="relative hidden overflow-hidden border-r border-everline bg-everbg lg:flex lg:flex-col">
+      <div className="product-hero relative hidden overflow-hidden border-r border-everline bg-everbg lg:flex lg:flex-col">
         <div
           className="pointer-events-none absolute -right-28 -top-36 h-[440px] w-[440px] rounded-full"
           style={{
@@ -154,12 +154,6 @@ export default function AuthView({
           }}
           aria-hidden
         />
-        {/* Giant ghost type — outlined for the dark forest panel */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-14 overflow-hidden" aria-hidden>
-          <p className="text-outline-ever select-none whitespace-nowrap text-center font-sans text-[112px] font-semibold uppercase leading-none tracking-[0.02em]">
-            Meridian
-          </p>
-        </div>
         <div className="relative z-10 flex flex-1 flex-col justify-between p-10">
           <MeridianLogo className="[&_svg]:text-gold2 [&_span:last-child]:text-everink" />
           <div className="max-w-md">
@@ -169,23 +163,23 @@ export default function AuthView({
               transition={{ duration: 0.6 }}
               className="font-mono text-[10px] uppercase tracking-[0.24em] text-evermuted"
             >
-              WHY TEAMS SWITCH
+              YOUR MERIDIAN WORKSPACE
             </motion.p>
             <motion.h2
               initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-4 text-3xl font-semibold leading-[1.15] tracking-tight text-everink"
+              className="product-section-title mt-4"
             >
-              Stop researching.{" "}
-              <em className="not-italic text-gold">Start selling.</em>
+              Find your next prospect.{" "}
+              <em className="text-gold">Start with the evidence.</em>
             </motion.h2>
             <ul className="mt-8 space-y-4 text-sm text-evermuted">
               {[
                 "Your ICP, understood by AI from one paragraph",
                 "Leads sourced from the live web, CSV, Apollo or Lusha",
-                "Every prospect researched, scored and ranked before you dial",
-                "Openers, icebreakers and objections ready for every call",
+                "Review each person’s fit, timing and public evidence",
+                "Email and LinkedIn drafts grounded in the research",
               ].map((t, i) => (
                 <motion.li
                   key={t}
