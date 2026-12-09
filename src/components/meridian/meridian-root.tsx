@@ -43,6 +43,7 @@ function parseHash(hash: string): Route {
     if (rest === "campaigns") return { view: "app", appRoute: "campaigns", campaignId: null };
     if (rest === "new") return { view: "app", appRoute: "new", campaignId: null };
     if (rest === "command") return { view: "app", appRoute: "command", campaignId: null };
+    if (rest === "playbooks") return { view: "app", appRoute: "playbooks", campaignId: null };
     if (rest === "crm") return { view: "app", appRoute: "crm", campaignId: null };
     if (rest === "waitlist") return { view: "app", appRoute: "waitlist", campaignId: null };
     if (rest === "memory") return { view: "app", appRoute: "memory", campaignId: null };
