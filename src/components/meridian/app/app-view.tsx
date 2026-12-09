@@ -56,13 +56,14 @@ import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
 import IntegrationsView from "@/components/meridian/app/integrations-view";
 import CommandCenterView from "@/components/meridian/app/command-center-view";
+import PlaybooksView from "@/components/meridian/app/playbooks-view";
 import WaitlistView from "@/components/meridian/app/waitlist-view";
 import TeamTab from "@/components/meridian/app/team-tab";
 import DeveloperTab from "@/components/meridian/app/developer-tab";
 import { cn } from "@/lib/utils";
 import { PLANS } from "@/lib/plans";
 
-export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting";
+export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks";
 
 interface AppViewProps {
   user: UserDto;
@@ -92,6 +93,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; isNew?: boolean }[] = [
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, target: "#/app" },
     { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", isNew: true },
+    { key: "playbooks", label: "Playbooks", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/playbooks" },
     { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns" },
     { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", isNew: true },
@@ -232,6 +234,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
             {route === "overview" && <Overview user={user} navigate={navigate} />}
             {route === "command" && <CommandCenterView navigate={navigate} />}
+            {route === "playbooks" && <PlaybooksView />}
             {route === "crm" && <CrmLazy navigate={navigate} />}
             {route === "meeting" && campaignId && <MeetingRoomLazy bookingId={campaignId} navigate={navigate} />}
             {route === "campaigns" && <CampaignsList navigate={navigate} />}
