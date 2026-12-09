@@ -31,19 +31,37 @@ type FunnelStage = { stage: string; label: string; value: number };
 
 export default function CommandCenterView({ navigate }: { navigate: (hash: string) => void }) {
   const { toast } = useToast();
-  const [data, setData] = useState<CommandCenterDto | null>(null);
+  const [data, setData] = useState<Omit<CommandCenterDto, "recommendation"> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [recommendation, setRecommendation] = useState<CommandCenterDto["recommendation"] | null>(null);
   const [recDismissed, setRecDismissed] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    api
-      .getCommandCenter()
-      .then((d) => alive && setData(d))
-      .catch(() => alive && setData(null));
-    return () => {
-      alive = false;
-    };
-  }, []);
+    api.getCommandSummary()
+      .then((summary) => {
+        if (!alive) return;
+        setData(summary);
+        const { prospects, meetings, replies } = summary.totals;
+        if (prospects || meetings || replies) {
+          void api.getCommandRecommendation()
+            .then(({ recommendation }) => { if (alive) setRecommendation(recommendation); })
+            .catch(() => undefined);
+        }
+      })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [attempt]);
+
+  if (failed) {
+    return (
+      <div className="space-y-3 p-8">
+        <p role="alert">Command Center couldn’t load.</p>
+        <Button onClick={() => { setFailed(false); setAttempt((value) => value + 1); }}>Try again</Button>
+      </div>
+    );
+  }
 
   if (data === null) {
     return (
@@ -138,15 +156,15 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
           </div>
 
           {/* AI recommendation */}
-          {!recDismissed && (
+          {recommendation && !recDismissed && (
             <div className="glass mt-6 rounded-xl border-goldline p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="mono-label flex items-center gap-2 text-[9px]">
                     <Sparkles className="h-3 w-3 text-gold" /> AI RECOMMENDATION · THIS WEEK
                   </p>
-                  <p className="mt-2.5 font-semibold tracking-tight text-ink">{data.recommendation.headline}</p>
-                  <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-inkmuted">{data.recommendation.body}</p>
+                  <p className="mt-2.5 font-semibold tracking-tight text-ink">{recommendation.headline}</p>
+                  <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-inkmuted">{recommendation.body}</p>
                 </div>
                 <button
                   type="button"

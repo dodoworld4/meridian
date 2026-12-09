@@ -568,6 +568,8 @@ export const api = {
       body: JSON.stringify({ prospectId, transcript }),
     }),
   getCommandCenter: () => request<CommandCenterDto>("/api/command-center"),
+  getCommandSummary: () => request<Omit<CommandCenterDto, "recommendation">>("/api/command-center?view=summary"),
+  getCommandRecommendation: () => request<{ recommendation: CommandCenterDto["recommendation"] }>("/api/command-center?view=recommendation"),
 
   /* -------- meeting link / bookings -------- */
   getBookingPage: (campaignId: string) =>

@@ -1,17 +1,24 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import LandingPage from "@/components/meridian/landing/landing-page";
-import PricingPage from "@/components/meridian/landing/pricing-page";
-import PasswordRecoveryView from "@/components/meridian/auth/password-recovery-view";
-import AuthView from "@/components/meridian/auth/auth-view";
-import CheckoutView from "@/components/meridian/checkout/checkout-view";
-import BookingPageView from "@/components/meridian/booking/booking-page-view";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
-import AppView, { type AppRoute } from "@/components/meridian/app/app-view";
+import type { AppRoute } from "@/components/meridian/app/app-view";
 import { api, type BillingCycle, type UserDto } from "@/lib/client-api";
 import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
 import { useToast } from "@/hooks/use-toast";
+
+function RouteLoading() {
+  return <div className="grid min-h-screen place-items-center" role="status">Loading Meridian…</div>;
+}
+
+const PricingPage = dynamic(() => import("@/components/meridian/landing/pricing-page"), { loading: RouteLoading });
+const PasswordRecoveryView = dynamic(() => import("@/components/meridian/auth/password-recovery-view"), { loading: RouteLoading });
+const AuthView = dynamic(() => import("@/components/meridian/auth/auth-view"), { loading: RouteLoading });
+const CheckoutView = dynamic(() => import("@/components/meridian/checkout/checkout-view"), { loading: RouteLoading });
+const BookingPageView = dynamic(() => import("@/components/meridian/booking/booking-page-view"), { loading: RouteLoading });
+const AppView = dynamic(() => import("@/components/meridian/app/app-view"), { loading: RouteLoading });
 
 type Route =
   | { view: "landing" }

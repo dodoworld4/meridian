@@ -9,7 +9,8 @@ export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
   const plan = getPlan(user.plan);
-  const campaigns = await db.campaign.findMany({
+  const [campaigns, meetingCount] = await Promise.all([
+    db.campaign.findMany({
     where: { userId: user.id },
     select: {
       id: true,
@@ -17,14 +18,15 @@ export async function GET(req: NextRequest) {
       createdAt: true,
       prospects: { select: { status: true, tier: true, score: true, source: true, createdAt: true } },
     },
-  });
+    }),
+    db.meetingNote.count({ where: { userId: user.id } }),
+  ]);
   const prospects = campaigns.flatMap((c) => c.prospects);
 
   const researchedCount = prospects.filter((p) => ["researched", "contacted", "qualified", "meeting"].includes(p.status)).length;
   const contactedCount = prospects.filter((p) => ["contacted", "qualified", "meeting"].includes(p.status)).length;
   const qualifiedCount = prospects.filter((p) => p.status === "qualified" || p.status === "meeting").length;
   const meetingProspects = prospects.filter((p) => p.status === "meeting").length;
-  const meetingCount = await db.meetingNote.count({ where: { userId: user.id } });
 
   // Score distribution across researched leads
   const scored = prospects.filter((p) => p.score > 0);

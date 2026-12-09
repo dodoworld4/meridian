@@ -34,24 +34,39 @@ export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
 
+  const view = req.nextUrl.searchParams.get("view");
+  const includeDetails = view !== "recommendation";
   try {
-    const campaigns = await db.campaign.findMany({
-      where: { userId: user.id },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        prospects: { select: { id: true, status: true, tier: true, score: true, industry: true } },
-        outreach: { select: { status: true, replyIntent: true, replyText: true, sequenceStep: true } },
-        meetingNotes: { select: { id: true } },
-      },
-    });
+    const [campaigns, meetings, notes, sentRows, repliedRows, funnelMeetingNotes] = await Promise.all([
+      db.campaign.findMany({
+        where: { userId: user.id },
+        select: {
+          prospects: { select: { id: true, status: true, tier: true, industry: true } },
+          outreach: { select: { status: true, replyIntent: true, replyText: true } },
+        },
+      }),
+      db.meetingNote.count({ where: { userId: user.id } }),
+      includeDetails ? db.meetingNote.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: { summaryJson: true },
+      }) : Promise.resolve([]),
+      includeDetails ? db.outreach.findMany({
+        where: { userId: user.id, status: { in: ["sent", "replied", "meeting"] } },
+        select: { prospectId: true },
+      }) : Promise.resolve([]),
+      includeDetails ? db.outreach.findMany({
+        where: { userId: user.id, OR: [{ replyIntent: { not: null } }, { status: { in: ["replied", "meeting"] } }] },
+        select: { prospectId: true },
+      }) : Promise.resolve([]),
+      includeDetails ? db.meetingNote.findMany({ where: { userId: user.id }, select: { prospectId: true }, distinct: ["prospectId"] }) : Promise.resolve([]),
+    ]);
 
     const prospects = campaigns.flatMap((c) => c.prospects);
     const outreach = campaigns.flatMap((c) => c.outreach);
     const researched = prospects.filter((p) => ["researched", "contacted", "qualified", "meeting"].includes(p.status)).length;
     const hot = prospects.filter((p) => p.tier === "hot").length;
-    const meetings = await db.meetingNote.count({ where: { userId: user.id } });
 
     const outreachByStatus: Record<string, number> = {};
     for (const s of OUTREACH_STATUSES) outreachByStatus[s] = outreach.filter((o) => o.status === s).length;
@@ -82,26 +97,20 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.total - a.total)
       .slice(0, 3);
 
-    /* ---------------- Outbound funnel (distinct prospects, all of the user's campaigns) ---------------- */
-    const [statusContacted, sentRows, repliedRows, funnelMeetingNotes] = await Promise.all([
-      db.prospect.findMany({
-        where: { campaign: { userId: user.id }, status: { in: ["contacted", "qualified", "meeting"] } },
-        select: { id: true },
-      }),
-      db.outreach.findMany({
-        where: { userId: user.id, status: { in: ["sent", "replied", "meeting"] } },
-        select: { prospectId: true },
-      }),
-      db.outreach.findMany({
-        where: { userId: user.id, OR: [{ replyIntent: { not: null } }, { status: { in: ["replied", "meeting"] } }] },
-        select: { prospectId: true },
-      }),
-      db.meetingNote.findMany({ where: { userId: user.id }, select: { prospectId: true }, distinct: ["prospectId"] }),
-    ]);
+        /* ---------------- AI recommendation (fail-soft) ---------------- */
+    const statsText = `campaigns: ${campaigns.length}; prospects: ${prospects.length}; researched: ${researched}; hot leads: ${hot}; outreach sent: ${outreachByStatus.sent}; pending approval: ${outreachByStatus.pending}; replies: ${replied.length} (high_intent ${repliesByIntent.high_intent}); meetings: ${meetings}; top industry: ${segments[0]?.industry || "n/a"}`;
+    const recommendation = view === "summary"
+      ? null
+      : await commandRecommendation(statsText, campaigns.length + meetings);
+    if (view === "recommendation") {
+      return NextResponse.json({ recommendation });
+    }
 
     /* Contacted = status-based ∪ outreach-based, merged by prospect id in JS */
     const contactedIds = new Set<string>();
-    for (const p of statusContacted) contactedIds.add(p.id);
+    for (const p of prospects) {
+      if (["contacted", "qualified", "meeting"].includes(p.status)) contactedIds.add(p.id);
+    }
     for (const o of sentRows) contactedIds.add(o.prospectId);
 
     /* Meeting = status "meeting" ∪ any MeetingNote row */
@@ -127,12 +136,7 @@ export async function GET(req: NextRequest) {
       funnel.unshift({ ...row, value: lifted });
     }
 
-    /* ---------------- AI recommendation (fail-soft) ---------------- */
-    const statsText = `campaigns: ${campaigns.length}; prospects: ${prospects.length}; researched: ${researched}; hot leads: ${hot}; outreach sent: ${outreachByStatus.sent}; pending approval: ${outreachByStatus.pending}; replies: ${replied.length} (high_intent ${repliesByIntent.high_intent}); meetings: ${meetings}; top industry: ${segments[0]?.industry || "n/a"}`;
-    const recommendation = await commandRecommendation(statsText, campaigns.length + meetings);
-
     /* ---------------- Sales Memory (from meeting summaries) ---------------- */
-    const notes = await db.meetingNote.findMany({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" }], take: 50 });
     const painPoints: string[] = [];
     const objections: string[] = [];
     const nextSteps: string[] = [];
