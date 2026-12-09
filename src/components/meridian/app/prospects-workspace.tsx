@@ -1,26 +1,26 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, Bookmark, Search, UserRound } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { ArrowUpRight, Bookmark, ChevronRight, Search } from "lucide-react";
 import { api, type ProspectDto } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
-import ProspectDrawer from "@/components/meridian/app/prospect-drawer";
+import ProspectReview from "@/components/meridian/app/prospect-review";
+import { cn } from "@/lib/utils";
 
 type Campaign = { id: string; name: string };
-type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt"> & {
-  sourceUrl: string | null;
-  campaign: Campaign;
-};
+type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt"> & { campaign: Campaign };
 type Results = { prospects: Row[]; campaigns: Campaign[]; total: number; pageSize: number };
-const selectClass = "h-9 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
 
-function safeSource(value: string | null) {
-  try {
-    const url = new URL(value ?? "");
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
-  } catch { return null; }
+const selectClass = "h-9 min-w-0 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
+const wideLayout = "(min-width: 1024px)";
+
+function subscribeToLayout(callback: () => void) {
+  const media = window.matchMedia(wideLayout);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
 }
 
 export default function ProspectsWorkspace({ navigate }: { navigate: (hash: string) => void }) {
@@ -34,9 +34,12 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
   const [data, setData] = useState<Results | null>(null);
   const [selected, setSelected] = useState<ProspectDto | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [showReview, setShowReview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [researching, setResearching] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
+  const [reviewError, setReviewError] = useState("");
+  const wide = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(wideLayout).matches, () => false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,166 +52,163 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
       .then((results) => {
         if (!controller.signal.aborted) {
           setData(results);
-          if (page > 1 && results.prospects.length === 0) setPage(page - 1);
+          if (page > 1 && results.prospects.length === 0) {
+            setPage(Math.max(1, Math.ceil(results.total / results.pageSize)));
+          }
         }
       })
-      .catch(() => { if (!controller.signal.aborted) setError("Could not load your prospects. Try again."); })
+      .catch(() => { if (!controller.signal.aborted) setListError("Could not load your prospects."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [query, campaign, filter, page, refresh]);
+
+  function startListLoad() {
+    setListError("");
+    setLoading(true);
+  }
 
   function search(event: FormEvent) {
     event.preventDefault();
     const next = input.trim();
     if (next === query && page === 1) return;
-    setLoading(true);
-    setError("");
+    startListLoad();
     setPage(1);
     setQuery(next);
   }
 
   async function openProspect(id: string) {
     if (opening) return;
-    setError("");
+    setReviewError("");
     setOpening(id);
+    setShowReview(true);
     try {
       const result = await api.getProspect(id);
       setSelected(result.prospect);
-    } catch { setError("Could not open this prospect."); }
-    finally { setOpening(null); }
+    } catch {
+      setSelected(null);
+      setReviewError("Could not open this prospect. Select it again to retry.");
+    } finally { setOpening(null); }
   }
 
   async function update(patch: { status?: string; watched?: boolean }) {
-    if (!selected || saving) return;
+    if (!selected || saving || researching) return;
     setSaving(true);
+    setReviewError("");
     try {
       const { prospect } = await api.updateProspect(selected.id, patch);
       setSelected((current) => current?.id === prospect.id ? prospect : current);
       setRefresh((n) => n + 1);
-    } catch { setError("Could not update this prospect."); }
+    } catch { setReviewError("Could not update this prospect."); }
     finally { setSaving(false); }
   }
 
   async function research(id: string) {
-    if (researching) return;
+    if (researching || saving) return;
     setResearching(id);
-    setError("");
+    setReviewError("");
     try {
       const { prospect } = await api.researchProspect(id);
-      setSelected(prospect);
+      setSelected((current) => current?.id === prospect.id ? prospect : current);
       setRefresh((n) => n + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not research this prospect.");
+      setReviewError(err instanceof Error ? err.message : "Could not research this prospect.");
     } finally { setResearching(null); }
   }
 
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 25)));
+  const review = (
+    <>
+      {reviewError && <p role="alert" className="border-b border-line px-5 py-3 text-sm text-destructive">{reviewError}</p>}
+      <ProspectReview prospect={selected} loading={Boolean(opening)} researching={researching !== null} saving={saving || researching !== null}
+        onResearch={() => { if (selected) void research(selected.id); }}
+        onWatch={() => void update({ watched: !selected?.watchedAt })}
+        onQualify={() => void update({ status: "qualified" })} />
+    </>
+  );
 
   return (
-    <section className="mx-auto max-w-[1500px] p-5 sm:p-8 lg:p-10">
+    <section className="mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-serif text-4xl tracking-tight text-ink">Prospects</h1>
-          <p className="mt-2 max-w-xl text-sm text-inkmuted">Find people across campaigns, review their evidence, and update your pipeline.</p>
+          <p className="mt-2 max-w-xl text-sm text-inkmuted">Review who fits, why now, and what to say before you reach out.</p>
         </div>
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
       </header>
-
-      <div className="mt-7 overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="flex flex-wrap items-end gap-3 p-4">
-          <form className="flex w-full min-w-0 gap-2 md:w-auto md:flex-1" onSubmit={search}>
-            <Input value={input} onChange={(event) => setInput(event.target.value)} maxLength={120}
-              aria-label="Search prospects" placeholder="Name, role, or company" />
-            <Button type="submit" variant="outline"><Search className="size-4" /> Search</Button>
-          </form>
-          <select aria-label="Campaign" className={selectClass} value={campaign} onChange={(event) => {
-            setLoading(true); setError(""); setPage(1); setCampaign(event.target.value);
-          }}>
-            <option value="">All campaigns</option>
-            {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-          <select aria-label="Prospect filter" className={selectClass} value={filter} onChange={(event) => {
-            setLoading(true); setError(""); setPage(1); setFilter(event.target.value);
-          }}>
-            <option value="all">All prospects</option>
-            <option value="watchlist">Watchlist</option>
-            <option value="needs-research">Needs research</option>
-          </select>
-        </div>
-        {error && <p role="alert" className="px-4 pb-4 text-sm text-inkmuted">{error} <button className="underline" onClick={() => {
-          setLoading(true); setError(""); setRefresh((n) => n + 1);
-        }}>Refresh</button></p>}
-        {loading ? <p role="status" className="border-t border-line p-6 text-sm text-inkmuted">Loading prospects…</p> :
-          data && (data.prospects.length ? (
-            <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-y border-line bg-bg2 text-xs text-inkmuted">
-                  <tr>{["Prospect", "Company", "Campaign", "Score", "Status", "Evidence", "Research"].map((heading) => <th className="px-4 py-3 font-medium" key={heading}>{heading}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {data.prospects.map((row) => {
-                    const source = safeSource(row.sourceUrl);
-                    return <tr className="border-b border-line transition-colors last:border-0 hover:bg-goldsoft focus-within:bg-goldsoft" key={row.id}>
-                      <td className="px-4 py-3">
-                        <button onClick={() => void openProspect(row.id)} disabled={opening !== null} className="flex items-center gap-2 text-left font-medium text-ink hover:underline">
-                          <UserRound className="size-4 text-gold" /> {row.name}{row.watchedAt && <Bookmark className="size-3 text-gold" />}
-                        </button>
-                        <p className="mt-1 text-xs text-inkmuted">{row.title || "Role unavailable"}</p>
-                      </td>
-                      <td className="px-4 py-3">{row.company || "—"}</td>
-                      <td className="px-4 py-3"><button className="text-inkmuted hover:underline" onClick={() => navigate("#/app/campaigns/" + row.campaign.id)}>{row.campaign.name}</button></td>
-                      <td className="px-4 py-3"><ScoreChip score={row.score} /></td>
-                      <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
-                      <td className="px-4 py-3">{source ? <a href={source} target="_blank" rel="noreferrer" className="text-gold underline">Open source</a> : <span className="text-inkmuted">—</span>}</td>
-                      <td className="px-4 py-3"><Button variant="outline" size="sm" disabled={researching !== null} onClick={() => void research(row.id)}>{researching === row.id ? "Researching…" : "Research"}</Button></td>
-                    </tr>;
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <ul className="divide-y divide-line border-t border-line md:hidden">
-              {data.prospects.map((row) => {
-                const source = safeSource(row.sourceUrl);
-                return <li key={row.id} className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <button onClick={() => void openProspect(row.id)} disabled={opening !== null}
-                        className="text-left font-semibold text-ink hover:underline">{row.name}</button>
-                      <p className="mt-1 text-sm text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</p>
-                    </div>
-                    <ScoreChip score={row.score} />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-sm">
-                    <StatusBadge status={row.status} />
-                    {row.watchedAt && <span className="flex items-center gap-1 text-gold"><Bookmark className="size-3" /> Watchlist</span>}
-                    <button className="text-inkmuted underline" onClick={() => navigate("#/app/campaigns/" + row.campaign.id)}>{row.campaign.name}</button>
-                  </div>
-                  <div className="flex items-center gap-4 text-sm">
-                    {source && <a href={source} target="_blank" rel="noreferrer" className="text-gold underline">Open source</a>}
-                    <Button variant="outline" size="sm" disabled={researching !== null} onClick={() => void research(row.id)}>{researching === row.id ? "Researching…" : "Research"}</Button>
-                  </div>
-                </li>;
-              })}
-            </ul>
-            </>
-          ) : (
-            <div className="border-t border-line p-8">
-              <p className="font-medium text-ink">{campaign || query || filter !== "all" ? "No matches for these filters" : "Your prospect list is empty"}</p>
-              {!campaign && !query && filter === "all" && <Button className="mt-3" onClick={() => navigate("#/app/campaigns")}>Open campaigns</Button>}
-            </div>
-          ))}
-        {data && <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-sm text-inkmuted">
-          <span>{data.total} {data.total === 1 ? "prospect" : "prospects"}</span>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => { setLoading(true); setPage(page - 1); }}>Previous</Button>
-            <span>Page {page} of {pages}</span>
-            <Button variant="outline" size="sm" disabled={loading || page >= pages} onClick={() => { setLoading(true); setPage(page + 1); }}>Next</Button>
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)] xl:gap-5">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
+          <div className="flex flex-wrap gap-3 border-b border-line p-4">
+            <form className="flex w-full min-w-0 gap-2" onSubmit={search}>
+              <Input value={input} onChange={(event) => setInput(event.target.value)} maxLength={120}
+                aria-label="Search prospects" placeholder="Name, role, or company" />
+              <Button type="submit" variant="outline"><Search className="size-4" /> Search</Button>
+            </form>
+            <select aria-label="Campaign" className={selectClass} value={campaign} onChange={(event) => {
+              startListLoad(); setPage(1); setCampaign(event.target.value);
+            }}>
+              <option value="">All campaigns</option>
+              {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <select aria-label="Prospect filter" className={selectClass} value={filter} onChange={(event) => {
+              startListLoad(); setPage(1); setFilter(event.target.value);
+            }}>
+              <option value="all">All prospects</option>
+              <option value="watchlist">Watchlist</option>
+              <option value="needs-research">Needs research</option>
+            </select>
           </div>
-        </footer>}
+          {listError && <p role="alert" className="p-4 text-sm text-inkmuted">{listError} <button type="button" className="underline" onClick={() => {
+            startListLoad(); setRefresh((n) => n + 1);
+          }}>Refresh</button></p>}
+          {loading ? <p role="status" className="p-5 text-sm text-inkmuted">Loading prospects…</p> :
+            data && (data.prospects.length ? (
+              <ul aria-label="Prospect results" className="divide-y divide-line">
+                {data.prospects.map((row) => (
+                  <li key={row.id}>
+                    <button type="button" disabled={Boolean(opening)} onClick={() => void openProspect(row.id)}
+                      aria-current={wide && (opening ?? selected?.id) === row.id ? "true" : undefined}
+                      className={cn("flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-goldsoft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                        wide && (opening ?? selected?.id) === row.id && "bg-goldsoft shadow-[inset_2px_0_0_var(--gold)]")}>
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 break-words text-sm font-semibold text-ink">{row.name}{row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}</span>
+                        <span className="mt-1 block break-words text-xs leading-relaxed text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
+                        <span className="mt-1 block break-words text-xs text-inkfaint">{row.campaign.name}</span>
+                      </span>
+                      <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                        <ScoreChip score={row.score} />
+                        <span className="hidden sm:inline"><StatusBadge status={row.status} /></span>
+                        <ChevronRight className="size-4 text-inkfaint" aria-hidden />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="p-6">
+                <p className="font-medium text-ink">{campaign || query || filter !== "all" ? "No matches for these filters" : "Your prospect list is empty"}</p>
+                {!campaign && !query && filter === "all" && <Button className="mt-3" onClick={() => navigate("#/app/campaigns")}>Open campaigns</Button>}
+              </div>
+            ))}
+          {data && <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-inkmuted">
+            <span>{data.total} {data.total === 1 ? "prospect" : "prospects"}</span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => { startListLoad(); setPage(page - 1); }}>Previous</Button>
+              <span>{page} / {pages}</span>
+              <Button variant="outline" size="sm" disabled={loading || page >= pages} onClick={() => { startListLoad(); setPage(page + 1); }}>Next</Button>
+            </div>
+          </footer>}
+        </div>
+
+        {wide ? <aside aria-label="Prospect review" className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel">{review}</aside> : (
+          <Sheet open={showReview} onOpenChange={setShowReview}>
+            <SheetContent side="right" className="w-full overflow-y-auto border-line bg-panel p-0 pt-7 sm:max-w-lg">
+              <SheetTitle className="sr-only">Prospect review</SheetTitle>
+              <SheetDescription className="sr-only">Fit, evidence, and email draft for the selected person</SheetDescription>
+              {review}
+            </SheetContent>
+          </Sheet>
+        )}
       </div>
-      <ProspectDrawer prospect={selected} onClose={() => setSelected(null)}
-        onStatus={(status) => void update({ status })} onWatch={(watched) => void update({ watched })} />
     </section>
   );
 }

@@ -1,0 +1,125 @@
+"use client";
+
+import { ArrowUpRight, Bookmark, CheckCircle2, FileText, Link2, Search, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CopyButton, ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
+import { parseBrief, type ProspectDto } from "@/lib/client-api";
+
+export function safePublicUrl(value: string | null | undefined) {
+  try {
+    if (typeof value !== "string") return null;
+    const url = new URL(value);
+    return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function textValue(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+type Props = {
+  prospect: ProspectDto | null;
+  loading: boolean;
+  researching: boolean;
+  saving: boolean;
+  onResearch: () => void;
+  onWatch: () => void;
+  onQualify: () => void;
+};
+
+export default function ProspectReview({ prospect, loading, researching, saving, onResearch, onWatch, onQualify }: Props) {
+  if (loading) return <p role="status" className="p-6 text-sm text-inkmuted">Opening prospect…</p>;
+  if (!prospect) return (
+    <div className="p-6">
+      <Users className="size-5 text-gold" aria-hidden />
+      <h2 className="mt-4 text-lg font-semibold text-ink">Review a prospect</h2>
+      <p className="mt-2 text-sm leading-relaxed text-inkmuted">Select a person to see their role, supporting sources, and available outreach draft.</p>
+    </div>
+  );
+
+  const brief = parseBrief(prospect.briefJson);
+  const scoreReasoning = textValue(brief?.scoreReasoning);
+  const whyCallNow = textValue(brief?.whyCallNow);
+  const subject = textValue(brief?.emailDraft?.subject);
+  const body = textValue(brief?.emailDraft?.body);
+  const profile = safePublicUrl(prospect.linkedinUrl);
+  const website = safePublicUrl(prospect.website);
+  const importSource = safePublicUrl(prospect.sourceUrl);
+  const sources = (Array.isArray(brief?.sources) ? brief.sources : []).flatMap((source) => {
+    const url = safePublicUrl(source?.url);
+    return url ? [{ url, title: textValue(source.title), host: textValue(source.host), date: textValue(source.date), snippet: textValue(source.snippet) }] : [];
+  });
+  const links = new Map(sources.map((source) => [source.url, source]));
+  if (importSource && !links.has(importSource)) {
+    links.set(importSource, { title: "Prospect source", url: importSource, host: "", date: "", snippet: "" });
+  }
+  const role = [prospect.title, prospect.company].filter(Boolean).join(" · ") || "Role and company unavailable";
+
+  return (
+    <div className="divide-y divide-line text-ink">
+      <header className="space-y-4 p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="break-words text-xl font-semibold tracking-tight">{prospect.name}</h2>
+            <p className="mt-1 break-words text-sm text-inkmuted">{role}</p>
+          </div>
+          <ScoreChip score={prospect.score} />
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <StatusBadge status={prospect.status} />
+          {profile && <a href={profile} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold underline underline-offset-4">Professional profile <ArrowUpRight size={13} aria-hidden /></a>}
+          {website && <a href={website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold underline underline-offset-4">Company site <ArrowUpRight size={13} aria-hidden /></a>}
+        </div>
+        {prospect.email && <p className="break-all text-sm text-inkmuted">Email on record <span className="text-ink">{prospect.email}</span></p>}
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" disabled={researching} onClick={onResearch}><Search size={14} aria-hidden />{researching ? "Researching…" : brief ? "Refresh research" : "Research prospect"}</Button>
+          <Button variant="outline" size="sm" disabled={saving} aria-pressed={Boolean(prospect.watchedAt)} onClick={onWatch}>
+            <Bookmark size={14} aria-hidden /> {prospect.watchedAt ? "Watching" : "Watch"}
+          </Button>
+          <Button variant="outline" size="sm" disabled={saving || prospect.status === "qualified"} onClick={onQualify}>
+            <CheckCircle2 size={14} aria-hidden /> {prospect.status === "qualified" ? "Qualified" : "Qualify"}
+          </Button>
+        </div>
+      </header>
+      <section className="space-y-3 p-5 sm:p-6" aria-labelledby="prospect-fit">
+        <h3 id="prospect-fit" className="font-medium">Fit and timing</h3>
+        {scoreReasoning && <p className="break-words text-sm leading-relaxed text-inkmuted">{scoreReasoning}</p>}
+        {whyCallNow && <div className="rounded-lg border border-goldline bg-goldsoft p-3">
+          <p className="text-xs font-medium text-gold">AI interpretation · review against sources</p>
+          <p className="mt-1 break-words text-sm leading-relaxed">{whyCallNow}</p>
+        </div>}
+        {!brief && <p className="text-sm text-inkmuted">Run research to assess this person against your campaign brief.</p>}
+      </section>
+      <section className="space-y-3 p-5 sm:p-6" aria-labelledby="prospect-evidence">
+        <h3 id="prospect-evidence" className="flex items-center gap-2 font-medium"><Link2 size={16} className="text-gold" aria-hidden /> Evidence</h3>
+        {prospect.evidence && <p className="break-words border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted">{prospect.evidence}</p>}
+        {links.size ? (
+          <ul className="space-y-2">
+            {[...links.values()].map((source) => <li className="rounded-lg border border-line bg-bg2 p-3" key={source.url}>
+              <a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 break-words text-sm font-medium text-gold underline underline-offset-4">
+                {source.title || source.host || "Open source"} <ArrowUpRight size={13} className="shrink-0" aria-hidden />
+              </a>
+              {(source.host || source.date) && <p className="mt-1 break-words text-xs text-inkmuted">{[source.host, source.date].filter(Boolean).join(" · ")}</p>}
+              {source.snippet && <p className="mt-2 break-words text-sm leading-relaxed text-inkmuted">{source.snippet}</p>}
+            </li>)}
+          </ul>
+        ) : <p className="text-sm text-inkmuted">No source links are attached to this prospect.</p>}
+      </section>
+      <section className="space-y-3 p-5 sm:p-6" aria-labelledby="prospect-draft">
+        <h3 id="prospect-draft" className="flex items-center gap-2 font-medium"><FileText size={16} className="text-gold" aria-hidden /> Email draft</h3>
+        {subject && body && !links.size && <p className="text-sm text-inkmuted">No supporting links are attached. Verify any claims before using this draft.</p>}
+        {subject && body ? (
+          <div className="rounded-lg border border-line bg-bg2 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <p className="break-words text-sm font-medium">{subject}</p>
+              <CopyButton label="email" text={"Subject: " + subject + "\n\n" + body} />
+            </div>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-inkmuted">{body}</p>
+          </div>
+        ) : <p className="text-sm text-inkmuted">The draft appears here after research generates one.</p>}
+      </section>
+    </div>
+  );
+}
