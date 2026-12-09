@@ -34,34 +34,33 @@ export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
 
+  const view = req.nextUrl.searchParams.get("view");
+  const includeDetails = view !== "recommendation";
   try {
     const [campaigns, meetings, notes, sentRows, repliedRows, funnelMeetingNotes] = await Promise.all([
       db.campaign.findMany({
-      where: { userId: user.id },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        prospects: { select: { id: true, status: true, tier: true, score: true, industry: true } },
-        outreach: { select: { status: true, replyIntent: true, replyText: true, sequenceStep: true } },
-      },
+        where: { userId: user.id },
+        select: {
+          prospects: { select: { id: true, status: true, tier: true, industry: true } },
+          outreach: { select: { status: true, replyIntent: true, replyText: true } },
+        },
       }),
       db.meetingNote.count({ where: { userId: user.id } }),
-      db.meetingNote.findMany({
+      includeDetails ? db.meetingNote.findMany({
         where: { userId: user.id },
         orderBy: { createdAt: "desc" },
         take: 50,
         select: { summaryJson: true },
-      }),
-      db.outreach.findMany({
+      }) : Promise.resolve([]),
+      includeDetails ? db.outreach.findMany({
         where: { userId: user.id, status: { in: ["sent", "replied", "meeting"] } },
         select: { prospectId: true },
-      }),
-      db.outreach.findMany({
+      }) : Promise.resolve([]),
+      includeDetails ? db.outreach.findMany({
         where: { userId: user.id, OR: [{ replyIntent: { not: null } }, { status: { in: ["replied", "meeting"] } }] },
         select: { prospectId: true },
-      }),
-      db.meetingNote.findMany({ where: { userId: user.id }, select: { prospectId: true }, distinct: ["prospectId"] }),
+      }) : Promise.resolve([]),
+      includeDetails ? db.meetingNote.findMany({ where: { userId: user.id }, select: { prospectId: true }, distinct: ["prospectId"] }) : Promise.resolve([]),
     ]);
 
     const prospects = campaigns.flatMap((c) => c.prospects);
@@ -98,7 +97,16 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.total - a.total)
       .slice(0, 3);
 
-        /* Contacted = status-based ∪ outreach-based, merged by prospect id in JS */
+        /* ---------------- AI recommendation (fail-soft) ---------------- */
+    const statsText = `campaigns: ${campaigns.length}; prospects: ${prospects.length}; researched: ${researched}; hot leads: ${hot}; outreach sent: ${outreachByStatus.sent}; pending approval: ${outreachByStatus.pending}; replies: ${replied.length} (high_intent ${repliesByIntent.high_intent}); meetings: ${meetings}; top industry: ${segments[0]?.industry || "n/a"}`;
+    const recommendation = view === "summary"
+      ? null
+      : await commandRecommendation(statsText, campaigns.length + meetings);
+    if (view === "recommendation") {
+      return NextResponse.json({ recommendation });
+    }
+
+    /* Contacted = status-based ∪ outreach-based, merged by prospect id in JS */
     const contactedIds = new Set<string>();
     for (const p of prospects) {
       if (["contacted", "qualified", "meeting"].includes(p.status)) contactedIds.add(p.id);
@@ -126,15 +134,6 @@ export async function GET(req: NextRequest) {
       const lifted = i === funnelRaw.length - 1 ? row.value : Math.max(row.value, laterStage);
       laterStage = lifted;
       funnel.unshift({ ...row, value: lifted });
-    }
-
-    /* ---------------- AI recommendation (fail-soft) ---------------- */
-    const statsText = `campaigns: ${campaigns.length}; prospects: ${prospects.length}; researched: ${researched}; hot leads: ${hot}; outreach sent: ${outreachByStatus.sent}; pending approval: ${outreachByStatus.pending}; replies: ${replied.length} (high_intent ${repliesByIntent.high_intent}); meetings: ${meetings}; top industry: ${segments[0]?.industry || "n/a"}`;
-    const recommendation = req.nextUrl.searchParams.get("view") === "summary"
-      ? null
-      : await commandRecommendation(statsText, campaigns.length + meetings);
-    if (req.nextUrl.searchParams.get("view") === "recommendation") {
-      return NextResponse.json({ recommendation });
     }
 
     /* ---------------- Sales Memory (from meeting summaries) ---------------- */
