@@ -259,7 +259,7 @@ export default function AuthView({
                 className="mt-6 rounded-xl border border-goldline bg-goldsoft p-4"
               >
                 <p className="font-medium tracking-tight text-ink">
-                  {planIntent === "scale" ? "Scale" : "Pro"} plan selected
+                  Meridian plan selected
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-inkmuted">
                   Create your account first — checkout takes 30 seconds and your limits unlock instantly.
@@ -422,16 +422,18 @@ export default function AuthView({
                         <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-inkfaint" />
                         <Input
                           id="signup-password"
+                          aria-describedby="signup-password-rule"
                           type="password"
                           required
                           minLength={8}
                           autoComplete="new-password"
-                          placeholder="At least 8 characters — letters + a number"
+                          placeholder="At least 8 characters"
                           className="rounded-xl border-line bg-bg2/50 pl-9"
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
                         />
                       </div>
+                      <p id="signup-password-rule" className="text-xs text-inkmuted">Use at least 8 characters with a letter, a number, and a special character.</p>
                     </div>
                     <Button
                       type="submit"

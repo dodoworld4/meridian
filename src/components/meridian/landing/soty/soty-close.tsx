@@ -12,7 +12,7 @@ import { CHATGPT_SETUP_PATH } from "@/lib/chatgpt-connector";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { PLANS } from "@/lib/plans";
 import { LogoMark } from "./soty-nav";
 import { FooterWordmark } from "./soty-footer-wordmark";
 import { Magnetic, MaskReveal, Reveal, RotatingCircle } from "./soty-fx";
@@ -21,143 +21,23 @@ import { Magnetic, MaskReveal, Reveal, RotatingCircle } from "./soty-fx";
 /* Pricing                                                             */
 /* ------------------------------------------------------------------ */
 
-const TIER_ORDER: PlanId[] = ["free", "pro", "scale"];
-
-export function SotyPricing({
-  onNavigate,
-  onSelectPlan,
-}: {
+export function SotyPricing({ onNavigate }: {
   onNavigate: (v: "signup" | "login") => void;
-  onSelectPlan?: (plan: string) => void;
 }) {
-  const [annual, setAnnual] = useState(false);
-
+  const plan = PLANS.pro;
   return (
-    <section
-      id="pricing"
-      className="soty py-24 text-[var(--soty-paper)] md:py-36"
-      aria-label="Pricing"
-    >
-      <div className="mx-auto max-w-[1400px] px-5 md:px-10">
-        <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-8">
-            <div>
-              <p className="hud mb-8 flex items-center gap-4 text-[var(--soty-mut)]">
-                <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
-                05 — Pricing
-              </p>
-              <MaskReveal
-                className="soty-display text-[clamp(44px,5.4vw,88px)] text-[var(--soty-paper)]"
-                lines={[<>Pay when it <em className="text-[var(--soty-acid)]">pays.</em></>]}
-              />
-            </div>
-            <div
-              role="group"
-              aria-label="Billing period"
-              className="flex items-center border border-[var(--soty-line-d)] p-1"
-            >
-              <button
-                type="button"
-                onClick={() => setAnnual(false)}
-                aria-pressed={!annual}
-                className={cn(
-                  "hud rounded-full px-4 py-2 transition-all",
-                  !annual ? "bg-[var(--soty-royal)] text-[var(--soty-acid-ink)]" : "text-[var(--soty-mut)]"
-                )}
-              >
-                Monthly
-              </button>
-              <button
-                type="button"
-                onClick={() => setAnnual(true)}
-                aria-pressed={annual}
-                className={cn(
-                  "hud rounded-full px-4 py-2 transition-all",
-                  annual ? "bg-[var(--soty-royal)] text-[var(--soty-acid-ink)]" : "text-[var(--soty-mut)]"
-                )}
-              >
-                Annual <span className={annual ? "text-[var(--soty-acid-ink)]" : ""}>−20%</span>
-              </button>
-            </div>
-          </div>
-        </Reveal>
-
-        <div className="mt-16 grid gap-5 lg:grid-cols-3">
-          {TIER_ORDER.map((id, i) => {
-            const plan = PLANS[id];
-            const price = annual ? plan.priceAnnual : plan.price;
-            const highlighted = plan.highlight;
-            return (
-              <Reveal key={id} delay={i * 100} className="h-full">
-                <article
-                  className={cn(
-                    "relative flex h-full flex-col p-8 md:p-10",
-                    highlighted
-                      ? "border border-[rgba(198,180,234,0.45)] bg-[var(--soty-aubergine)] text-[var(--soty-paper)]"
-                      : "soty-card-dark text-[var(--soty-paper)]"
-                  )}
-                >
-                  {highlighted && (
-                    <p className="hud absolute -top-3 left-8 bg-[var(--soty-royal)] px-3 py-1.5 text-[var(--soty-acid-ink)]">
-                      Most picked
-                    </p>
-                  )}
-                  <div className="flex items-baseline justify-between">
-                    <h3 className="soty-wordmark text-[15px] text-[var(--soty-paper)]">{plan.name}</h3>
-                    <p
-                      className={cn(
-                        "soty-display text-[42px]",
-                        highlighted ? "text-[var(--soty-acid)]" : "text-[var(--soty-paper)]"
-                      )}
-                    >
-                      ${price}
-                      <span className="hud ml-1 text-[10px] text-[var(--soty-mut)]">/mo</span>
-                    </p>
-                  </div>
-                  <p className="soty-grotesk mt-3 text-[14.5px] text-[var(--soty-mut)]">
-                    {plan.tagline}
-                  </p>
-
-                  <ul className="mt-9 space-y-3.5">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-start gap-3">
-                        <Check className="mt-0.5 size-4 shrink-0 text-[var(--soty-acid)]" aria-hidden />
-                        <span className={cn("soty-grotesk text-[14px]", highlighted ? "text-[var(--soty-paper)]/85" : "text-[var(--soty-mut)]")}>
-                          {f}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-auto pt-10">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (onSelectPlan) onSelectPlan(plan.id);
-                        else onNavigate("signup");
-                      }}
-                      className={cn(
-                        "group flex w-full items-center justify-center gap-2 py-4 text-[14px] font-medium tracking-[0.01em] transition-colors",
-                        highlighted
-                          ? "soty-btn-royal"
-                          : "border border-[var(--soty-line-d)] text-[var(--soty-paper)] hover:border-[rgba(198,180,234,0.5)] hover:bg-[rgba(95,47,180,0.12)]"
-                      )}
-                    >
-                      {plan.id === "free" ? "Start free" : `Choose ${plan.name}`}
-                      <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" aria-hidden />
-                    </button>
-                  </div>
-                </article>
-              </Reveal>
-            );
-          })}
+    <section id="pricing" aria-label="Pricing" className="soty border-y border-white/10 px-5 py-20 text-[var(--soty-paper)] sm:px-8">
+      <div className="mx-auto grid max-w-5xl gap-8 rounded-3xl border border-white/15 bg-[#160c23] p-7 sm:grid-cols-2 sm:p-10">
+        <div>
+          <h2 className="soty-display text-5xl">One plan for Meridian</h2>
+          <p className="mt-5 text-4xl font-medium">USD ${plan.price}<span className="ml-2 text-base text-white/70">/ month</span></p>
+          <p className="mt-4 text-white/75">Find decision-makers, check the evidence, and write outreach from the same workspace.</p>
+          <button onClick={() => onNavigate("signup")} className="soty-btn-royal mt-6 rounded-full px-5 py-3">Create a workspace</button>
+          <p className="mt-4 text-sm text-white/70">Paid activation is pending. No payment is collected at signup.</p>
         </div>
-
-        <Reveal delay={100}>
-          <p className="hud mt-10 text-center text-[var(--soty-mut)]">
-            All plans include public-email sourcing — we only sell what works, never lists
-          </p>
-        </Reveal>
+        <ul className="grid content-center gap-4">
+          {plan.features.map((feature) => <li key={feature} className="flex gap-3 text-white/85"><Check className="mt-1 size-4 shrink-0 text-[#c6b4ea]" aria-hidden />{feature}</li>)}
+        </ul>
       </div>
     </section>
   );
@@ -170,15 +50,15 @@ export function SotyPricing({
 const FAQS: Array<{ q: string; a: string }> = [
   {
     q: "How is this different from a data provider like Apollo or Lusha?",
-    a: "They sell you a firehose of contacts. Meridian is the research brain on top — it sources with a strict rule (only prospects whose email is publicly visible), researches every account for live intent, and writes a different, specific email for every lead. You keep your providers via BYOK; Meridian makes them usable.",
+    a: "They sell you a firehose of contacts. Meridian is the research brain on top — it combines prospect discovery, public-source research, and tailored email drafts. You keep your providers via BYOK; Meridian makes them usable.",
   },
   {
     q: "What does \u201Cpublicly visible email\u201D actually mean?",
-    a: "Meridian only accepts a prospect when their email address is published on the open web — directories, press pages, team pages, event speaker lists. Every sourced lead carries the verified address and the exact source site it was found on, so you can always check the trail.",
+    a: "Web-sourced prospects may include a work email published on a public company or professional page. Email availability varies by prospect.",
   },
   {
-    q: "Is the free plan really free?",
-    a: "Yes. Sign up and you get one active campaign, ten AI-sourced leads per campaign, CSV import and full research briefs on every lead — free forever, no credit card. Upgrade only when your volume outgrows it.",
+    q: "Can I open a workspace before paid activation?",
+    a: "Yes. Create a workspace without a card and try the campaign workflow.",
   },
   {
     q: "How accurate is the AI research?",
@@ -194,11 +74,11 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Can my whole team use it?",
-    a: "Yes. Seats scale by plan — 5 on Pro and custom arrangements on Scale. Everyone shares campaigns, briefs and playbooks, so research happens once for the whole team.",
+    a: "Meridian includes team workspace features for sharing campaigns, briefs and playbooks.",
   },
   {
-    q: "What happens when I upgrade?",
-    a: "Your limits grow instantly — more campaigns, more leads, integrations unlock — and nothing you built changes. Campaigns, briefs and drafts carry over untouched.",
+    q: "Can I work from ChatGPT?",
+    a: "Connect Meridian to ChatGPT to work with campaigns, prospects, research briefs and saved email drafts. Sent mail and replies require a separate mailbox connection to Meridian.",
   },
 ];
 

@@ -24,6 +24,9 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
   const { website, ...request } = parsed.data;
+  if (request.offer === "pilot") {
+    return NextResponse.json({ error: "New paid research requests are closed. You can request a free sample." }, { status: 409 });
+  }
   if (website) return NextResponse.json({ reference: request.id });
   let saved;
   try {

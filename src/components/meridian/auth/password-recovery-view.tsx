@@ -49,8 +49,9 @@ export default function PasswordRecoveryView({ reset, token }: { reset: boolean;
               <>
                 <div className="space-y-2">
                   <Label htmlFor="new-password">New password</Label>
-                  <Input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={200} required
+                  <Input id="new-password" aria-describedby="reset-password-rule" type="password" autoComplete="new-password" minLength={8} maxLength={200} required
                     value={password} onChange={(event) => setPassword(event.target.value)} />
+                  <p id="reset-password-rule" className="text-xs text-inkmuted">Use at least 8 characters with a letter, a number, and a special character.</p>
                   <p className="text-sm text-muted-foreground">Use at least 8 characters, including a letter and a number.</p>
                 </div>
                 <div className="space-y-2">

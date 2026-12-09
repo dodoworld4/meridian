@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { LogoMark } from "@/components/meridian/landing/soty/soty-nav";
 import { ManagedResearch } from "@/components/meridian/landing/managed-research";
 import { researchNavigation } from "@/lib/research-navigation";
-import { researchOffers } from "@/lib/managed-research";
+import { PLANS } from "@/lib/plans";
 
 const pages = {
   product: {
@@ -22,7 +22,7 @@ const pages = {
     sections: [
       ["Who you will get", "Each row includes a named person, current role, company and a public contact route. A work email is included when the reviewer can verify it publicly."],
       ["Why they made the list", "The report explains the person’s fit and includes source links and evidence. The reviewer marks inferred buying signals separately from observed facts."],
-      ["How delivery works", "Send a brief below. The free sample covers three prospects and the pilot covers 25. The pilot checkout follows submission. Meridian reviews the results and sends the CSV by email."],
+      ["How delivery works", "Send a brief below. The free sample covers three prospects. Meridian reviews the results and sends the CSV by email."],
     ],
   },
   method: {
@@ -35,12 +35,12 @@ const pages = {
     ],
   },
   pricing: {
-    title: "Start with three prospects",
-    description: "Try the managed service on your target audience, then request a larger batch when you know the criteria work for you.",
+    title: "One plan for Meridian",
+    description: "One workspace plan for sourcing, researching and reaching the right people.",
     sections: [
-      ["Free sample", "Three named prospects with role, company, a public contact route and supporting evidence."],
-      ["Pilot", "25 named prospects for " + researchOffers.pilot.price + ". Pay once through Razorpay after submitting your brief."],
-      ["Growth and Scale", "Growth at US$199 and Scale at US$399 are proposed packages. Scope and availability are confirmed separately."],
+      ["USD " + PLANS.pro.price + " / month", "Paid activation is pending. Create a workspace without entering payment details."],
+      ["Prospect discovery and research", PLANS.pro.features.slice(0, 2).join(". ") + "."],
+      ["Integrations and outreach", PLANS.pro.features.slice(2).join(". ") + "."],
     ],
   },
   faq: {
@@ -49,7 +49,7 @@ const pages = {
     sections: [
       ["What counts as one prospect?", "One named person with a current role and company matching the brief. Different people at the same company may be included when each fits your buyer criteria."],
       ["Does every prospect have an email address?", "Every reviewed row includes a public contact route. A work email is included when publicly verified."],
-      ["How do I receive the pilot?", "Submit a brief, check that the reference is saved, and open Razorpay using the same email address. Meridian verifies payment manually and delivers the reviewed CSV by email."],
+      ["How do I receive my sample?", "Submit your brief. Meridian reviews it and follows up using the email address on your request."],
       ["Can I research my own list?", "Yes. Create an account, start a campaign and import your list. Use the Prospects workspace to inspect people across campaigns, review their research and track pipeline progress."],
     ],
   },
@@ -95,12 +95,12 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
             <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] sm:text-7xl">{content.title}</h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">{content.description}</p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link href={page === "product" ? "/#/signup" : "/research/managed#managed-research"}
+              <Link href={page === "product" || page === "pricing" ? "/#/signup" : "/research/managed#managed-research"}
                 className="rounded-full bg-[#7c4dd0] px-5 py-3 font-medium text-white">
-                {page === "product" ? "Create an account" : "Request research"}
+                {page === "product" || page === "pricing" ? "Create a workspace" : "Request research"}
               </Link>
               {page === "product" && <Link href="/#/app/prospects" className="rounded-full border border-white/20 px-5 py-3">Open workspace</Link>}
-              {page === "pricing" && <Link href="/#/pricing" className="rounded-full border border-white/20 px-5 py-3">Workspace plans</Link>}
+              {page === "product" && <Link href="/connect/chatgpt" className="rounded-full border border-white/20 px-5 py-3">Connect ChatGPT</Link>}
             </div>
           </div>
         </div>

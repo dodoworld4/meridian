@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 import { hasAnyFilter } from "@/lib/filters";
 
 /* ------------------------------------------------------------------ */
@@ -13,14 +14,15 @@ export const emailSchema = z
   .email("Please enter a valid email address.")
   .transform((v) => v.toLowerCase());
 
-/** 8+ chars, at least one letter and one digit (policy applies to new passwords only). */
+/** Password policy applies to new passwords only. */
 export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters.")
   .max(200, "Password is too long.")
   .refine((v) => /[a-zA-Z]/.test(v) && /[0-9]/.test(v), {
     message: "Password must include at least one letter and one number.",
-  });
+  })
+  .refine(hasSpecialPasswordCharacter, "Password must include at least one special character.");
 
 /** Legacy minimum — used only to verify existing passwords. */
 export const currentPasswordSchema = z.string().min(1, "Current password is required.").max(200);
@@ -60,10 +62,8 @@ export const profileSchema = z.object({
 /* ------------------------------------------------------------------ */
 
 export const checkoutSchema = z.object({
-  plan: z.enum(["pro", "scale"], {
-    message: "Choose the Pro or Scale plan.",
-  }),
-  cycle: z.enum(["monthly", "annual"]).default("monthly"),
+  plan: z.literal("pro", { message: "Choose the Meridian plan." }),
+  cycle: z.literal("monthly").default("monthly"),
   /** Sandbox checkout fields — validated for shape only, never charged. */
   cardName: trimmed(120).optional(),
   cardLast4: z.string().trim().regex(/^\d{4}$/, "Enter a valid card number.").optional(),

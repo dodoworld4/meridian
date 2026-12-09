@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { analyzeIcp, generateProspects } from "@/lib/ai";
 import { getPlan } from "@/lib/plans";
+import { getWorkspaceUsage, reserveWorkspaceUsage, usageMonth } from "@/lib/workspace-usage";
 import type { IcpAnalysis } from "@/lib/types";
 import { sourceCountSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
@@ -32,7 +33,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
     const plan = getPlan(user.plan);
-    const requested = Math.max(1, Math.min(parsed.data.count || plan.aiLeadsPerCampaign, plan.aiLeadsPerCampaign));
+    const month = usageMonth();
+    const monthlyLimit = plan.monthlyWebProspects;
+    const remaining = monthlyLimit === undefined ? plan.aiLeadsPerCampaign :
+      monthlyLimit - (await getWorkspaceUsage(user.id, month)).webSourced;
+    if (remaining <= 0) return NextResponse.json({ error: "You’ve reached your web-sourced prospect limit for this month." }, { status: 429 });
+    const requested = Math.min(parsed.data.count || plan.aiLeadsPerCampaign, plan.aiLeadsPerCampaign, remaining);
 
     // Parse or (re)build ICP
     let icp: IcpAnalysis | null = null;
@@ -88,7 +94,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (email) emails.add(email.toLowerCase());
       const whyNote = c.whyMatch ? `Why matched: ${c.whyMatch}` : "";
       const sourceNote = c.emailSource ? `Public email found via ${c.emailSource}` : "";
-      const prospect = await db.prospect.create({
+      const prospect = await db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${id} FOR UPDATE`;
+        const existingProspect = await tx.prospect.findFirst({
+          where: {
+            campaignId: id,
+            OR: [
+              { name: { equals: c.name.slice(0, 120), mode: "insensitive" }, company: { equals: c.company.slice(0, 160), mode: "insensitive" } },
+              ...(email ? [{ email: { equals: email, mode: "insensitive" as const } }] : []),
+            ],
+          },
+          select: { id: true },
+        });
+        if (existingProspect) return "duplicate" as const;
+        if (monthlyLimit !== undefined && !await reserveWorkspaceUsage(tx, user.id, month, "webSourced", monthlyLimit)) return null;
+        return tx.prospect.create({
         data: {
           campaignId: id,
           name: c.name.slice(0, 120),
@@ -101,22 +121,29 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           linkedinUrl: c.linkedinUrl?.slice(0, 300) || null,
           email,
           source: "ai",
+          sourceUrl: c.sourceUrl || null,
           status: "new",
           score: 0,
           tier: "pending",
           notes: [whyNote, sourceNote, c.sourceUrl ? `Source: ${c.sourceUrl}` : "", c.website ? `Company website: ${c.website}` : "", !email ? "Email not publicly verified" : ""].filter(Boolean).join(" — ") || null,
         },
+        });
       });
+      if (prospect === "duplicate") continue;
+      if (!prospect) break;
       await logActivity(
         prospect.id,
         id,
         user.id,
         "created",
-        `Sourced by AI web research with public email${c.whyMatch ? ` — ${c.whyMatch.slice(0, 160)}` : ""}`
+        `Sourced by AI web research${email ? " with public email" : ""}${c.whyMatch ? ` — ${c.whyMatch.slice(0, 160)}` : ""}`
       );
       created.push(prospect);
     }
 
+    if (!created.length && monthlyLimit !== undefined && (await getWorkspaceUsage(user.id, month)).webSourced >= monthlyLimit) {
+      return NextResponse.json({ error: "You’ve reached your web-sourced prospect limit for this month." }, { status: 429 });
+    }
     const mix = campaign.sourceMix ? `${campaign.sourceMix}, ai` : "ai";
     await db.campaign.update({ where: { id }, data: { sourceMix: mix, status: "active" } });
     await logAudit(user.id, AUDIT.CAMPAIGN_AI_SOURCED, `${campaign.name}: ${created.length} leads`, req);

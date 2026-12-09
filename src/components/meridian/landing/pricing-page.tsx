@@ -17,7 +17,6 @@ type PricingNavigate = (v: "home" | "login" | "signup" | "app") => void;
 
 export default function PricingPage({
   onNavigate,
-  onSelectPlan,
 }: {
   onNavigate: PricingNavigate;
   onSelectPlan?: (plan: string) => void;
@@ -42,7 +41,6 @@ export default function PricingPage({
       <main className="relative z-10">
         <SotyPricing
           onNavigate={(v) => onNavigate(v === "signup" ? "signup" : "login")}
-          onSelectPlan={onSelectPlan}
         />
         <SotyFaq />
         <SotyCta onNavigate={(v) => onNavigate(v)} />

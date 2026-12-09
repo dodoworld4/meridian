@@ -27,7 +27,7 @@ import { SotyHero } from "./soty/soty-hero";
 import { SotyProductPreview } from "./soty/soty-product-preview";
 import { MeridianExplainer } from "./soty/meridian-explainer";
 import { ManagedResearch } from "./managed-research";
-import { CommandBand, FlowBand, ProductBand, RoyalTicker, StatsBand, VoicesBand } from "./soty/soty-bands";
+import { CommandBand, FlowBand, ProductBand, RoyalTicker } from "./soty/soty-bands";
 import { SotyCta, SotyFaq, SotyFooter, SotyPricing } from "./soty/soty-close";
 
 export default function LandingPage({
@@ -51,16 +51,7 @@ export default function LandingPage({
           <ProductBand onNavigate={onNavigate} />
           <FlowBand />
           <CommandBand />
-          <StatsBand />
-          <VoicesBand />
-          <SotyPricing
-            onNavigate={onNavigate}
-            onSelectPlan={(plan) => {
-              /* signed-out visitors always pass through signup first */
-              onNavigate("signup");
-              void plan;
-            }}
-          />
+          <SotyPricing onNavigate={onNavigate} />
           <ManagedResearch />
           <SotyFaq />
           <SotyCta onNavigate={onNavigate} />

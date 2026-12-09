@@ -68,6 +68,8 @@ export interface CampaignSummaryDto extends CampaignDto {
 }
 
 export interface StatsDto {
+  researchRunsThisMonth: number;
+  webProspectsThisMonth: number;
   campaigns: number;
   campaignLimit: number;
   prospects: number;
@@ -102,6 +104,7 @@ export interface ActivityEventDto {
 }
 
 export interface PlanDto {
+  monthlyWebProspects?: number;
   id: string;
   name: string;
   price: number;

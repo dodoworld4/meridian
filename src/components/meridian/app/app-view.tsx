@@ -58,6 +58,7 @@ import TeamTab from "@/components/meridian/app/team-tab";
 import DeveloperTab from "@/components/meridian/app/developer-tab";
 import { cn } from "@/lib/utils";
 import { PLANS } from "@/lib/plans";
+import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
 export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects";
 
@@ -101,7 +102,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 
   const plan = PLANS[(user.plan as keyof typeof PLANS) in PLANS ? (user.plan as keyof typeof PLANS) : "free"];
   const isPaid = user.plan === "pro" || user.plan === "scale";
-  const upgradePlan = plan.id === "free" ? PLANS.pro : PLANS.scale;
+  const upgradePlan = PLANS.pro;
 
   const sidebar = (
     <div className="flex h-full flex-col bg-everbg text-everink">
@@ -417,7 +418,8 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
             )}
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            <UsageBar label="Researched leads this cycle" used={stats.researched} limit={plan.monthlyLeads} />
+            <UsageBar label="Research runs this month" used={stats.researchRunsThisMonth} limit={plan.monthlyLeads} />
+            {plan.monthlyWebProspects !== undefined && <UsageBar label="Web prospects this month" used={stats.webProspectsThisMonth} limit={plan.monthlyWebProspects} />}
             <UsageBar label="Active campaigns" used={stats.campaigns} limit={plan.campaigns >= 999 ? 999 : plan.campaigns} />
             <UsageBar label="Avg priority score" used={stats.avgScore} limit={100} />
           </div>
@@ -979,22 +981,13 @@ function PlanTab({
         {stats && (
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <UsageBar label="Campaigns" used={stats.campaigns} limit={plan.campaigns} />
-            <UsageBar label="Researched leads this cycle" used={stats.researched} limit={plan.monthlyLeads} />
+            <UsageBar label="Research runs this month" used={stats.researchRunsThisMonth} limit={plan.monthlyLeads} />
+            {plan.monthlyWebProspects !== undefined && <UsageBar label="Web prospects this month" used={stats.webProspectsThisMonth} limit={plan.monthlyWebProspects} />}
           </div>
         )}
 
         {isPaid && (
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-line2"
-              onClick={() => navigate(`#/checkout?plan=${user.plan === "pro" ? "scale" : "scale"}`)}
-              disabled={user.plan === "scale"}
-            >
-              {user.plan === "pro" ? "Switch to Scale" : "Top tier"}
-              {user.plan === "pro" && <ArrowUpRight className="h-3.5 w-3.5" />}
-            </Button>
             <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
               <AlertDialogTrigger asChild>
                 <Button size="sm" variant="ghost" className="text-inkmuted hover:text-destructive">
@@ -1152,6 +1145,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
     length: newPassword.length >= 8,
     letter: /[a-zA-Z]/.test(newPassword),
     number: /[0-9]/.test(newPassword),
+    special: hasSpecialPasswordCharacter(newPassword),
     match: confirmPassword.length > 0 && newPassword === confirmPassword,
   };
 
@@ -1195,7 +1189,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
       <div className="glass rounded-2xl p-5 sm:p-6">
         <h2 className="font-semibold tracking-tight">Password</h2>
         <p className="mt-1 text-xs text-inkfaint">
-          Changing your password signs out every other device instantly. Minimum 8 characters with a letter and a number.
+          Changing your password signs out every other device instantly. Use at least 8 characters with a letter, a number, and a special character.
         </p>
         <form onSubmit={changePassword} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
@@ -1227,6 +1221,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
                 <PwCheck ok={pwChecks.length} label="8+ chars" />
                 <PwCheck ok={pwChecks.letter} label="letter" />
                 <PwCheck ok={pwChecks.number} label="number" />
+                <PwCheck ok={pwChecks.special} label="special character" />
                 <PwCheck ok={pwChecks.match} label="match" />
               </div>
             )}
@@ -1244,7 +1239,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
             />
           </div>
           <div className="flex items-center gap-3 sm:col-span-2">
-            <Button type="submit" disabled={changing || !pwChecks.length || !pwChecks.letter || !pwChecks.number || !pwChecks.match}>
+            <Button type="submit" disabled={changing || !pwChecks.length || !pwChecks.letter || !pwChecks.number || !pwChecks.special || !pwChecks.match}>
               {changing ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               Update password
             </Button>

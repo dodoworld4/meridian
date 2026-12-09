@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { getPlan } from "@/lib/plans";
+import { getWorkspaceUsage } from "@/lib/workspace-usage";
 
 export const runtime = "nodejs";
 
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
   const plan = getPlan(user.plan);
-  const [campaigns, meetingCount] = await Promise.all([
+  const [campaigns, meetingCount, usage] = await Promise.all([
     db.campaign.findMany({
     where: { userId: user.id },
     select: {
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
     },
     }),
     db.meetingNote.count({ where: { userId: user.id } }),
+    getWorkspaceUsage(user.id),
   ]);
   const prospects = campaigns.flatMap((c) => c.prospects);
 
@@ -63,6 +65,8 @@ export async function GET(req: NextRequest) {
       prospects: prospects.length,
       monthlyLimit: plan.monthlyLeads,
       researched: researchedCount,
+      researchRunsThisMonth: usage.research,
+      webProspectsThisMonth: usage.webSourced,
       hot: prospects.filter((p) => p.tier === "hot").length,
       warm: prospects.filter((p) => p.tier === "warm").length,
       cold: prospects.filter((p) => p.tier === "cold").length,

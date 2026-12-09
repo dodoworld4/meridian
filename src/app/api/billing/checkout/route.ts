@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   // Sandbox checkout upgrades plans without charging anything. Keep it off in
   // production unless explicitly enabled (e.g. for a demo environment).
-  if (process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_BILLING !== "1") {
+  if (process.env.NODE_ENV === "production" && (!user.isDemo || process.env.ALLOW_SANDBOX_BILLING !== "1")) {
     return NextResponse.json(
       { error: "Paid plans are not open yet. Join the waitlist or contact us for early access." },
       { status: 503 }
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   const { plan: planId, cycle, cardLast4 } = parsed.data;
 
   if (!isPaidPlan(planId)) {
-    return NextResponse.json({ error: "This plan cannot be purchased. Choose Pro or Scale." }, { status: 400 });
+    return NextResponse.json({ error: "Meridian is offered at one monthly price." }, { status: 400 });
   }
 
   const plan = getPlan(planId);
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const amount = cycle === "annual" ? plan.priceAnnual * 12 * 100 : plan.price * 100;
+  const amount = plan.price * 100;
 
   try {
     const payment = await db.$transaction(async (tx) => {

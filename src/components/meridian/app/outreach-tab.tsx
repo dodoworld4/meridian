@@ -84,7 +84,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
       const res = await api.generateOutreach(campaignId);
       await load();
       onChanged?.();
-      toast({ title: `${res.created} draft${res.created === 1 ? "" : "s"} generated`, description: "Review them below — nothing sends until you approve." });
+      toast({ title: `${res.created} draft${res.created === 1 ? "" : "s"} generated`, description: "Review and copy them below. Meridian’s send action is a demo." });
     } catch (err) {
       toast({ title: "Draft generation failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -124,7 +124,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
       await load();
       onChanged?.();
       if (action === "send") toast({ title: "Demo send complete", description: "Delivery is simulated in this environment — watch the Replies tab." });
-      else if (action === "approve") toast({ title: "Approved", description: "Ready to send from the queue." });
+      else if (action === "approve") toast({ title: "Approved", description: "Ready to copy into your email client or try a simulated send." });
     } catch (err) {
       toast({ title: "Action failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -185,7 +185,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           <EmptyState
             icon={<Inbox className="h-5 w-5" />}
             title="No outreach yet"
-            description="Intent-based drafts — a different angle for every lead. Meridian writes each email from that lead's own research brief and triggers, so no two drafts repeat. Nothing sends until you approve it."
+            description="Intent-based drafts — a different angle for every lead. Meridian writes each email from that lead's own research brief and triggers, so no two drafts repeat. Approve your drafts and copy them into your email client. The send button only simulates delivery."
             action={
               <Button onClick={() => void generate()} disabled={generating}>
                 {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -233,7 +233,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
                     )}
                     {(row.status === "pending" || row.status === "approved") && (
                       <Button size="sm" className="h-8" disabled={busyRow === row.id} onClick={() => void act(row, "send")}>
-                        {busyRow === row.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Send
+                        {busyRow === row.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Simulate send
                       </Button>
                     )}
                     {row.status === "replied" && (

@@ -22,6 +22,15 @@ export default function ConnectChatGptPage() {
           <li>Select <strong>OAuth</strong>. If asked how to register the client, choose <strong>Dynamic Client Registration</strong>. Create and install the plugin.</li>
           <li>Select Meridian in a chat and ask it to list your campaigns. Sign in to Meridian and choose <strong>Allow access</strong> when prompted.</li>
         </ol>
+        <section className="mt-7 rounded-2xl border border-line p-5">
+          <h2 className="text-lg font-semibold">Try these commands</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-inkmuted">
+            <li>Show my Meridian campaigns.</li>
+            <li>Find prospects for this buyer profile and save the evidence in my campaign.</li>
+            <li>Draft an email for this prospect and save it to Meridian for review.</li>
+          </ul>
+          <p className="mt-4 text-sm text-inkmuted">The Meridian connection stores research and drafts. Mail sent through a separate email app does not automatically appear in Meridian.</p>
+        </section>
         <p className="mt-5 text-sm leading-6 text-white/65">
           Custom MCP server access depends on your ChatGPT account and workspace permissions. You can revoke access from Meridian’s Integrations page.
         </p>

@@ -39,6 +39,7 @@ model User {
   tasks        Task[]
   chatGptGrants ChatGptGrant[]
   gtmPlaybooks GtmPlaybook[]
+  workspaceUsage WorkspaceUsage[]
 }
 
 model Campaign {
@@ -424,4 +425,14 @@ model ManagedResearchOrder {
   reportCsv        String?
 
   @@index([createdAt])
+}
+
+model WorkspaceUsage {
+  userId      String
+  month       DateTime @db.Date
+  webSourced  Int      @default(0)
+  research    Int      @default(0)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, month])
 }
