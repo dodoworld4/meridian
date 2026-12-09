@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import LandingPage from "@/components/meridian/landing/landing-page";
 import PricingPage from "@/components/meridian/landing/pricing-page";
+import PasswordRecoveryView from "@/components/meridian/auth/password-recovery-view";
 import AuthView from "@/components/meridian/auth/auth-view";
 import CheckoutView from "@/components/meridian/checkout/checkout-view";
 import BookingPageView from "@/components/meridian/booking/booking-page-view";
@@ -16,6 +17,7 @@ type Route =
   | { view: "landing" }
   | { view: "pricing" }
   | { view: "login" }
+  | { view: "recovery"; reset: boolean; token: string }
   | { view: "signup"; planIntent: string | null }
   | { view: "checkout"; plan: string | null; cycle: BillingCycle }
   | { view: "app"; appRoute: AppRoute; campaignId: string | null }
@@ -28,6 +30,9 @@ function parseHash(hash: string): Route {
 
   if (path === "" || path === "top") return { view: "landing" };
   if (path === "pricing") return { view: "pricing" };
+  if (path === "forgot-password" || path === "reset-password") {
+    return { view: "recovery", reset: path === "reset-password", token: params.get("token") ?? "" };
+  }
   if (path === "login") return { view: "login" };
   if (path === "signup") return { view: "signup", planIntent: params.get("plan") };
   if (path === "checkout") {
@@ -198,6 +203,10 @@ export default function MeridianRoot() {
         currentPlan={user?.plan || "free"}
       />
     );
+  }
+
+  if (route.view === "recovery") {
+    return <PasswordRecoveryView key={route.reset ? route.token : "request"} reset={route.reset} token={route.token} />;
   }
 
   if (route.view === "login") {
