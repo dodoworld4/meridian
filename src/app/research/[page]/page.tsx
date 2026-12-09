@@ -83,11 +83,11 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
             <h1 className="meridian-display max-w-5xl">{content.title}</h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-inkmuted">{content.description}</p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link href={page === "product" ? "/#/signup" : "/research/managed#managed-research"}
+              <a href={page === "product" ? "/#/signup" : "/research/managed#managed-research"}
                 className="meridian-action">
                 {page === "product" ? "Create a workspace" : "Request research"}
-              </Link>
-              {page === "product" && <Link href="/#/app/prospects" className="meridian-nav-link inline-flex items-center px-2 text-sm">Open workspace</Link>}
+              </a>
+              {page === "product" && <a href="/#/app/prospects" className="meridian-nav-link inline-flex items-center px-2 text-sm">Open workspace</a>}
               {page === "product" && <Link href="/connect/chatgpt" className="meridian-nav-link inline-flex items-center px-2 text-sm">Connect ChatGPT</Link>}
             </div>
           </div>

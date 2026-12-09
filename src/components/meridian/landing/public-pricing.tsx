@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { PLANS } from "@/lib/plans";
 
@@ -11,7 +10,7 @@ export function PublicPricing({ headingLevel = 2 }: { headingLevel?: 1 | 2 }) {
         <div>
           <Heading className="meridian-section-heading">One plan for Meridian</Heading>
           <p className="mt-5 text-3xl font-semibold tracking-tight">US${plan.price}<span className="ml-2 text-base font-normal text-inkmuted">/ month</span></p>
-          <Link href="/#/signup" className="meridian-action mt-6">Create a workspace</Link>
+          <a href="/#/signup" className="meridian-action mt-6">Create a workspace</a>
           <p className="mt-4 text-sm text-inkmuted">Paid activation is pending. No payment is collected at signup.</p>
         </div>
         <ul className="grid content-center gap-3.5 text-sm sm:text-base">

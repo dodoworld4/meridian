@@ -1520,7 +1520,7 @@ body:has(.meridian-paper),
   font-family: var(--font-instrument-sans), var(--font-sans);
   font-size: clamp(2.55rem, 6.2vw, 5.65rem);
   font-weight: 600;
-  letter-spacing: -0.074em;
+  letter-spacing: -0.061em;
   line-height: 0.99;
   text-wrap: balance;
 }

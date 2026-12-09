@@ -17,8 +17,8 @@ export function PublicShell({ children, active }: { children: ReactNode; active?
             ))}
           </nav>
           <div className="flex items-center gap-4 text-sm">
-            <Link href="/#/login" className="meridian-nav-link">Log in</Link>
-            <Link href="/#/signup" className="meridian-action meridian-action-small">Get started <ArrowUpRight size={14} aria-hidden /></Link>
+            <a href="/#/login" className="meridian-nav-link">Log in</a>
+            <a href="/#/signup" className="meridian-action meridian-action-small">Get started <ArrowUpRight size={14} aria-hidden /></a>
           </div>
         </div>
       </header>
