@@ -36,6 +36,7 @@ model User {
   payments     Payment[]
   tasks        Task[]
   chatGptGrants ChatGptGrant[]
+  gtmPlaybooks GtmPlaybook[]
 }
 
 model Campaign {
@@ -371,4 +372,38 @@ model ChatGptGrant {
   expiresAt         DateTime
 
   @@index([userId, expiresAt])
+}
+
+model GtmPlaybook {
+  id        String     @id @default(cuid())
+  userId    String
+  name      String
+  brief     String
+  query     String
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matches   GtmMatch[]
+
+  @@index([userId, createdAt])
+}
+
+model GtmMatch {
+  id          String      @id @default(cuid())
+  playbookId  String
+  accountKey  String
+  company     String
+  fit         String
+  opener      String
+  evidence    String
+  sourceUrl   String
+  sourceTitle String
+  sourceDate  String
+  status      String      @default("pending")
+  reason      String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  playbook    GtmPlaybook @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+
+  @@unique([playbookId, accountKey])
+  @@index([playbookId, createdAt])
 }
