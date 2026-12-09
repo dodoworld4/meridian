@@ -87,14 +87,14 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string }[] = [
+  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; isNew?: boolean }[] = [
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, target: "#/app" },
     { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects" },
-    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command" },
+    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", isNew: true },
     { key: "playbooks", label: "Playbooks", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/playbooks" },
-    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm" },
+    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns" },
-    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory" },
+    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", isNew: true },
     { key: "waitlist", label: "Waitlist", icon: <Users className="h-4 w-4" />, target: "#/app/waitlist" },
     { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations" },
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings" },
@@ -119,7 +119,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           <MeridianLogo />
         </button>
       </div>
-      <nav className="mt-6 flex-1 space-y-0.5 px-3" aria-label="Application navigation">
+      <nav className="mt-7 flex-1 space-y-1 px-3" aria-label="Application navigation">
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
@@ -144,17 +144,21 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 setMobileNavOpen(false);
               }}
               className={cn(
-                "workspace-nav-item flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                "flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                 active
-                  ? "font-semibold"
+                  ? "bg-lime font-semibold text-limeink shadow-[0_8px_24px_-10px_rgba(95,47,180,0.6)]"
                   : "text-evermuted hover:bg-[rgba(235,228,244,0.07)] hover:text-everink"
               )}
               aria-current={active ? "page" : undefined}
             >
               {item.icon}
               {item.label}
-
-
+              {item.isNew && (
+                <Badge variant="outline" className="ml-auto rounded-full border-transparent bg-lime/25 px-1.5 py-0 font-mono text-[9px] uppercase tracking-widest text-gold">
+                  new
+                </Badge>
+              )}
+              {item.key === "campaigns" && route === "new" && <Badge className="ml-auto rounded-full bg-everbg text-[10px] text-gold">NEW</Badge>}
             </button>
           );
         })}
@@ -193,9 +197,9 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   );
 
   return (
-    <div className="meridian-paper meridian-workspace flex min-h-screen">
+    <div className="flex min-h-screen bg-bgbg">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-[228px] flex-none overflow-y-auto border-r border-everline bg-everbg lg:block">
+      <aside className="hidden w-[248px] flex-none border-r border-everline bg-everbg lg:block">
         {sidebar}
       </aside>
 
@@ -208,7 +212,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[280px] overflow-y-auto border-everline bg-everbg p-0 [&>button]:hidden">
+            <SheetContent side="left" className="w-[280px] border-everline bg-everbg p-0 [&>button]:hidden">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               {sidebar}
             </SheetContent>
@@ -345,10 +349,11 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
 
   return (
     <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
-      <h1 className="meridian-section-heading text-ink">
+      <p className="mono-label">OVERVIEW</p>
+      <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">
         {greeting}, {firstName}.
       </h1>
-      <p className="mt-1.5 text-sm text-inkmuted">Review your pipeline or open the people you’re researching.</p>
+      <p className="mt-1.5 text-sm text-inkmuted">Here is where your outbound motion stands today.</p>
 
       {/* Stats */}
       <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">

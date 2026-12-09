@@ -80,7 +80,7 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
       >
         <p className="hud mb-10 flex items-center gap-4 text-[var(--soty-mut)]">
           <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
-          AI OUTBOUND INTELLIGENCE
+          EVIDENCE-BACKED PROSPECT RESEARCH
           <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
         </p>
 
@@ -99,10 +99,8 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
           className="soty-grotesk mt-10 max-w-[620px] text-balance text-[15px] leading-relaxed text-[var(--soty-mut)] md:text-[17px]"
           style={{ transitionDelay: "400ms" }}
         >
-          Meridian helps sales teams focus on the right prospects. Bring your list from
-          Apollo, Lusha or a spreadsheet. Meridian researches every account, spots
-          relevant buying signals, ranks who to contact first and prepares your next
-          sales conversation.
+          Find named decision-makers or bring your own list. Meridian shows why each person fits,
+          links to the evidence, and helps you write an email worth sending.
         </p>
 
         <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row">
@@ -112,7 +110,7 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
               onClick={() => onNavigate("signup")}
               className="soty-btn-royal group flex h-14 items-center gap-3 rounded-full px-8 text-[15px] font-medium tracking-[0.01em]"
             >
-              Build your first call list
+              Create your first campaign
               <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" aria-hidden />
             </button>
           </Magnetic>

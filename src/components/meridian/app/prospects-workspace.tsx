@@ -108,7 +108,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
     <section className="mx-auto max-w-[1500px] p-5 sm:p-8 lg:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="meridian-section-heading text-ink">Prospects</h1>
+          <h1 className="font-serif text-4xl tracking-tight text-ink">Prospects</h1>
           <p className="mt-2 max-w-xl text-sm text-inkmuted">Find people across campaigns, review their evidence, and update your pipeline.</p>
         </div>
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
@@ -149,7 +149,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                 <tbody>
                   {data.prospects.map((row) => {
                     const source = safeSource(row.sourceUrl);
-                    return <tr className="workspace-row border-b border-line last:border-0" key={row.id}>
+                    return <tr className="border-b border-line transition-colors last:border-0 hover:bg-goldsoft focus-within:bg-goldsoft" key={row.id}>
                       <td className="px-4 py-3">
                         <button onClick={() => void openProspect(row.id)} disabled={opening !== null} className="flex items-center gap-2 text-left font-medium text-ink hover:underline">
                           <UserRound className="size-4 text-gold" /> {row.name}{row.watchedAt && <Bookmark className="size-3 text-gold" />}
