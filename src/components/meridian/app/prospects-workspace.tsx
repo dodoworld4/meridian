@@ -23,10 +23,10 @@ function subscribeToLayout(callback: () => void) {
   return () => media.removeEventListener("change", callback);
 }
 
-export default function ProspectsWorkspace({ navigate, initialCampaign = "" }: { navigate: (hash: string) => void; initialCampaign?: string }) {
+export default function ProspectsWorkspace({ navigate }: { navigate: (hash: string) => void }) {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
-  const [campaign, setCampaign] = useState(initialCampaign);
+  const [campaign, setCampaign] = useState("");
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
@@ -130,7 +130,7 @@ export default function ProspectsWorkspace({ navigate, initialCampaign = "" }: {
     <section className="mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="product-section-title">Prospects</h1>
+          <h1 className="font-serif text-4xl tracking-tight text-ink">Prospects</h1>
           <p className="mt-2 max-w-xl text-sm text-inkmuted">Review who fits, why now, and what to say before you reach out.</p>
         </div>
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>

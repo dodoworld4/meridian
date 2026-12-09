@@ -369,7 +369,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="product-section-title break-words">{campaign.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}</h1>
             <Badge variant="outline" className={cn("border-goldline bg-goldsoft font-mono text-[10px] uppercase tracking-wider text-gold")}>
               {campaign.status}
             </Badge>
@@ -401,7 +401,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => setAddOpen(true)}>
-            <Plus className="h-4 w-4" /> Add prospects
+            <Plus className="h-4 w-4" /> Add leads
           </Button>
           {/* Edit the campaign itself: name, brief and targeting */}
           <Button variant="outline" className="border-line2" onClick={() => setEditOpen(true)}>
@@ -431,7 +431,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           <div className="flex items-center justify-between text-xs">
             <span className="flex items-center gap-2 text-inkmuted">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-gold" />
-              AI is researching your leads…
+              AI is researching your leads — briefs, scores and openers…
             </span>
             <span className="font-mono text-inkfaint">{progress.done} / {Math.max(progress.total + pending.length, 1)}</span>
           </div>
@@ -443,17 +443,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
       {/* Stats */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <MiniStat label="Prospects" value={stats.total} />
+        <MiniStat label="Total leads" value={stats.total} />
         <MiniStat label="Hot" value={stats.hot} accent />
         <MiniStat label="Warm" value={stats.warm} />
         <MiniStat label="Researched" value={stats.researched} />
         <MiniStat label="Avg score" value={stats.avg || "—"} />
       </div>
-
-      {stats.total > 0 && <div className="product-command-card my-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-goldline p-4">
-        <div><p className="font-medium">Review the evidence</p><p className="mt-1 text-sm text-inkmuted">Open this campaign’s prospects alongside their sources and email drafts.</p></div>
-        <Button variant="outline" onClick={() => navigate("#/app/prospects?campaign=" + encodeURIComponent(campaignId))}>Review prospects</Button>
-      </div>}
 
       {/* Post-research workspace tabs */}
       <Tabs defaultValue="prospects" className="mt-2">
@@ -463,7 +458,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             <span className="font-mono text-[10px] text-inkfaint">{stats.total}</span>
           </TabsTrigger>
           <TabsTrigger value="outreach" className="gap-1.5">
-            <Send className="h-3.5 w-3.5" /> Email drafts
+            <Send className="h-3.5 w-3.5" /> Email
             {tabCounts.pendingApproval > 0 && (
               <span className="rounded-full bg-goldsoft px-1.5 font-mono text-[10px] text-gold">{tabCounts.pendingApproval}</span>
             )}
