@@ -52,6 +52,7 @@ model Campaign {
   filtersJson String?
   icpJson   String?
   sourceMix String?
+  previewEvidenceJson String?
   /* Meeting Link booking page configuration (enabled, slotMin, hours, days, buffer) */
   bookingJson String?
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)

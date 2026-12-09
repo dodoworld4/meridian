@@ -451,6 +451,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       </div>
 
       {/* Post-research workspace tabs */}
+      {campaign.previewEvidenceJson && <CampaignPreviewEvidence value={campaign.previewEvidenceJson} brief={campaign.brief} />}
       <Tabs defaultValue="prospects" className="mt-2">
         <TabsList className="h-auto flex-wrap bg-ink/5">
           <TabsTrigger value="prospects" className="gap-1.5">
@@ -1198,5 +1199,25 @@ function AddLeadsDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CampaignPreviewEvidence({ value, brief }: { value: string; brief: string }) {
+  let evidence: { excerpt: string; source: { title: string; url: string } };
+  try {
+    evidence = JSON.parse(value);
+    if (new URL(evidence.source.url).protocol !== "https:") return null;
+  } catch {
+    return null;
+  }
+  return (
+    <details className="mb-4 rounded-xl border border-line bg-panel p-4">
+      <summary className="cursor-pointer text-sm font-medium">Original research brief and source</summary>
+      <p className="mt-3 text-sm">{brief}</p>
+      <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm text-inkmuted">{evidence.excerpt}</blockquote>
+      <a className="mt-3 inline-block text-sm text-gold underline" href={evidence.source.url} target="_blank" rel="noreferrer">
+        {evidence.source.title || "Open research source"}
+      </a>
+    </details>
   );
 }

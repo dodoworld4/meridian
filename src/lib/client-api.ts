@@ -46,6 +46,7 @@ export interface ProspectDto {
 }
 
 export interface CampaignDto {
+  previewEvidenceJson?: string | null;
   id: string;
   name: string;
   brief: string;

@@ -222,6 +222,7 @@ export default function MeridianRoot() {
       <AuthView
         initialTab="login"
         showPreview
+        onContinuePreview={user ? () => navigate("#/app") : undefined}
         onBack={() => navigate("#/")}
         onAuthed={(u) => handleAuthed(u)}
         onSwitchTab={(tab) => navigate(tab === "signup" ? "#/signup" : "#/login")}
@@ -235,6 +236,7 @@ export default function MeridianRoot() {
       <AuthView
         initialTab="signup"
         showPreview
+        onContinuePreview={user ? () => navigate("#/app") : undefined}
         planIntent={intent}
         onBack={() => navigate("#/")}
         onAuthed={(u) => handleAuthed(u, { planIntent: intent })}

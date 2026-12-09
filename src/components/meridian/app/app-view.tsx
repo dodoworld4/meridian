@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
 import { TierBadge, StatCard, UsageBar, EmptyState, SourceChip, Spinner } from "@/components/meridian/app/ui-bits";
+import ResearchHandoffCard from "./research-handoff-card";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/team-tab";
@@ -230,7 +231,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           {/* Royal atmosphere — the landing's silk, painted softly behind the tool */}
           <div className="tool-aurora" aria-hidden />
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            {route === "overview" && <Overview user={user} navigate={navigate} />}
+            {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
             {route === "command" && <CommandCenterView navigate={navigate} />}
             {route === "playbooks" && <PlaybooksView />}

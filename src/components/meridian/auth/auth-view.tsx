@@ -62,6 +62,7 @@ interface AuthViewProps {
   /** Which tab is active when the view mounts. */
   initialTab?: AuthTab;
   showPreview?: boolean;
+  onContinuePreview?: () => void;
   /** Optional paid plan the visitor intends to buy right after signup. */
   planIntent?: string | null;
   onBack: () => void;
@@ -73,6 +74,7 @@ interface AuthViewProps {
 export default function AuthView({
   initialTab = "login",
   showPreview = false,
+  onContinuePreview,
   planIntent = null,
   onBack,
   onAuthed,
@@ -145,7 +147,7 @@ export default function AuthView({
         <div className="relative flex flex-col justify-center border-b border-everline bg-everbg px-5 py-8 sm:px-10 lg:min-h-screen lg:border-b-0 lg:border-r lg:py-12">
           <div className="mx-auto w-full max-w-[36rem]">
             <MeridianLogo className="mb-7" />
-            <ResearchPreview onContinue={() => document.getElementById(isSignup ? "signup-email" : "login-email")?.focus()} />
+            <ResearchPreview signedIn={Boolean(onContinuePreview)} onContinue={onContinuePreview ?? (() => document.getElementById(isSignup ? "signup-email" : "login-email")?.focus())} />
           </div>
         </div>
       ) : <>
