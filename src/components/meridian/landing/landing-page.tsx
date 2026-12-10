@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Fingerprint, Layers3, Link2, Search, Target } from "lucide-react";
+import { ArrowUpRight, Fingerprint, Layers3 } from "lucide-react";
 import { type PointerEvent } from "react";
 import { SotyNav } from "./soty/soty-nav";
 import { MeridianLogo } from "./logo";
-import { PLANS } from "@/lib/plans";
-
-const steps = [
-  { icon: Target, title: "Define your buyer", text: "Tell Meridian what you sell and who makes the buying decision." },
-  { icon: Search, title: "Check the evidence", text: "Review named prospects, public sources, and why they might be a fit." },
-  { icon: Link2, title: "Write the first message", text: "Use an observed fact to draft an email worth reviewing." },
-];
+import { researchNavigation } from "@/lib/research-navigation";
+import { ScrollProgress } from "./soty/soty-fx";
+import { SotyProductPreview } from "./soty/soty-product-preview";
+import { FlowBand, CommandBand } from "./soty/soty-bands";
+import { ManagedResearch } from "./managed-research";
+import { SotyPricing, SotyFaq } from "./soty/soty-close";
 
 function ProspectScene() {
   function tilt(event: PointerEvent<HTMLDivElement>) {
@@ -60,6 +59,7 @@ export default function LandingPage({ onNavigate }: {
 }) {
   return (
     <div id="top" className="soty meridian-short-home min-h-screen">
+      <ScrollProgress />
       <SotyNav onNavigate={onNavigate} />
       <main>
         <section className="meridian-short-hero">
@@ -69,29 +69,38 @@ export default function LandingPage({ onNavigate }: {
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-[#d0c2d9]">Find named B2B prospects, see the evidence behind the match, and draft the first message.</p>
               <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <button type="button" onClick={() => onNavigate("login")} className="soty-btn-royal meridian-short-action">Try live research <ArrowUpRight size={16} aria-hidden="true" /></button>
-                <button type="button" className="meridian-short-link text-sm" onClick={() => onNavigate("signup")}>Create an account</button>
+                <Link href="/research/product" className="meridian-short-link text-sm">Explore the product</Link>
               </div>
             </div>
             <ProspectScene />
           </div>
         </section>
-        <section id="flow" aria-label="How Meridian works" className="meridian-short-frame grid gap-5 py-8 md:grid-cols-3">
-          {steps.map(({ icon: Icon, title, text }) => <article key={title} className="border-t border-white/15 pt-4">
-            <Icon size={18} className="text-[#dfb8ff]" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-medium">{title}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#cbbbd5]">{text}</p>
-          </article>)}
-        </section>
-        <section id="managed-research" className="border-y border-white/10">
-          <div className="meridian-short-frame flex flex-wrap items-center justify-between gap-4 py-5 text-sm">
-            <Link href="/research/managed" className="meridian-short-link">Try three manually researched prospects <ArrowUpRight size={14} aria-hidden="true" /></Link>
-            <Link href="/research/pricing" className="meridian-short-link">US${PLANS.pro.price}/month workspace plan <ArrowUpRight size={14} aria-hidden="true" /></Link>
-          </div>
+        <SotyProductPreview />
+        <FlowBand />
+        <CommandBand />
+        <ManagedResearch />
+        <SotyPricing onNavigate={onNavigate} />
+        <SotyFaq />
+        <section className="meridian-short-frame border-t border-white/10 py-14 sm:py-20">
+          <h2 className="soty-display text-4xl sm:text-5xl">Start with one prospect.</h2>
+          <p className="mt-3 max-w-xl text-[#d0c2d9]">Describe your buyer, review a public source, and bring your first search into your workspace.</p>
+          <button type="button" onClick={() => onNavigate("signup")} className="soty-btn-royal meridian-short-action mt-6">Create a workspace <ArrowUpRight size={16} aria-hidden="true" /></button>
         </section>
       </main>
-      <footer className="meridian-short-frame flex flex-wrap items-center justify-between gap-5 py-6">
-        <MeridianLogo />
-        <div className="flex flex-wrap gap-5 text-sm"><Link href="/research/faq" className="meridian-short-link">FAQ</Link><Link href="/connect/chatgpt" className="meridian-short-link">Connect ChatGPT</Link></div>
+      <footer className="border-t border-white/10">
+        <div className="meridian-short-frame grid gap-8 py-10 sm:grid-cols-3">
+          <div><MeridianLogo /><p className="mt-3 max-w-xs text-sm text-[#d0c2d9]">Prospect research, evidence, and outreach in one workspace.</p></div>
+          <nav aria-label="Product pages" className="flex flex-col items-start gap-3 text-sm">
+            <h2 className="font-semibold">Explore Meridian</h2>
+            {researchNavigation.map(({ slug, label }) => <Link key={slug} href={"/research/" + slug} className="meridian-short-link">{label}</Link>)}
+          </nav>
+          <nav aria-label="Workspace links" className="flex flex-col items-start gap-3 text-sm">
+            <h2 className="font-semibold">Workspace</h2>
+            <button type="button" className="meridian-short-link" onClick={() => onNavigate("app")}>Open workspace</button>
+            <button type="button" className="meridian-short-link" onClick={() => onNavigate("login")}>Log in</button>
+            <Link href="/connect/chatgpt" className="meridian-short-link">Connect ChatGPT</Link>
+          </nav>
+        </div>
       </footer>
     </div>
   );
