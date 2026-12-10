@@ -153,11 +153,8 @@ export function Footer({ onNavigate }: { onNavigate: FooterNavigate }) {
           <div>
             <p className={colLabel}>Legal</p>
             <ul className="mt-4 flex flex-col gap-2.5">
-              {["Privacy", "Terms"].map((label) => (
-                <FooterItem key={label}>
-                  <FooterSoon label={label} />
-                </FooterItem>
-              ))}
+              <FooterItem><FooterLink label="Privacy Policy" href="/privacy" /></FooterItem>
+              <FooterItem><FooterLink label="Terms of Service" href="/terms" /></FooterItem>
             </ul>
           </div>
         </div>

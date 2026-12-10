@@ -70,7 +70,7 @@ export default function LandingPage({ onNavigate, signedIn }: {
         </Reveal>
       </main>
       <footer className="border-t border-line">
-        <div className="meridian-short-frame grid gap-8 py-10 sm:grid-cols-3">
+        <div className="meridian-short-frame grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
           <div><MeridianLogo /><p className="mt-3 max-w-xs text-sm text-inkmuted">Prospect research, evidence, and outreach in one workspace.</p></div>
           <nav aria-label="Product pages" className="flex flex-col items-start gap-3 text-sm">
             <h2 className="font-semibold">Explore Meridian</h2>
@@ -81,6 +81,11 @@ export default function LandingPage({ onNavigate, signedIn }: {
             <button type="button" className="meridian-short-link" onClick={() => onNavigate("app")}>Open workspace</button>
             <button type="button" className="meridian-short-link" onClick={() => onNavigate("login")}>Log in</button>
             <Link href="/connect/chatgpt" className="meridian-short-link">Connect ChatGPT</Link>
+          </nav>
+          <nav aria-label="Legal" className="flex flex-col items-start gap-3 text-sm">
+            <h2 className="font-semibold">Legal</h2>
+            <Link href="/privacy" className="meridian-short-link">Privacy Policy</Link>
+            <Link href="/terms" className="meridian-short-link">Terms of Service</Link>
           </nav>
         </div>
       </footer>
