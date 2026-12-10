@@ -51,6 +51,15 @@
   filter: drop-shadow(0 0 15px #8b5fc980);
 }
 
+.compact {
+  width: 2.75rem;
+  flex-shrink: 0;
+}
+
+.compact .innerRing {
+  inset: 0.25rem;
+}
+
 .caption {
   display: grid;
   justify-items: center;

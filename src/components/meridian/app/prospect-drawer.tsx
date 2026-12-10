@@ -13,8 +13,6 @@ import {
   Linkedin,
   Clock,
   ListChecks,
-  Sparkles,
-  Loader2,
   User as UserIcon,
   History,
   BrainCircuit,
@@ -27,17 +25,21 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource } from "@/components/meridian/app/ui-bits";
-import { api, parseBrief, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
+import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
+import { ResearchProgress } from "@/components/meridian/app/research-progress";
+import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
 interface Props {
   prospect: ProspectDto | null;
   onClose: () => void;
-  onStatus: (status: string) => void;
+  researching: boolean;
+  trackingDisabled: boolean;
+  onUpdate: (patch: ProspectPatch) => Promise<void>;
   onWatch: (watched: boolean) => void;
 }
 
-export default function ProspectDrawer({ prospect, onClose, onStatus, onWatch }: Props) {
+export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch }: Props) {
   const brief = useMemo(() => parseBrief(prospect?.briefJson || null), [prospect?.briefJson]);
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
@@ -61,10 +63,6 @@ export default function ProspectDrawer({ prospect, onClose, onStatus, onWatch }:
   }, [prospect?.id]);
 
   if (!prospect) return null;
-
-  function markStatus(status: string) {
-    onStatus(status);
-  }
 
   const urgencyMeta = {
     high: { label: "Call this week", cls: "border-goldline bg-goldsoft text-gold" },
@@ -115,21 +113,16 @@ export default function ProspectDrawer({ prospect, onClose, onStatus, onWatch }:
             <Button size="sm" variant="outline" className="h-8 border-line2" onClick={() => onWatch(!prospect.watchedAt)}>
               <Bookmark className="h-3.5 w-3.5" /> {prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}
             </Button>
-            <Button size="sm" className="h-8" onClick={() => markStatus("contacted")}>
-              <PhoneCall className="h-3.5 w-3.5" /> Mark contacted
-            </Button>
-            <Button size="sm" variant="outline" className="h-8 border-line2" onClick={() => markStatus("qualified")}>
-              <Sparkles className="h-3.5 w-3.5" /> Qualified
-            </Button>
+          </div>
+          <div className="mt-3">
+            <ProspectTracking key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />
           </div>
         </SheetHeader>
 
         <div className="relative px-6 py-6">
+          {(researching || prospect.status === "researching") && <div className="mb-4"><ResearchProgress name={prospect.name} /></div>}
           {!brief ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-center">
-              {prospect.status === "researching" && <Loader2 className="h-5 w-5 animate-spin text-gold" aria-hidden />}
-              <p className="text-sm text-inkmuted">{prospect.status === "researching" ? "Researching this prospect…" : "No research brief yet. Run research to gather evidence."}</p>
-            </div>
+            !researching && prospect.status !== "researching" && <p className="py-16 text-center text-sm text-inkmuted">No research brief yet. Run research to gather evidence.</p>
           ) : (
             <div className="space-y-7">
               {/* Score */}

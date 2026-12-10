@@ -56,11 +56,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = parsed.data;
 
   try {
-    const data: { status?: string; notes?: string; contactedAt?: Date; watchedAt?: Date | null } = {};
+    const data: { status?: string; notes?: string; contactedAt?: Date; watchedAt?: Date | null; email?: string | null; phone?: string | null } = {};
     if (body.status) {
       data.status = body.status;
       if (body.status === "contacted") data.contactedAt = new Date();
     }
+    if (body.email !== undefined) data.email = body.email || null;
+    if (body.phone !== undefined) data.phone = body.phone || null;
     if (body.notes !== undefined) data.notes = body.notes;
     if (body.watched !== undefined) data.watchedAt = body.watched ? new Date() : null;
     const updated = await db.prospect.update({ where: { id: prospect.id }, data });

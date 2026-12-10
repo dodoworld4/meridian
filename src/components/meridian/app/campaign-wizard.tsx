@@ -679,14 +679,15 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                       </button>
                     </div>
                     <div className="mt-2.5 space-y-1.5">
-                      {(["name", "company"] as const).map((field) => (
+                      {(["name", "company", "email", "phone"] as const).map((field) => (
                         <div key={field} className="flex items-center gap-2">
-                          <span className="w-28 flex-none text-[11px] text-inkfaint">{field === "name" ? "Prospect name" : "Company name"}</span>
-                          <Select value={parsed.mapping[field] || ""} onValueChange={(v) => updateMapping(field, v)}>
+                          <span className="w-28 flex-none text-[11px] text-inkfaint">{{ name: "Prospect name", company: "Company name", email: "Email", phone: "Phone number" }[field]}</span>
+                          <Select value={parsed.mapping[field] || ""} onValueChange={(v) => updateMapping(field, v === "skip" ? null : v)}>
                             <SelectTrigger className="h-7 flex-1 border-line2 bg-ink/5 text-xs">
                               <SelectValue placeholder="Map column…" />
                             </SelectTrigger>
                             <SelectContent>
+                              {(field === "email" || field === "phone") && <SelectItem value="skip">Not in file</SelectItem>}
                               {parsed.headers.map((h) => (
                                 <SelectItem key={h} value={h}>
                                   {h}

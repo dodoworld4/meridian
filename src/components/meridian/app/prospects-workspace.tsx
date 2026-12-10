@@ -90,7 +90,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
     } finally { setOpening(null); }
   }
 
-  async function update(patch: { status?: string; watched?: boolean }) {
+  async function update(patch: Parameters<typeof api.updateProspect>[1]) {
     if (!selected || saving || researching) return;
     setSaving(true);
     setReviewError("");
@@ -98,7 +98,10 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
       const { prospect } = await api.updateProspect(selected.id, patch);
       setSelected((current) => current?.id === prospect.id ? prospect : current);
       setRefresh((n) => n + 1);
-    } catch { setReviewError("Could not update this prospect."); }
+    } catch (err) {
+      setReviewError("Could not update this prospect.");
+      throw err;
+    }
     finally { setSaving(false); }
   }
 
@@ -121,8 +124,8 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
       {reviewError && <p role="alert" className="border-b border-line px-5 py-3 text-sm text-destructive">{reviewError}</p>}
       <ProspectReview prospect={selected} loading={Boolean(opening)} researching={researching !== null} saving={saving || researching !== null}
         onResearch={() => { if (selected) void research(selected.id); }}
-        onWatch={() => void update({ watched: !selected?.watchedAt })}
-        onQualify={() => void update({ status: "qualified" })} />
+        onWatch={() => void update({ watched: !selected?.watchedAt }).catch(() => undefined)}
+        onUpdate={update} />
     </>
   );
 

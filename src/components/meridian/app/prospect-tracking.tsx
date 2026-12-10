@@ -1,0 +1,74 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { ProspectDto, ProspectPatch } from "@/lib/client-api";
+
+const DISPOSITIONS = [
+  ["new", "New"],
+  ["researched", "Researched"],
+  ["contacted", "Contacted"],
+  ["qualified", "Qualified"],
+  ["archived", "Archived"],
+] as const;
+
+export function ProspectTracking({ prospect, disabled, onUpdate }: {
+  prospect: ProspectDto;
+  disabled: boolean;
+  onUpdate: (patch: ProspectPatch) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function save(patch: ProspectPatch) {
+    setSaving(true);
+    try {
+      await onUpdate(patch);
+      if (patch.email !== undefined) setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function saveContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    void save({ email: String(fields.get("email")).trim(), phone: String(fields.get("phone")).trim() }).catch(() => undefined);
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl border border-line p-3 text-sm">
+      <label className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">Disposition</span>
+        <select
+          className="rounded-md border border-line2 bg-popover px-2 py-1.5 text-ink"
+          value={prospect.status}
+          disabled={disabled || saving || prospect.status === "researching"}
+          onChange={(event) => void save({ status: event.target.value }).catch(() => undefined)}
+        >
+          {prospect.status === "researching" && <option value="researching">Researching</option>}
+          {DISPOSITIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {editing ? (
+        <form className="grid gap-2 sm:grid-cols-2" onSubmit={saveContact}>
+          <label className="grid gap-1 text-xs">Email <Input name="email" type="email" maxLength={160} defaultValue={prospect.email ?? ""} /></label>
+          <label className="grid gap-1 text-xs">Phone number <Input name="phone" type="tel" maxLength={60} defaultValue={prospect.phone ?? ""} /></label>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button size="sm" type="submit" disabled={disabled || saving}>{saving ? "Saving…" : "Save contact"}</Button>
+            <Button size="sm" type="button" variant="ghost" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-inkmuted">
+          <div className="min-w-0 space-y-1 break-all">
+            <p>Email: {prospect.email || "—"}</p>
+            <p>Phone: {prospect.phone || "—"}</p>
+          </div>
+          <Button size="sm" type="button" variant="outline" disabled={disabled || saving} onClick={() => setEditing(true)}>Edit contact</Button>
+        </div>
+      )}
+    </div>
+  );
+}
