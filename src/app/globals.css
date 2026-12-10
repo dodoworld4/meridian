@@ -1527,7 +1527,73 @@
 .meridian-research-hero { padding-top:clamp(7.4rem,10vw,9rem); }
 .meridian-research-hero .meridian-short-copy h1 { font-size:clamp(2.55rem,6vw,5.85rem); }
 .meridian-hero-workbench .meridian-scene { min-height:335px; }
-.meridian-hero-workbench .meridian-scene-orbit { animation:meridian-orbit-drift 9s ease-in-out infinite alternate; }
+.meridian-hero-workbench .meridian-scene-orbit { animation:meridian-orbit-drift 4.5s ease-out both; }
 @keyframes meridian-orbit-drift { from { transform:rotate(-22deg); } to { transform:rotate(-13deg) scale(1.06); } }
 @media (max-width:1023px) { .meridian-hero-workbench .meridian-scene { min-height:280px; } }
 @media (prefers-reduced-motion:reduce) { .meridian-hero-workbench .meridian-scene-orbit { animation:none; } }
+
+.meridian-research-hero .meridian-short-copy {
+  animation:meridian-copy-enter .65s cubic-bezier(.2,.75,.2,1) both;
+}
+.meridian-hero-workbench .meridian-scene-object {
+  animation:meridian-scene-enter 1.15s cubic-bezier(.2,.8,.2,1) both;
+}
+.meridian-scene-grid {
+  position:absolute; z-index:-1; inset:8% 2% -8%; pointer-events:none;
+  transform:rotateX(53deg) rotateZ(-13deg) scale(1.23);
+  background-image:linear-gradient(#a975d730 1px,transparent 1px),linear-gradient(90deg,#a975d730 1px,transparent 1px);
+  background-size:2.2rem 2.2rem;
+  mask-image:radial-gradient(ellipse,#000 12%,transparent 69%);
+}
+.meridian-scene-midplate {
+  position:absolute; inset:0; border-radius:1.15rem; pointer-events:none;
+  transform:translate3d(7px,6px,7px); border:1px solid #b17ede80;
+  background:linear-gradient(145deg,#49305b,#25173b);
+}
+.meridian-scene-front { isolation:isolate; overflow:hidden; }
+.meridian-scene-front::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(115deg,transparent 34%,#e8d6ff17 48%,transparent 63%);
+  transform:translateX(120%);
+  animation:meridian-card-light 1.75s .35s ease-out both;
+}
+@keyframes meridian-copy-enter { from { opacity:0; translate:0 .75rem; } to { opacity:1; translate:0 0; } }
+@keyframes meridian-scene-enter { from { opacity:0; translate:0 2rem -45px; } to { opacity:1; translate:0 0 0; } }
+@keyframes meridian-card-light { from { transform:translateX(-120%); } to { transform:translateX(120%); } }
+
+.meridian-loader {
+  display:grid; min-height:100svh; align-content:center; justify-items:center; gap:.8rem;
+  color:#f5edf7; background:radial-gradient(ellipse at center,#261638,#0c0815 58%);
+}
+.meridian-loader-orb {
+  position:relative; isolation:isolate; display:grid; place-items:center;
+  width:7.2rem; height:7.2rem; perspective:310px; margin-bottom:.65rem;
+}
+.meridian-loader-core {
+  width:2.2rem; height:2.2rem; border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#f0ceff,#a063ef 38%,#452473 74%);
+  box-shadow:0 0 2.3rem #aa67f390;
+  animation:meridian-loader-breathe 1.8s ease-in-out infinite alternate;
+}
+.meridian-loader-ring {
+  position:absolute; inset:.36rem; display:block; border:1px solid #ca9dff82; border-radius:50%;
+  animation:meridian-loader-orbit 2.75s linear infinite;
+  transform:rotateZ(var(--ring-tilt)) rotateX(63deg);
+}
+.meridian-loader-ring-first { --ring-tilt:-28deg; }
+.meridian-loader-ring-second { --ring-tilt:39deg; animation-delay:-.9s; }
+.meridian-loader-ring-third { --ring-tilt:100deg; animation-delay:-1.8s; opacity:.58; }
+.meridian-loader-ring i {
+  position:absolute; top:3%; left:73%; width:.36rem; height:.36rem;
+  border-radius:50%; background:#efd0ff; box-shadow:0 0 .65rem #c78cff;
+}
+.meridian-loader-label { color:#d4bfe3; font-size:.85rem; }
+@keyframes meridian-loader-orbit {
+  from { transform:rotateZ(var(--ring-tilt)) rotateX(63deg) rotateZ(0turn); }
+  to { transform:rotateZ(var(--ring-tilt)) rotateX(63deg) rotateZ(1turn); }
+}
+@keyframes meridian-loader-breathe { from { scale:.92; } to { scale:1.08; } }
+@media (prefers-reduced-motion:reduce) {
+  .meridian-research-hero .meridian-short-copy, .meridian-hero-workbench .meridian-scene-object,
+  .meridian-scene-front::after, .meridian-loader-ring, .meridian-loader-core { animation:none; }
+}

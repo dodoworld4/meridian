@@ -10,7 +10,18 @@ import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
 import { useToast } from "@/hooks/use-toast";
 
 function RouteLoading() {
-  return <div className="grid min-h-screen place-items-center" role="status">Loading Meridian…</div>;
+  return (
+    <div className="meridian-loader" role="status">
+      <div className="meridian-loader-orb" aria-hidden="true">
+        <span className="meridian-loader-core" />
+        <span className="meridian-loader-ring meridian-loader-ring-first"><i /></span>
+        <span className="meridian-loader-ring meridian-loader-ring-second"><i /></span>
+        <span className="meridian-loader-ring meridian-loader-ring-third"><i /></span>
+      </div>
+      <div className="meridian-loader-brand" aria-hidden="true"><MeridianLogo size={26} /></div>
+      <span className="meridian-loader-label">Loading Meridian…</span>
+    </div>
+  );
 }
 
 const PricingPage = dynamic(() => import("@/components/meridian/landing/pricing-page"), { loading: RouteLoading });
@@ -153,37 +164,7 @@ export default function MeridianRoot() {
 
   /* ---------------- render ---------------- */
 
-  if (booting) {
-    return (
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bgbg">
-        {/* Royal breath — the landing's atmosphere carried into the boot screen */}
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2"
-          style={{
-            background: "radial-gradient(closest-side, rgba(95,47,180,0.16), transparent 72%)",
-          }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[180px] w-[180px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{
-            background: "radial-gradient(closest-side, rgba(139,92,246,0.18), transparent 72%)",
-          }}
-          aria-hidden
-        />
-        <div className="relative flex flex-col items-center gap-5">
-          <MeridianLogo size={34} />
-          <p className="mono-label flex items-center gap-2.5">
-            <span className="pulse-dot size-1.5 rounded-full bg-gold" aria-hidden />
-            LOADING MERIDIAN
-          </p>
-          <div className="h-px w-40 overflow-hidden rounded-full bg-line">
-            <div className="shimmer h-full w-full" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (booting) return <RouteLoading />;
 
   if (route.view === "landing") {
     return (

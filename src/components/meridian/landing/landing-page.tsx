@@ -29,8 +29,10 @@ function ProspectScene() {
   return (
     <div className="meridian-scene" onPointerMove={tilt} onPointerLeave={reset}>
       <div className="meridian-scene-orbit" aria-hidden="true"><i /><i /><i /></div>
+      <div className="meridian-scene-grid" aria-hidden="true" />
       <figure className="meridian-scene-object">
         <div className="meridian-scene-plate" aria-hidden="true" />
+        <div className="meridian-scene-midplate" aria-hidden="true" />
         <div className="meridian-scene-front">
           <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 text-xs">
             <span className="flex items-center gap-2 font-medium"><Fingerprint size={15} aria-hidden="true" /> Prospect brief</span>
