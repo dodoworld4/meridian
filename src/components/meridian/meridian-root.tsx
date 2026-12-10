@@ -7,10 +7,7 @@ import type { AppRoute } from "@/components/meridian/app/app-view";
 import { api, type BillingCycle, type UserDto } from "@/lib/client-api";
 import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
 import { useToast } from "@/hooks/use-toast";
-
-function RouteLoading() {
-  return <p className="meridian-route-status" role="status">Loading page…</p>;
-}
+import { RouteLoading } from "@/components/meridian/route-loading";
 
 const PricingPage = dynamic(() => import("@/components/meridian/landing/pricing-page"), { loading: RouteLoading });
 const PasswordRecoveryView = dynamic(() => import("@/components/meridian/auth/password-recovery-view"), { loading: RouteLoading });
