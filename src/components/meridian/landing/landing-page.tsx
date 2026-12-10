@@ -18,16 +18,17 @@ export default function LandingPage({ onNavigate, signedIn }: {
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
-    <div id="top" className="soty meridian-short-home meridian-editorial-home min-h-screen">
+    <div id="top" className="soty meridian-short-home meridian-editorial-home meridian-orbital-home min-h-screen">
       <ScrollProgress />
       <SotyNav onNavigate={onNavigate} />
       <main>
         <section className="meridian-short-hero meridian-research-hero relative isolate">
           <HeroParticles />
+          <div className="meridian-orbital-halo" aria-hidden="true"><i /><i /></div>
           <div className="meridian-short-frame meridian-editorial-frame relative z-10">
             <div className="meridian-short-copy mx-auto max-w-5xl text-center">
-              <h1>Better outreach starts<br className="hidden sm:block" /> with <em>better research.</em></h1>
-              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Find named prospects, see why they fit, and turn the research into a campaign and a first email.</p>
+              <h1>Find the right prospect.<br className="hidden sm:block" /> <em>Give them a reason to reply.</em></h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Search public sources for named prospects, build your campaign, and write the first email with evidence behind it.</p>
             </div>
             <div id="hero-live-search" className="meridian-hero-search meridian-editorial-search mx-auto mt-6 max-w-[40rem]">
               <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />

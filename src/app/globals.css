@@ -1729,3 +1729,78 @@
   .meridian-editorial-feature { transition:none; }
   .meridian-editorial-feature:is(:hover,:focus-visible) { translate:none; }
 }
+
+/* A dark hero against the light Meridian workspace */
+.meridian-orbital-home > header > div {
+  --soty-paper:#f7f3ff;
+  --soty-mut:#d3cbdc;
+  --soty-line-d:#3b304b;
+  --panel:#171124;
+  --lime:#ede3ff;
+  --limeink:#171124;
+  background:#100c19f5;
+  border-color:#31273e;
+}
+.meridian-orbital-home > header .soty-btn-royal { background:#d7b9ff; color:#1d102e; box-shadow:none; }
+.meridian-orbital-home .meridian-short-hero.meridian-research-hero {
+  margin:0;
+  padding:clamp(7.6rem,10vw,9.1rem) 0 clamp(1.45rem,4vw,3.4rem);
+  border:0;
+  border-radius:0 0 clamp(1rem,3vw,2.5rem) clamp(1rem,3vw,2.5rem);
+  background:radial-gradient(ellipse at 50% 48%,#2e1345 0%,#160d25 42%,#0b0911 78%);
+}
+.meridian-orbital-home .meridian-short-copy h1 {
+  font-family:var(--font-sans);
+  font-size:clamp(2.35rem,5.4vw,5.1rem);
+  font-weight:650;
+  line-height:1.01;
+  letter-spacing:-.056em;
+  color:#fcf8ff;
+  text-wrap:balance;
+}
+.meridian-orbital-home .meridian-short-copy em { color:#d9b9ff; font-style:normal; font-weight:inherit; }
+.meridian-orbital-home .meridian-short-copy p { color:#ded0eb; }
+.meridian-orbital-halo {
+  position:absolute; pointer-events:none; inset:1rem 0 0; z-index:0;
+  display:grid; place-items:center; overflow:hidden;
+}
+.meridian-orbital-halo i {
+  position:absolute; width:min(77vw,53rem); height:min(40vw,21rem);
+  border:1px solid #cf91fd43; border-radius:50%;
+  transform:translateY(-12%) rotate(-18deg) scale(.95);
+  box-shadow:0 0 2.5rem #b372ed40,inset 0 0 1.4rem #d5a1ff25;
+  animation:meridian-halo-in 2.3s cubic-bezier(.2,.7,.2,1) both;
+}
+.meridian-orbital-halo i:nth-child(2) {
+  border-color:#9d6be82b;
+  transform:translateY(-12%) rotate(22deg) scale(1.14);
+  animation-delay:.13s;
+}
+@keyframes meridian-halo-in { from { opacity:0; scale:.86; } to { opacity:1; scale:1; } }
+.meridian-orbital-home .meridian-hero-particles i { border-color:#d9c1ff62; }
+.meridian-orbital-home .meridian-hero-particles i::before { border-color:#bd9cff45; }
+.meridian-orbital-home .meridian-hero-particles i::after { background:#dec6ffad; box-shadow:0 0 7px #c89dff80; }
+.meridian-orbital-home .meridian-editorial-search {
+  --panel:#191124;
+  --bg2:#21162e;
+  --line:#48375e;
+  --goldline:#6b5186;
+  --ink:#f8f1ff;
+  --inkmuted:#d8c7e7;
+  --gold:#e1c7ff;
+  --primary:#d2aeff;
+  --primary-foreground:#1a1027;
+  --ring:#cda6ff;
+  color:var(--ink);
+}
+.meridian-orbital-home .meridian-editorial-search form { border-color:#614578; box-shadow:0 8px 38px #0d07188c; }
+.meridian-orbital-home .meridian-editorial-search form textarea { background:var(--bg2); }
+.meridian-orbital-home .meridian-editorial-search form textarea::placeholder { color:#bfb0ce; }
+.meridian-orbital-home .meridian-dashboard-stage {
+  background:radial-gradient(ellipse at 28% 0,#9777bc,#5d487a 42%,#39264f 82%);
+  border-color:#9273b9a0;
+}
+.meridian-orbital-home .meridian-dashboard-stage figcaption,
+.meridian-orbital-home .meridian-dashboard-stage figcaption button { color:#fff7ff; }
+.meridian-orbital-home .meridian-dashboard-frame { border-color:#c0abd1; box-shadow:0 18px 45px #130c1b77,0 6px 0 #c6b2d5; }
+@media (prefers-reduced-motion:reduce) { .meridian-orbital-halo i { animation:none; } }
