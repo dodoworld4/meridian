@@ -74,7 +74,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
   const content = pages[page];
 
   return (
-    <div className="soty meridian-public min-h-screen bg-panel text-ink">
+    <div className="soty min-h-screen bg-panel text-ink">
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="flex items-center gap-3">
