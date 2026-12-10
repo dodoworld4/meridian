@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isOwner } from "@/lib/owner";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { waitlistSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
@@ -54,6 +55,7 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
+  if (!isOwner(user)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const leads = await db.waitlistLead.findMany({
     orderBy: [{ createdAt: "desc" }],

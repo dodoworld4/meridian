@@ -16,6 +16,7 @@ export interface UserDto {
   hasApollo: boolean;
   hasLusha: boolean;
   isDemo: boolean;
+  isOwner?: boolean;
   lastLoginAt: string | null;
 }
 

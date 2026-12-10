@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isOwner } from "@/lib/owner";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { waitlistPatchSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
@@ -12,6 +13,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
+  if (!isOwner(user)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const limited = guard(req, { name: "waitlist-patch", max: 40, windowMs: 60 * 1000, userId: user.id, scope: "user" });
   if (limited) return limited;

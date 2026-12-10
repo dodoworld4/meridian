@@ -6,6 +6,7 @@ type User = { id: string; email: string; name: string | null; company: string | 
 type Lead = { id: string; firstName: string; lastName: string; email: string; company: string; jobTitle: string; salesTeamSize: string | null; status: string; createdAt: string };
 
 const day = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const isNewUser = (user: User) => Date.now() - new Date(user.createdAt).getTime() < 7 * 864e5;
 const box = { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 14 } as const;
 
 export default function OwnerPage() {
@@ -13,6 +14,7 @@ export default function OwnerPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [tab, setTab] = useState<"users" | "waitlist">("users");
   const [q, setQ] = useState("");
+  const [period, setPeriod] = useState<"all" | "new" | "existing">("all");
   const [state, setState] = useState<"loading" | "ok" | "denied" | "error">("loading");
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -41,10 +43,13 @@ export default function OwnerPage() {
   }
 
   const s = q.trim().toLowerCase();
-  const shownUsers = useMemo(() => users.filter((u) => !s || [u.email, u.name, u.company].some((v) => v?.toLowerCase().includes(s))), [users, s]);
+  const shownUsers = useMemo(() => users.filter((u) =>
+    (period === "all" || isNewUser(u) === (period === "new")) &&
+    (!s || [u.email, u.name, u.company].some((v) => v?.toLowerCase().includes(s)))
+  ), [users, s, period]);
   const shownLeads = useMemo(() => leads.filter((l) => !s || [l.email, l.firstName, l.lastName, l.company].some((v) => v?.toLowerCase().includes(s))), [leads, s]);
   const paid = users.filter((u) => u.plan !== "free").length;
-  const week = users.filter((u) => Date.now() - new Date(u.createdAt).getTime() < 7 * 864e5).length;
+  const week = users.filter(isNewUser).length;
 
   if (state !== "ok") {
     const msg = state === "loading" ? "Loading…" : state === "denied" ? "This page is only for the Meridian owner. Sign in with the owner account." : "Something went wrong loading signups.";
@@ -54,19 +59,36 @@ export default function OwnerPage() {
   return (
     <main style={{ minHeight: "100vh", background: "var(--bgbg)", color: "var(--ink)", padding: "32px 20px" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em" }}>Owner dashboard</h1>
+        <a href="/#/app" className="text-sm font-semibold text-gold underline underline-offset-4">Back to workspace</a>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Owner dashboard</h1>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, margin: "20px 0" }}>
-          {[["Signups", users.length], ["Paid", paid], ["New this week", week], ["Waitlist", leads.length]].map(([k, v]) => (
+          {[["Registered users", users.length], ["Paid", paid], ["New this week", week], ["Waitlist", leads.length]].map(([k, v]) => (
             <div key={k} style={{ ...box, padding: 16 }}><div style={{ color: "var(--inkfaint)", fontSize: 13 }}>{k}</div><div style={{ fontSize: 26, fontWeight: 600 }}>{v}</div></div>
           ))}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {(["users", "waitlist"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: 10, border: "1px solid var(--line2)", background: tab === t ? "var(--primary)" : "transparent", color: tab === t ? "#fff" : "var(--ink)" }}>
-              {t === "users" ? "Signups" : "Waitlist"}
+            <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setQ(""); }} style={{ padding: "8px 14px", borderRadius: 10, border: "1px solid var(--line2)", background: tab === t ? "var(--primary)" : "transparent", color: tab === t ? "#fff" : "var(--ink)" }}>
+              {t === "users" ? "All users" : "Waitlist"}
             </button>
           ))}
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email, name, company" style={{ flex: 1, minWidth: 200, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--line2)", background: "var(--bg2)", color: "var(--ink)" }} />
+        </div>
+        <h2 className="mt-5 text-xl font-semibold">{tab === "users" ? "Registered users" : "Waitlist applicants"}</h2>
+        <div className="mb-4 mt-3 flex flex-wrap items-end gap-3">
+          <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1 text-sm font-medium">
+            {tab === "users" ? "Search registered users" : "Search waitlist"}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email, name, company" style={{ flex: 1, minWidth: 0, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--line2)", background: "var(--bg2)", color: "var(--ink)" }} />
+          </label>
+          {tab === "users" ? (
+            <label className="flex flex-col gap-1 text-sm font-medium">Joined
+              <select className="rounded-lg border border-line2 bg-bg2 px-3 py-2 text-ink" value={period}
+                onChange={(event) => setPeriod(event.target.value as typeof period)}>
+                <option value="all">Any time</option>
+                <option value="new">New this week</option>
+                <option value="existing">Existing users</option>
+              </select>
+            </label>
+          ) : <a href="/#/app/waitlist" className="pb-2 text-sm font-semibold text-gold underline underline-offset-4">Manage waitlist status</a>}
         </div>
         <div style={{ ...box, overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>

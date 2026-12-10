@@ -1,3 +1,4 @@
+import { isOwner } from "@/lib/owner";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -144,6 +145,7 @@ export function publicUser(user: {
     hasApollo: Boolean(user.apolloKey),
     hasLusha: Boolean(user.lushaKey),
     isDemo: user.isDemo,
+    isOwner: isOwner(user),
     lastLoginAt: user.lastLoginAt ? user.lastLoginAt.toISOString() : null,
   };
 }

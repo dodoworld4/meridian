@@ -95,7 +95,6 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns" },
     { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", isNew: true },
-    { key: "waitlist", label: "Waitlist", icon: <Users className="h-4 w-4" />, target: "#/app/waitlist" },
     { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations" },
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings" },
   ];
@@ -162,6 +161,11 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             </button>
           );
         })}
+        {user.isOwner === true && (
+          <a href="/owner" className="flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-everink hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ring">
+            <ShieldCheck className="h-4 w-4" aria-hidden /> Owner Dashboard
+          </a>
+        )}
       </nav>
       <div className="px-3 pb-4">
         <div className="glass-ever rounded-2xl p-4">
@@ -237,7 +241,8 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             {route === "crm" && <CrmLazy navigate={navigate} />}
             {route === "meeting" && campaignId && <MeetingRoomLazy bookingId={campaignId} navigate={navigate} />}
             {route === "campaigns" && <CampaignsList navigate={navigate} />}
-            {route === "waitlist" && <WaitlistView />}
+            {route === "waitlist" && user.isOwner === true && <WaitlistView />}
+            {route === "waitlist" && user.isOwner !== true && <Overview user={user} navigate={navigate} />}
             {route === "memory" && <MemoryLazy />}
             {route === "integrations" && <IntegrationsView user={user} onUserUpdated={onUserUpdated} />}
             {route === "settings" && <SettingsView user={user} onUserUpdated={onUserUpdated} navigate={navigate} onLogout={onLogout} />}
