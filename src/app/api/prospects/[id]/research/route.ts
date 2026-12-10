@@ -49,7 +49,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         icp = null;
       }
     }
-    const brief = await researchProspect(prospect, icp, prospect.campaign.brief, completeResearchWithGateway);
+    const brief = await researchProspect(prospect, icp, prospect.campaign.brief, (system, prompt) =>
+      completeResearchWithGateway(system, prompt, req.headers)
+    );
     const updated = await db.prospect.update({
       where: { id },
       data: {

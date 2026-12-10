@@ -152,8 +152,8 @@ export async function llmComplete(system: string, user: string, opts: { maxToken
 }
 
 /** Generate the signed-in research brief through AI Gateway. */
-export async function completeResearchWithGateway(system: string, user: string): Promise<string> {
-  const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+export async function completeResearchWithGateway(system: string, user: string, requestHeaders: Headers): Promise<string> {
+  const token = process.env.AI_GATEWAY_API_KEY || requestHeaders.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
   if (!token) throw new UpstreamError("AI Gateway authentication is unavailable.", 503);
 
   const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {

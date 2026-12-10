@@ -60,7 +60,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const settled = await Promise.all(
       pending.map(async (p) => {
         try {
-          const brief = await researchProspect(p, icp, campaign.brief, completeResearchWithGateway);
+          const brief = await researchProspect(p, icp, campaign.brief, (system, prompt) =>
+            completeResearchWithGateway(system, prompt, req.headers)
+          );
           await db.prospect.update({
             where: { id: p.id },
             data: {
