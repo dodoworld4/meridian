@@ -20,6 +20,8 @@ export interface UserDto {
   lastLoginAt: string | null;
 }
 
+export type ProspectPatch = Partial<{ status: string; notes: string; watched: boolean; email: string; phone: string }>;
+
 export interface ProspectDto {
   id: string;
   campaignId: string;
@@ -497,7 +499,7 @@ export const api = {
       body: JSON.stringify({ provider, count }),
     }),
 
-  updateProspect: (id: string, patch: Partial<{ status: string; notes: string; watched: boolean }>) =>
+  updateProspect: (id: string, patch: ProspectPatch) =>
     request<{ prospect: ProspectDto }>(`/api/prospects/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteProspect: (id: string) => request<{ ok: boolean }>(`/api/prospects/${id}`, { method: "DELETE" }),
   getProspect: (id: string) => request<{ prospect: ProspectDto; activity: ActivityEventDto[] }>(`/api/prospects/${id}`),

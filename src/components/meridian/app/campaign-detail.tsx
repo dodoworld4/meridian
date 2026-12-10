@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -30,6 +30,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -47,7 +49,7 @@ import MeetingsTab from "@/components/meridian/app/meetings-tab";
 import SignalsPanel from "@/components/meridian/app/signals-panel";
 import BookingTab from "@/components/meridian/app/booking-tab";
 import { useUiStore } from "@/components/meridian/app/store";
-import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectDto, type CampaignDto, type UserDto, type OutreachDto } from "@/lib/client-api";
+import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type UserDto, type OutreachDto } from "@/lib/client-api";
 import { PLANS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
@@ -100,7 +102,10 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
   // research loop state
   const [researching, setResearching] = useState(false);
-  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [progress, setProgress] = useState({ done: 0, total: 0, failed: 0 });
+  const [singleResearch, setSingleResearch] = useState<ProspectDto | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const researchLock = useRef(false);
   const stopRef = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -125,57 +130,47 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const pending = useMemo(() => prospects.filter((p) => p.status === "new" || p.status === "researching"), [prospects]);
 
   const runResearchLoop = useCallback(
-    async (ids?: string[]) => {
-      if (researching) return;
-      setResearching(true);
+    async (targets: ProspectDto[]) => {
+      const ids = targets.filter((p) => p.status === "new" || p.status === "researching").map((p) => p.id);
+      if (researchLock.current || !ids.length) return;
+      researchLock.current = true;
       stopRef.current = false;
+      setResearching(true);
+      setStopping(false);
+      let done = 0;
+      let failed = 0;
+      setProgress({ done, failed, total: ids.length });
       try {
-        let first = true;
-        let remaining = ids?.length ?? -1;
-        let consecutiveFailures = 0;
-        let iterations = 0;
-        let lastError: string | null = null;
-        while (remaining !== 0) {
-          if (stopRef.current) break;
-          iterations += 1;
-          if (iterations > 200) break;
-          const res = await api.researchBatch(campaignId, first ? ids : undefined);
-          first = false;
-          remaining = res.remaining;
-          setProgress((prev) => ({ done: prev.done + res.researched, total: prev.total + res.results.length }));
-          await refresh();
-          // Guard: if a full batch produced zero briefs, the AI layer is failing.
-          // Retry once, then stop with a clear message instead of spinning forever.
-          const failed = res.results.filter((r) => !r.ok);
-          if (res.researched === 0 && failed.length > 0) {
-            consecutiveFailures += 1;
-            lastError = failed[0]?.error || "research failed";
-            if (consecutiveFailures >= 2) {
-              toast({
-                title: "Research paused",
-                description:
-                  lastError === "rate limited"
-                    ? "The AI rate limit was hit — give it a minute and press Research all again."
-                    : "The AI research layer failed twice in a row. Your leads are safe — try again shortly.",
-                variant: "destructive",
-              });
-              return;
-            }
-          } else {
-            consecutiveFailures = 0;
+        for (let offset = 0; offset < ids.length && !stopRef.current; offset += 3) {
+          const chunk = ids.slice(offset, offset + 3);
+          const result = await api.researchBatch(campaignId, chunk);
+          done += result.researched;
+          const retryIds = result.results.filter((r) => !r.ok).map((r) => r.id);
+          let saved = result.researched;
+          if (retryIds.length && !stopRef.current) {
+            const retry = await api.researchBatch(campaignId, retryIds);
+            saved += retry.researched;
+            done += retry.researched;
           }
+          failed += chunk.length - saved;
+          setProgress({ done, failed, total: ids.length });
+          await refresh();
+          if (!saved && retryIds.length === chunk.length) break;
         }
-        if (!stopRef.current) {
-          toast({ title: "Research complete", description: "Every lead now has a call brief. Start with the hottest ones." });
-        }
+        toast({
+          title: stopRef.current ? "Research stopped" : done === ids.length ? "Research complete" : "Research finished with incomplete leads",
+          description: `${done} of ${ids.length} briefs saved.`,
+        });
       } catch (err) {
-        toast({ title: "Research loop stopped", description: err instanceof Error ? err.message : "An error occurred", variant: "destructive" });
+        toast({ title: "Research stopped", description: err instanceof Error ? err.message : "An error occurred", variant: "destructive" });
         await refresh();
       } finally {
+        researchLock.current = false;
         setResearching(false);
+        setStopping(false);
       }
     },
-    [campaignId, researching, refresh, toast]
+    [campaignId, refresh, toast]
   );
 
   // Auto-research after wizard launch
@@ -186,8 +181,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       if (!alive) return;
       if (autoResearchId === campaignId && ps.length > 0 && ps.some((p) => p.status === "new" || p.status === "researching")) {
         setAutoResearch(null);
-        setProgress({ done: 0, total: 0 });
-        void runResearchLoop();
+        void runResearchLoop(ps);
       }
     })();
     return () => {
@@ -196,6 +190,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   }, []);
 
   async function researchOne(prospect: ProspectDto) {
+    if (researchLock.current) return;
+    researchLock.current = true;
+    setSingleResearch(prospect);
     setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, status: "researching" } : p)));
     try {
       await api.researchProspect(prospect.id);
@@ -204,6 +201,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     } catch (err) {
       await refresh();
       toast({ title: "Research failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    } finally {
+      researchLock.current = false;
+      setSingleResearch(null);
     }
   }
 
@@ -226,6 +226,16 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       /* Roll the optimistic update back so the UI never lies about server state. */
       setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, status: previous } : p)));
       toast({ title: "Status change failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    }
+  }
+
+  async function updateTracking(prospect: ProspectDto, patch: ProspectPatch) {
+    try {
+      const { prospect: updated } = await api.updateProspect(prospect.id, patch);
+      setProspects((current) => current.map((p) => p.id === updated.id ? updated : p));
+    } catch (err) {
+      toast({ title: "Could not save prospect", description: err instanceof Error ? err.message : "", variant: "destructive" });
+      throw err;
     }
   }
 
@@ -284,7 +294,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   }, [visible]);
 
   async function runBulk(action: "status" | "delete" | "research", status?: string) {
-    if (selected.size === 0) return;
+    if (selected.size === 0 || researchLock.current) return;
     setBulkBusy(true);
     try {
       const res = await api.bulkProspects(campaignId, action, Array.from(selected), status);
@@ -298,11 +308,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         description: action === "delete" ? "The audit log has recorded this action." : undefined,
       });
       setSelected(new Set());
-      await refresh();
-      if (action === "research") {
-        setProgress({ done: 0, total: 0 });
-        void runResearchLoop();
-      }
+      const updated = await refresh();
+      if (action === "research") void runResearchLoop(updated.filter((p) => selected.has(p.id)));
     } catch (err) {
       toast({ title: "Bulk action failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -408,7 +415,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             <Pencil className="h-4 w-4" /> Edit campaign
           </Button>
           {pending.length > 0 ? (
-            <Button variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={() => { setProgress({ done: 0, total: 0 }); void runResearchLoop(); }} disabled={researching}>
+            <Button variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={() => void runResearchLoop(pending)} disabled={researching || Boolean(singleResearch)}>
               {researching ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
               {researching ? "Researching…" : `Research all (${pending.length})`}
             </Button>
@@ -418,26 +425,16 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             Export CSV
           </Button>
           {researching && (
-            <Button variant="ghost" size="icon" aria-label="Stop research" onClick={() => (stopRef.current = true)}>
+            <Button variant="ghost" size="icon" aria-label="Stop research" disabled={stopping} onClick={() => { stopRef.current = true; setStopping(true); }}>
               <X className="h-4 w-4" />
             </Button>
           )}
         </div>
       </div>
 
-      {/* Research progress bar */}
-      {researching && (
-        <div className="workspace-enter glass mt-5 rounded-xl p-4">
-          <div role="status" className="flex items-center justify-between gap-3 text-xs">
-            <span className="flex items-center gap-2 text-inkmuted">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-gold" />
-              AI is researching your leads — briefs, scores and openers…
-            </span>
-            <span className="font-mono text-inkfaint">{progress.done} / {Math.max(progress.total + pending.length, 1)}</span>
-          </div>
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-ink/10">
-            <div className="h-full rounded-full bg-gold motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${Math.min((progress.done / Math.max(progress.total + pending.length, 1)) * 100, 95)}%` }} />
-          </div>
+      {(researching || singleResearch) && (
+        <div className="mt-5">
+          {researching ? <ResearchProgress progress={progress} stopping={stopping} /> : <ResearchProgress name={singleResearch?.name} />}
         </div>
       )}
 
@@ -593,7 +590,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
               onResearch={() => void researchOne(p)}
               onRemove={() => void removeProspect(p)}
               onStatus={(s) => void setStatus(p, s)}
-              disabled={researching}
+              disabled={researching || Boolean(singleResearch)}
             />
           ))
         )}
@@ -628,13 +625,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         campaignId={campaignId}
         user={user}
         navigate={navigate}
-        onDone={async () => {
-          await refresh();
-        }}
-        onStartResearch={() => {
-          setProgress({ done: 0, total: 0 });
-          void runResearchLoop();
-        }}
+        onDone={refresh}
+        onStartResearch={runResearchLoop}
       />
 
       {/* Edit campaign dialog (name / brief / targeting) */}
@@ -646,7 +638,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       />
 
       {/* Prospect brief drawer */}
-      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} onStatus={(s) => drawerProspect && void setStatus(drawerProspect, s)} onWatch={(watched) => drawerProspect && void setWatched(drawerProspect, watched)} />
+      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} researching={singleResearch?.id === drawerProspect?.id && Boolean(singleResearch)} trackingDisabled={researching || Boolean(singleResearch)} onUpdate={async (patch) => { if (drawerProspect) await updateTracking(drawerProspect, patch); }} onWatch={(watched) => drawerProspect && void setWatched(drawerProspect, watched)} />
     </div>
   );
 }
@@ -718,6 +710,7 @@ function ProspectRow({
                 <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />
               </span>
             )}
+            {prospect.phone && <span>{prospect.phone}</span>}
             {prospect.companySize && <span>{prospect.companySize} employees</span>}
           </div>
           <PriorityHint brief={prospect.briefJson} />
@@ -781,12 +774,12 @@ function AddLeadsDialog({
   campaignId: string;
   user: UserDto;
   navigate: (hash: string) => void;
-  onDone: () => Promise<void>;
-  onStartResearch: () => void;
+  onDone: () => Promise<ProspectDto[]>;
+  onStartResearch: (targets: ProspectDto[]) => void;
 }) {
   const { toast } = useToast();
   const plan = PLANS[(user.plan as keyof typeof PLANS) in PLANS ? (user.plan as keyof typeof PLANS) : "free"];
-  const [tab, setTab] = useState<"ai" | "csv" | "integrations">("ai");
+  const [tab, setTab] = useState<"ai" | "csv" | "integrations" | "manual">("ai");
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [intCount, setIntCount] = useState(10);
   const [provider, setProvider] = useState<"apollo" | "lusha">("apollo");
@@ -825,14 +818,38 @@ function AddLeadsDialog({
     }
   }
 
+  async function addManually(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name")).trim();
+    if (!name || busy) return;
+    setBusy(true);
+    try {
+      const result = await api.importRows(campaignId, [{
+        name,
+        company: String(form.get("company")).trim(),
+        email: String(form.get("email")).trim(),
+        phone: String(form.get("phone")).trim(),
+      }]);
+      if (!result.inserted) throw new Error(result.duplicates ? "This prospect is already in the campaign." : result.errors[0] || "No prospect was added.");
+      await onDone();
+      onOpenChange(false);
+      toast({ title: "Prospect added" });
+    } catch (err) {
+      toast({ title: "Could not add prospect", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runAi() {
     setBusy(true);
     try {
       const res = await api.sourceLeads(campaignId, aiCount);
-      await onDone();
+      const targets = await onDone();
       toast({ title: `${res.found} AI-sourced leads added`, description: "They are queued for deep research." });
       onOpenChange(false);
-      onStartResearch();
+      onStartResearch(targets);
     } catch (err) {
       toast({ title: "AI sourcing failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -849,12 +866,12 @@ function AddLeadsDialog({
     try {
       const rows = rowsToImport(parsed.rows, parsed.mapping as Record<string, string | null>);
       const res = await api.importRows(campaignId, rows);
-      await onDone();
+      const targets = await onDone();
       toast({ title: "Import complete", description: `${res.inserted} added · ${res.duplicates} duplicates skipped. Every imported lead now flows through AI research with all its mapped details.` });
       setParsed(null);
       setPasteText("");
       onOpenChange(false);
-      onStartResearch();
+      onStartResearch(targets);
     } catch (err) {
       toast({ title: "Import failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -888,9 +905,10 @@ function AddLeadsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex gap-1.5 border-b border-line px-6 py-3">
+        <div className="flex flex-wrap gap-1.5 border-b border-line px-6 py-3">
           {(
             [
+              { key: "manual", label: "Manual", icon: <Plus className="h-3.5 w-3.5" /> },
               { key: "ai", label: "AI web", icon: <Flame className="h-3.5 w-3.5" /> },
               { key: "csv", label: "CSV / Excel", icon: <Download className="h-3.5 w-3.5 rotate-180" /> },
               { key: "integrations", label: "Apollo / Lusha", icon: <Sparkles className="h-3.5 w-3.5" /> },
@@ -912,6 +930,16 @@ function AddLeadsDialog({
         </div>
 
         <div className="px-6 py-5">
+          {tab === "manual" && (
+            <form onSubmit={(event) => void addManually(event)} className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs">Prospect name <Input name="name" required maxLength={120} /></label>
+              <label className="grid gap-1 text-xs">Company name <Input name="company" maxLength={160} /></label>
+              <label className="grid gap-1 text-xs">Email <Input name="email" type="email" maxLength={160} /></label>
+              <label className="grid gap-1 text-xs">Phone number <Input name="phone" type="tel" maxLength={60} /></label>
+              <Button type="submit" className="sm:col-span-2" disabled={busy}>{busy ? "Adding…" : "Add prospect"}</Button>
+            </form>
+          )}
+
           {tab === "ai" && (
             <div>
               <p className="text-sm leading-relaxed text-inkmuted">
@@ -1003,7 +1031,7 @@ function AddLeadsDialog({
                   <Textarea
                     aria-label="Paste lead data"
                     className="min-h-[160px] border-line2 bg-ink/5 font-mono text-xs leading-relaxed"
-                    placeholder={"Prospect Name, Company Name, Email, Job Title\nJane Cooper, Acme Inc, jane@acme.com, VP of Sales\nJohn Doe, Globex, john@globex.com, Head of Growth"}
+                    placeholder={"Prospect Name, Company Name, Email, Phone Number, Job Title\nJane Cooper, Acme Inc, jane@example.com, +1 202 555 0100, VP of Sales"}
                     value={pasteText}
                     onChange={(e) => setPasteText(e.target.value)}
                     maxLength={500000}
@@ -1065,17 +1093,18 @@ function AddLeadsDialog({
 
                   {/* Column mapping — required pair + full optional set */}
                   <div className="mt-3 space-y-2">
-                    {(["name", "company"] as const).map((field) => (
+                    {(["name", "company", "email", "phone"] as const).map((field) => (
                       <div key={field} className="flex items-center gap-2">
-                        <span className="w-32 flex-none text-[11px] text-inkfaint">{field === "name" ? "Prospect name" : "Company name"}</span>
+                        <span className="w-32 flex-none text-[11px] text-inkfaint">{CSV_FIELD_LABELS[field]}</span>
                         <Select
                           value={parsed.mapping[field] || ""}
-                          onValueChange={(v) => setParsed((prev) => (prev ? { ...prev, mapping: { ...prev.mapping, [field]: v } } : prev))}
+                          onValueChange={(v) => setParsed((prev) => (prev ? { ...prev, mapping: { ...prev.mapping, [field]: v === "skip" ? null : v } } : prev))}
                         >
                           <SelectTrigger className="h-7 flex-1 border-line2 bg-ink/5 text-xs">
                             <SelectValue placeholder="Map column…" />
                           </SelectTrigger>
                           <SelectContent>
+                            {(field === "email" || field === "phone") && <SelectItem value="skip">Not in file</SelectItem>}
                             {parsed.headers.map((h) => (
                               <SelectItem key={h} value={h}>
                                 {h}
@@ -1091,12 +1120,12 @@ function AddLeadsDialog({
                       className="flex items-center gap-1 text-[11px] text-gold transition-colors hover:text-gold2 focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <ChevronDown className={cn("h-3 w-3 transition-transform", showAllFields && "rotate-180")} />
-                      {showAllFields ? "Hide extra columns" : "Map extra columns (email, title, phone, LinkedIn…)"}
+                      {showAllFields ? "Hide extra columns" : "Map extra columns (title, location, LinkedIn…)"}
                     </button>
                     {showAllFields && (
                       <div className="reveal space-y-2 rounded-md border border-line bg-ink/[0.02] p-2.5">
                         {(
-                          ["title", "email", "phone", "location", "industry", "companySize", "website", "linkedinUrl"] as const
+                          ["title", "location", "industry", "companySize", "website", "linkedinUrl"] as const
                         ).map((field) => (
                           <div key={field} className="flex items-center gap-2">
                             <span className="w-32 flex-none text-[11px] text-inkfaint">{CSV_FIELD_LABELS[field]}</span>

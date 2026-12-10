@@ -1,10 +1,12 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { ArrowUpRight, Bookmark, CheckCircle2, FileText, Link2, Search, Users } from "lucide-react";
+import { ArrowUpRight, Bookmark, FileText, Link2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CopyButton, ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
-import { parseBrief, type ProspectDto } from "@/lib/client-api";
+import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
+import { ResearchProgress } from "@/components/meridian/app/research-progress";
+import { parseBrief, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 
 export function safePublicUrl(value: string | null | undefined) {
   try {
@@ -27,10 +29,10 @@ type Props = {
   saving: boolean;
   onResearch: () => void;
   onWatch: () => void;
-  onQualify: () => void;
+  onUpdate: (patch: ProspectPatch) => Promise<void>;
 };
 
-export default function ProspectReview({ prospect, loading, researching, saving, onResearch, onWatch, onQualify }: Props) {
+export default function ProspectReview({ prospect, loading, researching, saving, onResearch, onWatch, onUpdate }: Props) {
   const detail = useRef<HTMLDivElement>(null);
   const sectionId = useId();
   if (loading) return <div className="p-6"><p role="status" className="text-sm text-inkmuted">Opening prospect…</p><div className="workspace-scan mt-3" aria-hidden="true" /></div>;
@@ -75,20 +77,14 @@ export default function ProspectReview({ prospect, loading, researching, saving,
           {profile && <a href={profile} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold underline underline-offset-4">Professional profile <ArrowUpRight size={13} aria-hidden /></a>}
           {website && <a href={website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold underline underline-offset-4">Company site <ArrowUpRight size={13} aria-hidden /></a>}
         </div>
-        {prospect.email && <p className="break-all text-sm text-inkmuted">Email on record <span className="text-ink">{prospect.email}</span></p>}
+        <ProspectTracking key={prospect.id} prospect={prospect} disabled={saving} onUpdate={onUpdate} />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={researching} onClick={onResearch}><Search size={14} aria-hidden />{researching ? "Researching…" : brief ? "Refresh research" : "Research prospect"}</Button>
           <Button variant="outline" size="sm" disabled={saving} aria-pressed={Boolean(prospect.watchedAt)} onClick={onWatch}>
             <Bookmark size={14} aria-hidden /> {prospect.watchedAt ? "Watching" : "Watch"}
           </Button>
-          <Button variant="outline" size="sm" disabled={saving || prospect.status === "qualified"} onClick={onQualify}>
-            <CheckCircle2 size={14} aria-hidden /> {prospect.status === "qualified" ? "Qualified" : "Qualify"}
-          </Button>
         </div>
-        {researching && <div className="rounded-lg border border-goldline bg-goldsoft p-3" role="status">
-          <p className="text-sm font-medium">Researching this prospect…</p>
-          <div className="workspace-scan mt-2" aria-hidden="true" />
-        </div>}
+        {researching && <ResearchProgress name={prospect.name} />}
               <nav className="flex flex-wrap gap-2" aria-label="Research sections">
           {["Fit and timing", "Evidence", "Email draft"].map((label, index) => (
             <button key={label} type="button" className="rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-inkmuted transition-colors hover:border-goldline hover:text-ink"
