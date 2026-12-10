@@ -1633,3 +1633,26 @@
   .meridian-dashboard-frame { transform:none; transition:none; }
   .meridian-preview-nav { transition:none; }
 }
+
+.meridian-hero-particles { position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+.meridian-hero-particles i {
+  position:absolute; left:var(--atom-left); top:var(--atom-top);
+  width:var(--atom-size); height:var(--atom-size);
+  border:1px solid #477c8b50; border-radius:50%;
+  transform:translate3d(calc(var(--atoms-x,0px) * var(--atom-depth)),calc(var(--atoms-y,0px) * var(--atom-depth)),0) rotate(-27deg);
+  transition:transform .55s cubic-bezier(.22,.61,.36,1);
+}
+.meridian-hero-particles i::before,.meridian-hero-particles i::after {
+  content:""; position:absolute; border-radius:50%;
+}
+.meridian-hero-particles i::before { inset:29% -17%; border:1px solid #477c8b47; }
+.meridian-hero-particles i::after { width:3px; height:3px; top:12%; right:-10%; background:#508995a0; }
+.meridian-hero-particles i:nth-child(3n) { border-color:#b770514c; }
+.meridian-hero-particles i:nth-child(3n)::after { background:#b7705193; }
+.meridian-demo-step { min-height:185px; animation:meridian-demo-step-in .32s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes meridian-demo-step-in { from { opacity:0; translate:7px 4px; } to { opacity:1; translate:0 0; } }
+@media (max-width:639px) { .meridian-hero-particles { opacity:.64; } }
+@media (prefers-reduced-motion:reduce) {
+  .meridian-hero-particles i { transform:rotate(-27deg); transition:none; }
+  .meridian-demo-step { animation:none; }
+}

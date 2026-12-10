@@ -8,6 +8,7 @@ import { MeridianLogo } from "./logo";
 import { researchNavigation } from "@/lib/research-navigation";
 import { Reveal, ScrollProgress } from "./soty/soty-fx";
 import { DashboardPreview } from "./dashboard-preview";
+import { HeroParticles } from "./hero-particles";
 import { FlowBand, CommandBand } from "./soty/soty-bands";
 import { ManagedResearch } from "./managed-research";
 import { SotyPricing, SotyFaq } from "./soty/soty-close";
@@ -21,13 +22,14 @@ export default function LandingPage({ onNavigate, signedIn }: {
       <ScrollProgress />
       <SotyNav onNavigate={onNavigate} />
       <main>
-        <section className="meridian-short-hero meridian-research-hero">
-          <div className="meridian-short-frame">
+        <section className="meridian-short-hero meridian-research-hero relative isolate">
+          <HeroParticles />
+          <div className="meridian-short-frame relative z-10">
             <div className="meridian-short-copy mx-auto max-w-5xl text-center">
               <h1>Tell us who you sell to.<br /><em>Meet your next prospect.</em></h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Meridian searches public sources for people who fit your offer and shows you the evidence behind the match.</p>
             </div>
-            <div className="meridian-hero-search mx-auto mt-4 max-w-xl">
+            <div id="hero-live-search" className="meridian-hero-search mx-auto mt-4 max-w-xl">
               <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />
             </div>
             <DashboardPreview onOpen={() => onNavigate("app")} />
