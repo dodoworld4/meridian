@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { researchProspect, tierForScore } from "@/lib/ai";
+import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/audit";
@@ -48,7 +49,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         icp = null;
       }
     }
-    const brief = await researchProspect(prospect, icp, prospect.campaign.brief);
+    const brief = await researchProspect(prospect, icp, prospect.campaign.brief, (system, prompt) =>
+      completeResearchWithGateway(system, prompt, req.headers)
+    );
     const updated = await db.prospect.update({
       where: { id },
       data: {

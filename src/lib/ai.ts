@@ -663,7 +663,8 @@ interface ProspectInput {
 export async function researchProspect(
   prospect: ProspectInput,
   icp: IcpAnalysis | null,
-  sellerContext: string
+  sellerContext: string,
+  complete?: (system: string, user: string) => Promise<string>
 ): Promise<ResearchBrief> {
   const company = prospect.company || "";
   const currentYear = new Date().getFullYear();
@@ -690,7 +691,9 @@ export async function researchProspect(
 
   const user = `SELLER CONTEXT (what my company sells):\n"""${sellerContext.slice(0, 2500)}"""\n\nICP:\n${icpText}\n\nPROSPECT:\nName: ${prospect.name}\nTitle: ${prospect.title || "unknown"}\nCompany: ${company}\nLocation: ${prospect.location || "unknown"}\nIndustry: ${prospect.industry || "unknown"}\nCompany size: ${prospect.companySize || "unknown"}\nWebsite: ${prospect.website || "unknown"}\n\nLIVE RESEARCH RESULTS:\n${evidence}`;
 
-  const brief = await chatJson<ResearchBrief>(BRIEF_SYSTEM, user, 2);
+  const brief = complete
+    ? extractJson<ResearchBrief>(await complete(BRIEF_SYSTEM, user))
+    : await chatJson<ResearchBrief>(BRIEF_SYSTEM, user, 2);
   if (!brief) throw new Error("AI research failed to produce a brief");
   brief.score = Math.max(0, Math.min(100, Math.round(Number(brief.score) || 0)));
   const trigger = (Array.isArray(brief.triggerEvents) && brief.triggerEvents[0]) || "";

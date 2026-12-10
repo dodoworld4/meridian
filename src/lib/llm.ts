@@ -151,6 +151,33 @@ export async function llmComplete(system: string, user: string, opts: { maxToken
   throw new UpstreamError("All configured AI providers failed. Check provider keys, quotas and network access.", 502);
 }
 
+/** Generate the signed-in research brief through AI Gateway. */
+export async function completeResearchWithGateway(system: string, user: string, requestHeaders: Headers): Promise<string> {
+  const token = process.env.AI_GATEWAY_API_KEY || requestHeaders.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
+  if (!token) throw new UpstreamError("AI Gateway authentication is unavailable.", 503);
+
+  const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(25_000),
+    body: JSON.stringify({
+      model: "openai/gpt-4.1-mini",
+      max_completion_tokens: 4000,
+      temperature: 0.4,
+      response_format: { type: "json_object" },
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+    }),
+  });
+  if (!response.ok) throw new UpstreamError(`AI Gateway returned HTTP ${response.status}.`, response.status);
+  const data = (await response.json()) as { choices?: Array<{ message?: { content?: string }; finish_reason?: string }> };
+  const choice = data.choices?.[0];
+  const content = choice?.message?.content;
+  if (!content?.trim() || choice.finish_reason === "length") {
+    throw new UpstreamError("AI Gateway returned an incomplete research brief.", 502);
+  }
+  return content;
+}
+
 /* ---------------- Web search (Tavily) ---------------- */
 
 export interface RawSearchHit {
