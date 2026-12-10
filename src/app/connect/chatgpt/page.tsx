@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function ConnectChatGptPage() {
   return (
-    <main className="min-h-screen bg-panel px-5 py-12 text-ink sm:py-20">
+    <main className="meridian-public min-h-screen bg-panel px-5 py-12 text-ink sm:py-20">
       <div className="mx-auto max-w-2xl">
         <Link href="/" className="text-sm font-semibold tracking-wide text-[#d8c7ff]">Meridian</Link>
         <h1 className="mt-7 text-4xl font-semibold tracking-tight sm:text-5xl">Connect ChatGPT</h1>

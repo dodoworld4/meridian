@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight, FileSearch, Mail, Target } from "lucide-react";
 import ResearchPreview from "@/components/meridian/auth/research-preview";
 import { SotyNav } from "./soty/soty-nav";
 import { MeridianLogo } from "./logo";
@@ -9,7 +9,7 @@ import { researchNavigation } from "@/lib/research-navigation";
 import { Reveal, ScrollProgress } from "./soty/soty-fx";
 import { DashboardPreview } from "./dashboard-preview";
 import { HeroParticles } from "./hero-particles";
-import { FlowBand, CommandBand } from "./soty/soty-bands";
+import { FlowBand } from "./soty/soty-bands";
 import { ManagedResearch } from "./managed-research";
 import { SotyPricing, SotyFaq } from "./soty/soty-close";
 
@@ -18,25 +18,52 @@ export default function LandingPage({ onNavigate, signedIn }: {
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
-    <div id="top" className="soty meridian-short-home min-h-screen">
+    <div id="top" className="soty meridian-public meridian-short-home min-h-screen">
       <ScrollProgress />
       <SotyNav onNavigate={onNavigate} />
       <main>
         <section className="meridian-short-hero meridian-research-hero relative isolate">
           <HeroParticles />
           <div className="meridian-short-frame relative z-10">
-            <div className="meridian-short-copy mx-auto max-w-5xl text-center">
-              <h1>Tell us who you sell to.<br /><em>Meet your next prospect.</em></h1>
-              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Meridian searches public sources for people who fit your offer and shows you the evidence behind the match.</p>
+            <div className="meridian-reference-intro">
+              <div className="meridian-short-copy">
+                <h1>Find the right people.<br /><em>Know why they fit.</em></h1>
+                <p className="mt-5 max-w-lg text-base leading-relaxed text-inkmuted sm:text-lg">Meridian finds named B2B prospects, brings the evidence into your campaign, and helps you draft the first email.</p>
+                <a href="#workspace-preview" onClick={(event) => {
+                  const preview = document.getElementById("workspace-preview");
+                  if (!preview) return;
+                  event.preventDefault();
+                  preview.focus({ preventScroll: true });
+                  preview.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+                }} className="meridian-show-workflow mt-6">See the workflow <ArrowDown size={15} aria-hidden /></a>
+              </div>
+              <div id="hero-live-search" className="meridian-hero-search meridian-search-console">
+                <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />
+              </div>
             </div>
-            <div id="hero-live-search" className="meridian-hero-search mx-auto mt-4 max-w-xl">
-              <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />
-            </div>
-            <DashboardPreview onOpen={() => onNavigate("app")} />
+            <div id="workspace-preview" tabIndex={-1} className="scroll-mt-24"><DashboardPreview onOpen={() => onNavigate("app")} /></div>
           </div>
         </section>
         <FlowBand />
-        <CommandBand />
+        <section className="meridian-short-frame py-14 sm:py-20" aria-labelledby="workspace-capabilities">
+          <Reveal><h2 id="workspace-capabilities" className="soty-display max-w-xl text-4xl sm:text-5xl">From a buyer brief to a first email</h2></Reveal>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {[
+              { icon: FileSearch, title: "Research named prospects", text: "Review the public source behind each suggested match.", href: "/research/product" },
+              { icon: Target, title: "Build your campaign", text: "Keep your brief, people, and evidence together as your list grows.", href: "/research/method" },
+              { icon: Mail, title: "Write with context", text: "Start from the research and review the draft before sending.", href: "/#/app/campaigns" },
+            ].map(({ icon: Icon, title, text, href }, index) => (
+              <Reveal key={title} delay={index * 75} className="h-full">
+                <Link href={href} className="meridian-feature-card">
+                  <Icon size={21} className="text-gold" aria-hidden />
+                  <h3 className="mt-5 text-lg font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-inkmuted">{text}</p>
+                  <ArrowUpRight size={17} className="meridian-feature-arrow" aria-hidden />
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </section>
         <Reveal><ManagedResearch /></Reveal>
         <Reveal><SotyPricing onNavigate={onNavigate} /></Reveal>
         <SotyFaq />
