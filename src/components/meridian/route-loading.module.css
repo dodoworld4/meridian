@@ -1,0 +1,78 @@
+.screen {
+  display: grid;
+  min-height: 100svh;
+  place-content: center;
+  justify-items: center;
+  gap: 1.35rem;
+  padding: 1.5rem;
+  color: #f5edff;
+  background: radial-gradient(ellipse 18rem 15rem at 50% 45%, #211137, #0b0811 90%);
+}
+
+.orbit {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 8.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #664a87;
+  border-radius: 50%;
+}
+
+.innerRing {
+  position: absolute;
+  inset: 0.8rem;
+  border: 1px solid #493361;
+  border-radius: inherit;
+}
+
+.satellite {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(from 270deg, #d7bdff 0deg, transparent 100deg);
+  mask-image: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 100%);
+}
+
+.satellite::after {
+  position: absolute;
+  top: calc(50% - 3px);
+  left: 0;
+  width: 6px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f5edff;
+  content: "";
+}
+
+.mark {
+  position: relative;
+  filter: drop-shadow(0 0 15px #8b5fc980);
+}
+
+.caption {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  color: #c7b8db;
+  font-size: 0.8125rem;
+}
+
+.wordmark {
+  color: #f5edff;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .satellite {
+    animation: orbit 2.5s linear infinite;
+  }
+
+  @keyframes orbit {
+    to { transform: rotate(1turn); }
+  }
+}
