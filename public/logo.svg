@@ -1,17 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Meridian mark v4 — "The Targeting Globe" (static companion of logo.tsx) -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <defs>
-    <linearGradient id="meridian-globe-grad" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#e3d6ff"/>
-      <stop offset="0.55" stop-color="#b79cff"/>
-      <stop offset="1" stop-color="#7c5cd6"/>
-    </linearGradient>
-  </defs>
-  <g transform="rotate(-18 24 24)" stroke="url(#meridian-globe-grad)" fill="none" stroke-linecap="round">
-    <circle cx="24" cy="24" r="19.5" stroke-width="2.4"/>
-    <ellipse cx="24" cy="24" rx="8.8" ry="19.5" stroke-width="1.9"/>
-    <ellipse cx="24" cy="24" rx="19.5" ry="8.8" stroke-width="1.5" opacity="0.62"/>
-  </g>
-  <circle cx="39.8" cy="8.2" r="2.2" fill="#ffb86b"/>
+  <defs><linearGradient id="g" x1="8" y1="12" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d9ccf5"/><stop offset="1" stop-color="#8b5fc9"/></linearGradient></defs>
+  <path d="M9 39V24a7.5 7.5 0 0 1 15 0v15M24 24a7.5 7.5 0 0 1 15 0v15" stroke="url(#g)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="24" cy="9" r="3.4" fill="#8b5fc9"/>
 </svg>

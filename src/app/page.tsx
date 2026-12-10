@@ -1,3 +1,4 @@
+import { MeridianMark } from "@/components/meridian/landing/logo";
 import dynamicImport from "next/dynamic";
 
 const MeridianRoot = dynamicImport(() => import("@/components/meridian/meridian-root"), {
@@ -12,13 +13,7 @@ const MeridianRoot = dynamicImport(() => import("@/components/meridian/meridian-
         aria-hidden
       />
       <div className="flex flex-col items-center gap-4">
-        <svg width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden className="animate-pulse">
-          <g transform="rotate(-18 24 24)" stroke="#f2ede3" fill="none" strokeLinecap="round">
-            <circle cx="24" cy="24" r="17.5" strokeWidth="1.6" opacity="0.55" />
-            <ellipse cx="24" cy="24" rx="7.9" ry="17.5" strokeWidth="1.6" />
-          </g>
-          <circle cx="36.2" cy="11.8" r="2.6" fill="#8b5fc9" />
-        </svg>
+        <MeridianMark size={40} />
         <span className="mono-label">Meridian</span>
         <div className="h-px w-32 overflow-hidden rounded-full bg-line">
           <div className="shimmer h-full w-full" />

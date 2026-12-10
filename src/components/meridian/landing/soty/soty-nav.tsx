@@ -1,4 +1,5 @@
 "use client";
+import { MeridianMark } from "@/components/meridian/landing/logo";
 
 /*
  * Meridian nav — a thin black glass bar that never hides.
@@ -22,28 +23,12 @@ import { researchNavigation } from "@/lib/research-navigation";
  * Pure SVG, no dependencies. Ivory hairlines, one royal point.
  */
 export function LogoMark({ className }: { className?: string }) {
-  const gid = useId();
   return (
     <span
       className={cn("soty-logo-glow relative inline-flex items-center justify-center", className)}
       aria-hidden
     >
-      <svg viewBox="0 0 36 36" className="size-full" fill="none">
-        {/* globe outline */}
-        <circle cx="18" cy="18" r="13.5" stroke="currentColor" strokeWidth="1.1" />
-        {/* the meridian — the brand line */}
-        <ellipse cx="18" cy="18" rx="6" ry="13.5" stroke="currentColor" strokeWidth="1.3" />
-        {/* equator */}
-        <line x1="4.5" y1="18" x2="31.5" y2="18" stroke="currentColor" strokeWidth="0.9" />
-        {/* the royal point where the meridian crests the ring */}
-        <circle cx="18" cy="4.5" r="2.2" fill={`url(#${gid})`} />
-        <defs>
-          <linearGradient id={gid} x1="15" y1="2" x2="21" y2="8" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#c6b4ea" />
-            <stop offset="1" stopColor="#7c4dd0" />
-          </linearGradient>
-        </defs>
-      </svg>
+      <MeridianMark size={28} className="size-full" />
     </span>
   );
 }

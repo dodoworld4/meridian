@@ -1,19 +1,13 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Meridian mark v5 — "The Intent Globe" (Meridian edition).
- * Meridian lines exist to locate a point on a sphere — exactly what the
- * product does for sales teams. The mark is a tilted wireframe globe in
- * soft lilac strokes on the warm black ground, with a luminous satellite
- * circling it: the qualified prospect Meridian just found.
- *
- * - `animated` orbits the satellite and pulses its glow (paused under
- *   prefers-reduced-motion via the .logo-orbit / .glow-pulse guards in
- *   globals.css).
- * - The static satellite sits at 45 degrees so the mark stays recognizable
- *   at favicon/sidebar sizes.
- * - Strokes use currentColor / tokens, so the mark sits natively on the
- *   dark royal ground of both the site and the tool.
+ * Meridian mark v6 — "The Found Point".
+ * Two arches form a lowercase m; the shared centre stroke is the meridian
+ * line, and the violet point above it is the prospect Meridian located.
+ * - `animated` draws the strokes in once and lets the point breathe
+ *   (disabled under prefers-reduced-motion in globals.css).
+ * - Strokes use currentColor so the mark works on light and dark grounds.
  */
 export function MeridianMark({
   className,
@@ -24,6 +18,7 @@ export function MeridianMark({
   size?: number;
   animated?: boolean;
 }) {
+  const gid = useId().replace(/:/g, "");
   return (
     <svg
       width={size}
@@ -31,28 +26,24 @@ export function MeridianMark({
       viewBox="0 0 48 48"
       fill="none"
       aria-hidden="true"
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0", animated && "m-mark-anim", className)}
     >
-      {/* tilted wireframe sphere */}
-      <g
-        transform="rotate(-18 24 24)"
-        stroke="currentColor"
-        fill="none"
+      <defs>
+        <linearGradient id={`mg${gid}`} x1="8" y1="12" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#d9ccf5" />
+          <stop offset="1" stopColor="#8b5fc9" />
+        </linearGradient>
+      </defs>
+      <path
+        className="m-mark-stroke"
+        d="M9 39V24a7.5 7.5 0 0 1 15 0v15M24 24a7.5 7.5 0 0 1 15 0v15"
+        stroke={`url(#mg${gid})`}
+        strokeWidth="4"
         strokeLinecap="round"
-        className="text-gold"
-      >
-        <circle cx="24" cy="24" r="19.5" strokeWidth="2.4" />
-        <ellipse cx="24" cy="24" rx="8.8" ry="19.5" strokeWidth="1.8" opacity="0.8" className="text-gold2" />
-        <ellipse cx="24" cy="24" rx="19.5" ry="8.8" strokeWidth="1.4" opacity="0.55" className="text-gold2" />
-      </g>
-      {/* signal satellite — the prospect, found */}
-      {animated ? (
-        <g className="logo-orbit">
-          <circle cx="24" cy="1.8" r="2.3" fill="var(--gold)" className="glow-pulse" />
-        </g>
-      ) : (
-        <circle cx="40" cy="8" r="2.3" fill="var(--gold)" />
-      )}
+        strokeLinejoin="round"
+        pathLength={1}
+      />
+      <circle className="m-mark-dot" cx="24" cy="9" r="3.4" fill="#8b5fc9" />
     </svg>
   );
 }
@@ -68,19 +59,10 @@ export function MeridianLogo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <span className="relative inline-flex items-center justify-center">
-        <MeridianMark size={size} className="text-gold" />
-        <span
-          className="pointer-events-none absolute inset-[-6px] rounded-full opacity-60"
-          style={{
-            background: "radial-gradient(closest-side, rgba(139,92,246,0.22), transparent 72%)",
-          }}
-          aria-hidden
-        />
-      </span>
+      <MeridianMark size={size} />
       {!markOnly ? (
-        <span className="text-[17px] font-semibold leading-none tracking-[-0.02em] text-ink">
-          Meridian
+        <span className="text-[17px] font-semibold leading-none tracking-[-0.03em] text-ink">
+          meridian
         </span>
       ) : null}
     </span>
