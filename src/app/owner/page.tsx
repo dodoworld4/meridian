@@ -1,0 +1,109 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+
+type User = { id: string; email: string; name: string | null; company: string | null; plan: string; isDemo: boolean; createdAt: string;
+  payments: { amount: number; provider: string; reference: string; createdAt: string }[] };
+type Lead = { id: string; firstName: string; lastName: string; email: string; company: string; jobTitle: string; salesTeamSize: string | null; status: string; createdAt: string };
+
+const day = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const box = { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 14 } as const;
+
+export default function OwnerPage() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [tab, setTab] = useState<"users" | "waitlist">("users");
+  const [q, setQ] = useState("");
+  const [state, setState] = useState<"loading" | "ok" | "denied" | "error">("loading");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  async function load() {
+    const res = await fetch("/api/admin/users", { cache: "no-store" });
+    if (res.status === 401 || res.status === 404) return setState("denied");
+    if (!res.ok) return setState("error");
+    const data = await res.json();
+    setUsers(data.users); setLeads(data.waitlist); setState("ok");
+  }
+  useEffect(() => { load(); }, []);
+
+  async function setPlan(u: User, plan: "free" | "pro" | "scale") {
+    let amountUsd: number | undefined; let reference: string | undefined;
+    if (plan !== "free") {
+      const amt = window.prompt(`Activate ${plan.toUpperCase()} for ${u.email}.\nAmount paid in USD (leave blank to skip the payment record):`, plan === "pro" ? "49" : "249");
+      if (amt === null) return;
+      amountUsd = amt.trim() ? Number(amt) : undefined;
+      reference = window.prompt("Payment reference (Razorpay / UPI ID), optional:", "") || undefined;
+    } else if (!window.confirm(`Move ${u.email} back to Free?`)) return;
+    setBusy(u.id);
+    const res = await fetch(`/api/admin/users/${u.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, amountUsd, reference }) });
+    setBusy(null);
+    if (!res.ok) return window.alert("Could not update the plan. Try again.");
+    load();
+  }
+
+  const s = q.trim().toLowerCase();
+  const shownUsers = useMemo(() => users.filter((u) => !s || [u.email, u.name, u.company].some((v) => v?.toLowerCase().includes(s))), [users, s]);
+  const shownLeads = useMemo(() => leads.filter((l) => !s || [l.email, l.firstName, l.lastName, l.company].some((v) => v?.toLowerCase().includes(s))), [leads, s]);
+  const paid = users.filter((u) => u.plan !== "free").length;
+  const week = users.filter((u) => Date.now() - new Date(u.createdAt).getTime() < 7 * 864e5).length;
+
+  if (state !== "ok") {
+    const msg = state === "loading" ? "Loading…" : state === "denied" ? "This page is only for the Meridian owner. Sign in with the owner account." : "Something went wrong loading signups.";
+    return <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "var(--bgbg)", color: "var(--inkmuted)" }}>{msg}</main>;
+  }
+
+  return (
+    <main style={{ minHeight: "100vh", background: "var(--bgbg)", color: "var(--ink)", padding: "32px 20px" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em" }}>Owner dashboard</h1>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, margin: "20px 0" }}>
+          {[["Signups", users.length], ["Paid", paid], ["New this week", week], ["Waitlist", leads.length]].map(([k, v]) => (
+            <div key={k} style={{ ...box, padding: 16 }}><div style={{ color: "var(--inkfaint)", fontSize: 13 }}>{k}</div><div style={{ fontSize: 26, fontWeight: 600 }}>{v}</div></div>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+          {(["users", "waitlist"] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: 10, border: "1px solid var(--line2)", background: tab === t ? "var(--primary)" : "transparent", color: tab === t ? "#fff" : "var(--ink)" }}>
+              {t === "users" ? "Signups" : "Waitlist"}
+            </button>
+          ))}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email, name, company" style={{ flex: 1, minWidth: 200, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--line2)", background: "var(--bg2)", color: "var(--ink)" }} />
+        </div>
+        <div style={{ ...box, overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <thead><tr style={{ textAlign: "left", color: "var(--inkfaint)" }}>
+              {(tab === "users" ? ["Email", "Name / company", "Joined", "Plan", "Last payment", ""] : ["Email", "Name / company", "Role", "Team size", "Joined", "Status"]).map((h) => <th key={h} style={{ padding: "12px 14px", fontWeight: 500 }}>{h}</th>)}
+            </tr></thead>
+            <tbody>
+              {tab === "users" ? shownUsers.map((u) => (
+                <tr key={u.id} style={{ borderTop: "1px solid var(--line)" }}>
+                  <td style={{ padding: "12px 14px" }}>{u.email}{u.isDemo ? " (demo)" : ""}</td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{[u.name, u.company].filter(Boolean).join(" · ") || "—"}</td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{day(u.createdAt)}</td>
+                  <td style={{ padding: "12px 14px" }}><span style={{ padding: "3px 9px", borderRadius: 99, background: u.plan === "free" ? "var(--secondary)" : "var(--goldsoft)", color: u.plan === "free" ? "var(--inkmuted)" : "var(--gold)" }}>{u.plan}</span></td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{u.payments[0] ? `$${u.payments[0].amount / 100} · ${day(u.payments[0].createdAt)}` : "—"}</td>
+                  <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                    {u.plan === "free" ? (
+                      <button disabled={busy === u.id} onClick={() => setPlan(u, "pro")} style={{ padding: "6px 12px", borderRadius: 8, background: "var(--primary)", color: "#fff", border: 0 }}>Activate Pro</button>
+                    ) : (
+                      <button disabled={busy === u.id} onClick={() => setPlan(u, "free")} style={{ padding: "6px 12px", borderRadius: 8, background: "transparent", color: "var(--inkmuted)", border: "1px solid var(--line2)" }}>Downgrade</button>
+                    )}
+                  </td>
+                </tr>
+              )) : shownLeads.map((l) => (
+                <tr key={l.id} style={{ borderTop: "1px solid var(--line)" }}>
+                  <td style={{ padding: "12px 14px" }}>{l.email}</td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{l.firstName} {l.lastName} · {l.company}</td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{l.jobTitle}</td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{l.salesTeamSize || "—"}</td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{day(l.createdAt)}</td>
+                  <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{l.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(tab === "users" ? shownUsers : shownLeads).length === 0 && <p style={{ padding: 20, color: "var(--inkfaint)" }}>No results.</p>}
+        </div>
+      </div>
+    </main>
+  );
+}
