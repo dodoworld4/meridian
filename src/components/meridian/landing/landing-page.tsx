@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, FileSearch, Mail, Target } from "lucide-react";
 import ResearchPreview from "@/components/meridian/auth/research-preview";
 import { SotyNav } from "./soty/soty-nav";
 import { MeridianLogo } from "./logo";
@@ -18,21 +18,38 @@ export default function LandingPage({ onNavigate, signedIn }: {
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
-    <div id="top" className="soty meridian-short-home min-h-screen">
+    <div id="top" className="soty meridian-short-home meridian-editorial-home min-h-screen">
       <ScrollProgress />
       <SotyNav onNavigate={onNavigate} />
       <main>
         <section className="meridian-short-hero meridian-research-hero relative isolate">
           <HeroParticles />
-          <div className="meridian-short-frame relative z-10">
+          <div className="meridian-short-frame meridian-editorial-frame relative z-10">
             <div className="meridian-short-copy mx-auto max-w-5xl text-center">
-              <h1>Tell us who you sell to.<br /><em>Meet your next prospect.</em></h1>
-              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Meridian searches public sources for people who fit your offer and shows you the evidence behind the match.</p>
+              <h1>Better outreach starts<br className="hidden sm:block" /> with <em>better research.</em></h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Find named prospects, see why they fit, and turn the research into a campaign and a first email.</p>
             </div>
-            <div id="hero-live-search" className="meridian-hero-search mx-auto mt-4 max-w-xl">
+            <div id="hero-live-search" className="meridian-hero-search meridian-editorial-search mx-auto mt-6 max-w-[40rem]">
               <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />
             </div>
             <DashboardPreview onOpen={() => onNavigate("app")} />
+          </div>
+        </section>
+        <section className="meridian-short-frame meridian-editorial-features py-10" aria-label="What you can do in Meridian">
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              { icon: FileSearch, title: "Find the right people", text: "Start with a buyer brief and see the public sources behind each match.", href: "/research/product" },
+              { icon: Target, title: "Build your campaign", text: "Keep the people, evidence, and targeting brief together.", href: "/research/method" },
+              { icon: Mail, title: "Draft with context", text: "Use a prospect’s research to write a first email worth reviewing.", href: "/#/app/campaigns" },
+            ].map(({ icon: Icon, title, text, href }, index) => (
+              <Reveal key={title} delay={index * 55} className="h-full">
+                <Link href={href} className="meridian-editorial-feature">
+                  <Icon size={19} aria-hidden />
+                  <div><h2 className="text-base font-semibold">{title}</h2><p className="mt-1 text-sm text-inkmuted">{text}</p></div>
+                  <ArrowUpRight size={15} className="ml-auto shrink-0 text-inkfaint" aria-hidden />
+                </Link>
+              </Reveal>
+            ))}
           </div>
         </section>
         <FlowBand />

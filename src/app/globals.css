@@ -1656,3 +1656,76 @@
   .meridian-hero-particles i { transform:rotate(-27deg); transition:none; }
   .meridian-demo-step { animation:none; }
 }
+
+/* Meridian’s public editorial layout */
+.meridian-editorial-home { background:#fcfcfa; }
+.meridian-editorial-home > header > div {
+  background:#fcfcfaf5;
+  border-color:#e8e7e0;
+}
+.meridian-editorial-home > header .hud {
+  font-family:var(--font-sans);
+  font-size:.875rem;
+  letter-spacing:0;
+  text-transform:none;
+}
+.meridian-editorial-home > header .soty-wordmark {
+  font-family:var(--font-sans);
+  font-size:1.05rem;
+  font-weight:650;
+  letter-spacing:-.04em;
+  text-transform:none;
+}
+.meridian-editorial-home .meridian-short-hero.meridian-research-hero {
+  margin:4.7rem clamp(.65rem,2.5vw,2rem) 0;
+  padding:clamp(2.5rem,5vw,4.4rem) 0 clamp(1.15rem,3.5vw,3rem);
+  border:1px solid #ebe9e1;
+  border-radius:clamp(1rem,3vw,2.25rem);
+  background:radial-gradient(ellipse at 50% 2%,#fffdf7,#f3f4ed 90%);
+}
+.meridian-editorial-frame { width:min(calc(100% - 1.5rem),72rem); }
+.meridian-editorial-home .meridian-short-copy h1 {
+  font-family:var(--font-instrument-serif),Georgia,serif; font-weight:400;
+  font-size:clamp(2.85rem,6vw,5.7rem); line-height:.95; letter-spacing:-.038em;
+}
+.meridian-editorial-home .meridian-short-copy em { color:#47644f; font-weight:400; }
+.meridian-editorial-search > section { max-width:none; }
+.meridian-editorial-search form {
+  display:grid;
+  gap:.55rem;
+  align-items:center;
+  margin:0;
+  padding:.65rem .75rem;
+  text-align:left;
+  border-color:#d8dfd3;
+  border-radius:1rem;
+  box-shadow:0 7px 20px #304d2910;
+}
+.meridian-editorial-search form :is(textarea,p,div) { margin:0; }
+.meridian-editorial-search form textarea { min-height:3rem; background:#f9faf7; }
+.meridian-editorial-home .meridian-dashboard-stage {
+  border-color:#d1ded5;
+  margin-top:clamp(1.25rem,3vw,2rem);
+  background:
+    radial-gradient(ellipse at 3% 80%,#b5cbad 0%,transparent 60%),
+    radial-gradient(ellipse at 91% 9%,#c7c0df 0%,transparent 58%),
+    linear-gradient(125deg,#e9eed7,#d7e5df 56%,#e9e4f1);
+}
+.meridian-editorial-home .meridian-dashboard-frame { border-color:#c8d4ca; box-shadow:0 17px 42px #3e53432b,0 6px 0 #b4c9b4; }
+.meridian-editorial-feature {
+  display:flex; height:100%; gap:.85rem; align-items:flex-start;
+  border:1px solid #e2e5da; border-radius:1rem; padding:1.15rem;
+  background:#f9faf5; color:var(--ink);
+  transition:translate .21s ease,border-color .21s ease,background-color .21s ease;
+}
+.meridian-editorial-feature > svg:first-child { color:#47644f; flex:none; }
+.meridian-editorial-feature:is(:hover,:focus-visible) { translate:0 -3px; border-color:#b5c8ab; background:#f0f5e9; }
+@media (min-width:640px) {
+  .meridian-editorial-search form { grid-template-columns:minmax(0,1fr) auto; }
+  .meridian-editorial-search form :is(label,p) { grid-column:1 / -1; }
+  .meridian-editorial-search form > div { grid-column:2; grid-row:2; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .meridian-editorial-feature { transition:none; }
+  .meridian-editorial-feature:is(:hover,:focus-visible) { translate:none; }
+}
