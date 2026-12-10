@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import {
@@ -480,6 +481,12 @@ export default function AuthView({
                 {error}
               </p>
             )}
+            <p className="mt-5 text-center text-xs text-inkmuted">
+              By creating an account, you agree to the{" "}
+              <Link href="/terms" target="_blank" rel="noopener" className="text-ink underline underline-offset-4">Terms of Service</Link>{" "}
+              and acknowledge the{" "}
+              <Link href="/privacy" target="_blank" rel="noopener" className="text-ink underline underline-offset-4">Privacy Policy</Link>.
+            </p>
           </div>
         </div>
 
