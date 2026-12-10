@@ -8,7 +8,7 @@ import { keepResearchHandoff, type PreviewResult } from "@/lib/research-handoff"
 
 type Preview = PreviewResult & { token: string; expiresAt: number };
 
-export default function ResearchPreview({ onContinue, signedIn }: { onContinue: () => void; signedIn: boolean }) {
+export default function ResearchPreview({ onContinue, signedIn, embedded = false }: { onContinue: () => void; signedIn: boolean; embedded?: boolean }) {
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Preview | null>(null);
@@ -45,8 +45,8 @@ export default function ResearchPreview({ onContinue, signedIn }: { onContinue: 
 
   return (
     <section aria-labelledby="preview-heading" className="w-full max-w-[36rem]">
-      <h2 id="preview-heading" className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">Try prospect research</h2>
-      <p className="mt-2 text-sm leading-relaxed text-inkmuted">Describe your offer and buyer. Meridian will search public sources and show a small preview.</p>
+      <h2 id="preview-heading" className={embedded ? "sr-only" : "font-serif text-3xl tracking-tight text-ink sm:text-4xl"}>Try prospect research</h2>
+      {!embedded && <p className="mt-2 text-sm leading-relaxed text-inkmuted">Describe your offer and buyer. Meridian will search public sources and show a small preview.</p>}
       <form onSubmit={submit} className="mt-5 rounded-xl border border-goldline bg-panel p-3.5 shadow-xl sm:p-4">
         <label className="block text-sm font-medium" htmlFor="preview-buyer-brief">What are you selling, and who buys it?</label>
         <textarea id="preview-buyer-brief" className="mt-2 min-h-24 w-full resize-y rounded-md border border-line bg-bg2 p-3 text-sm text-ink"
@@ -55,7 +55,7 @@ export default function ResearchPreview({ onContinue, signedIn }: { onContinue: 
         <p id="preview-privacy" className="mt-1.5 text-xs text-inkmuted">Use business context you’re comfortable sending to public search.</p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : "Find a prospect"}</Button>
-          <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>
+          {!embedded && <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>}
         </div>
       </form>
       {busy && <p role="status" className="mt-4 text-sm text-inkmuted">Looking for a named match and source evidence.</p>}

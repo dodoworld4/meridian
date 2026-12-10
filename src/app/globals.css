@@ -1523,3 +1523,11 @@
   .meridian-scene-object { transition:none; transform:rotateX(3deg) rotateY(-5deg); }
   .meridian-scene-chip { animation:none; }
 }
+
+.meridian-research-hero { padding-top:clamp(7.4rem,10vw,9rem); }
+.meridian-research-hero .meridian-short-copy h1 { font-size:clamp(2.55rem,6vw,5.85rem); }
+.meridian-hero-workbench .meridian-scene { min-height:335px; }
+.meridian-hero-workbench .meridian-scene-orbit { animation:meridian-orbit-drift 9s ease-in-out infinite alternate; }
+@keyframes meridian-orbit-drift { from { transform:rotate(-22deg); } to { transform:rotate(-13deg) scale(1.06); } }
+@media (max-width:1023px) { .meridian-hero-workbench .meridian-scene { min-height:280px; } }
+@media (prefers-reduced-motion:reduce) { .meridian-hero-workbench .meridian-scene-orbit { animation:none; } }

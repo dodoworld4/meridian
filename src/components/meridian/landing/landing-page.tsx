@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Fingerprint, Layers3 } from "lucide-react";
 import { type PointerEvent } from "react";
+import ResearchPreview from "@/components/meridian/auth/research-preview";
 import { SotyNav } from "./soty/soty-nav";
 import { MeridianLogo } from "./logo";
 import { researchNavigation } from "@/lib/research-navigation";
@@ -54,7 +55,8 @@ function ProspectScene() {
   );
 }
 
-export default function LandingPage({ onNavigate }: {
+export default function LandingPage({ onNavigate, signedIn }: {
+  signedIn: boolean;
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
@@ -62,17 +64,19 @@ export default function LandingPage({ onNavigate }: {
       <ScrollProgress />
       <SotyNav onNavigate={onNavigate} />
       <main>
-        <section className="meridian-short-hero">
-          <div className="meridian-short-frame grid items-center gap-5 lg:grid-cols-[1.03fr_0.97fr] lg:gap-10">
-            <div className="meridian-short-copy">
-              <h1>Find the person.<br /><em>Know why now.</em></h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-[#d0c2d9]">Find named B2B prospects, see the evidence behind the match, and draft the first message.</p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <button type="button" onClick={() => onNavigate("login")} className="soty-btn-royal meridian-short-action">Try live research <ArrowUpRight size={16} aria-hidden="true" /></button>
-                <Link href="/research/product" className="meridian-short-link text-sm">Explore the product</Link>
-              </div>
+        <section className="meridian-short-hero meridian-research-hero">
+          <div className="meridian-short-frame">
+            <div className="meridian-short-copy mx-auto max-w-5xl text-center">
+              <h1>Tell us who you sell to.<br /><em>Meet your next prospect.</em></h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#d0c2d9] sm:text-lg">Meridian searches public sources for people who fit your offer and shows you the evidence behind the match.</p>
             </div>
-            <ProspectScene />
+            <div className="meridian-hero-workbench mx-auto mt-7 grid max-w-5xl items-start gap-3 lg:grid-cols-2 lg:gap-10">
+              <div className="z-10 mx-auto w-full max-w-[36rem]">
+                <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />
+                <Link href="/research/product" className="meridian-short-link mt-4 text-sm">Explore the product <ArrowUpRight size={14} aria-hidden="true" /></Link>
+              </div>
+              <ProspectScene />
+            </div>
           </div>
         </section>
         <SotyProductPreview />
