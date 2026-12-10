@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { chatJson } from "@/lib/ai";
+import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tavilySearch } from "@/lib/llm";
 import { clientIp, guard } from "@/lib/rate-limit";
@@ -32,9 +33,9 @@ async function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> 
   }
 }
 
-async function reservePreview(ip: string, secret: string) {
+async function reservePreview(identity: string, secret: string) {
   const day = new Date().toISOString().slice(0, 10);
-  const bucket = createHmac("sha256", secret).update("research-preview:" + day + ":" + ip).digest("hex");
+  const bucket = createHmac("sha256", secret).update("research-preview:" + day + ":" + identity).digest("hex");
   await db.$transaction(async (tx) => {
     await tx.$executeRaw`DELETE FROM "PublicResearchBudget" WHERE "day" < ${day}::date - 7`;
     for (const [key, limit] of [["global", 150], [bucket, 4]] as const) {
@@ -65,7 +66,8 @@ function redactContactDetails(text: string) {
 }
 
 export async function POST(req: NextRequest) {
-  const blocked = guard(req, { name: "public-research-preview", max: 3, windowMs: 60_000 });
+  const user = await getSessionUser(req);
+  const blocked = guard(req, { name: "public-research-preview", max: 3, windowMs: 60_000, scope: user ? "user" : "ip", userId: user?.id });
   if (blocked) return blocked;
   const parsed = await parseBody(req, input);
   if (!parsed.ok) return NextResponse.json({ error: "Describe what you sell and who buys it in 20 to 360 characters." }, { status: 400 });
@@ -74,7 +76,7 @@ export async function POST(req: NextRequest) {
   if (!secret || !process.env.TAVILY_API_KEY) return NextResponse.json({ error: "Live research previews are temporarily unavailable." }, { status: 503 });
 
   try {
-    await reservePreview(clientIp(req), secret);
+    await reservePreview(user ? "user:" + user.id : clientIp(req), secret);
     const brief = parsed.data.brief.replace(/\s+/g, " ");
     const target = brief.match(/\b(?:to|for)\s+([^.!?]{12,})/i)?.[1] ?? brief;
     const hits = await withDeadline(tavilySearch(target.slice(0, 240) + " company leadership team bio", 7, null), 8000);
@@ -105,7 +107,7 @@ export async function POST(req: NextRequest) {
     const first = sources[0];
     return NextResponse.json(issueResearchHandoff(brief, { kind: "source", excerpt: redactContactDetails(first.snippet.slice(0, 315)), source: { title: first.title, url: first.url } }, secret));
   } catch (err) {
-    if (err instanceof PreviewLimit) return NextResponse.json({ error: "The preview allowance for today has been reached. Sign in to continue researching." }, { status: 429 });
+    if (err instanceof PreviewLimit) return NextResponse.json({ error: user ? "You’ve reached today’s preview allowance. Start a campaign to continue researching." : "The preview allowance for today has been reached. Sign in to continue researching." }, { status: 429 });
     console.error("Public research preview failed", err instanceof Error ? err.name : "Unknown error");
     return NextResponse.json({ error: "The search provider could not complete this preview. Try again shortly." }, { status: 503 });
   }
