@@ -1809,3 +1809,14 @@
 .meridian-result-block .text-xs { color:#344358; font-size:.85rem; }
 .meridian-product-home .meridian-dashboard-stage { animation:meridian-live-rise .6s ease-out both; }
 @media (prefers-reduced-motion:reduce) { .meridian-product-home .meridian-dashboard-stage { animation:none; } }
+
+/* Keep public copy clearly visible even before the first scroll. */
+.meridian-product-home .soty-mask > span { transform:none; }
+.meridian-product-home main .hud {
+  font-size:.8rem; font-weight:600; letter-spacing:.095em;
+}
+.meridian-product-home main :is(.meridian-editorial-feature,#managed-research,#flow,#command,#pricing,#faq) p:not(.hud) { font-size:1rem; }
+.meridian-product-home .meridian-demo-step,.meridian-product-home .workspace-stagger > * { animation-name:meridian-live-rise; }
+@media (prefers-reduced-motion:reduce) {
+  .meridian-product-home .meridian-demo-step,.meridian-product-home .workspace-stagger > * { animation:none; }
+}

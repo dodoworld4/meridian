@@ -304,7 +304,7 @@ export function SotyCta({ onNavigate }: { onNavigate: (v: "signup" | "app") => v
                 className="soty-display text-[clamp(52px,7.4vw,124px)]"
                 lines={[<>Start <em className="text-[var(--soty-acid)]">closing.</em></>]}
               />
-              <p className="soty-grotesk mt-8 max-w-[520px] text-[15.5px] leading-relaxed text-[rgba(241,234,246,0.65)]">
+              <p className="soty-grotesk mt-8 max-w-[520px] text-[15.5px] leading-relaxed text-inkmuted">
                 Describe your ICP once and watch the first researched, intent-based
                 campaign build itself. Free plan included — upgrade only when your
                 volume outgrows it.
@@ -322,12 +322,12 @@ export function SotyCta({ onNavigate }: { onNavigate: (v: "signup" | "app") => v
                 </Magnetic>
               </div>
               <div className="mt-12 max-w-[560px]">
-                <p className="hud mb-5 flex items-center gap-3 text-[rgba(241,234,246,0.55)]">
+                <p className="hud mb-5 flex items-center gap-3 text-inkmuted">
                   <span className="inline-block h-px w-8 bg-[rgba(198,180,234,0.5)]" aria-hidden />
                   Or — join the early-access list
                 </p>
                 <WaitlistForm />
-                <p className="hud mt-3 text-[rgba(241,234,246,0.5)]">
+                <p className="hud mt-3 text-inkmuted">
                   Limited cohorts each month — we email you when yours opens
                 </p>
               </div>

@@ -122,7 +122,7 @@ export function ProductBand({ onNavigate }: { onNavigate: (v: "signup" | "app") 
                   <h3 className="soty-display mt-10 text-[24px] text-[var(--soty-paper)] md:text-[27px]">
                     {cap.title}
                   </h3>
-                  <p className="soty-grotesk mt-4 max-w-[440px] text-[14.5px] leading-relaxed text-[var(--soty-mut)]">
+                  <p className="soty-grotesk mt-4 max-w-[440px] text-base leading-relaxed text-[var(--soty-mut)]">
                     {cap.body}
                   </p>
                 </article>
@@ -214,11 +214,11 @@ export function FlowBand() {
           {STEPS.map((step, i) => (
             <Reveal key={step.n} delay={i * 100}>
               <div className="border-t border-[rgba(198,180,234,0.35)] pt-7">
-                <p className="soty-display text-[clamp(48px,5vw,84px)] leading-none text-[rgba(198,180,234,0.22)]">
+                <p className="soty-display text-[clamp(48px,5vw,84px)] leading-none text-gold">
                   {step.n}
                 </p>
                 <h3 className="soty-display mt-6 text-[22px] text-[var(--soty-paper)]">{step.title}</h3>
-                <p className="soty-grotesk mt-3 text-[14.5px] leading-relaxed text-[rgba(241,234,246,0.60)]">
+                <p className="soty-grotesk mt-3 text-base leading-relaxed text-ink">
                   {step.body}
                 </p>
               </div>
@@ -302,7 +302,7 @@ export function CommandBand() {
                       <span className="hud mt-0.5 shrink-0 border border-[rgba(198,180,234,0.45)] px-2 py-1 text-[var(--soty-acid)]">
                         {row.tag}
                       </span>
-                      <p className="soty-grotesk max-w-[440px] text-[14.5px] text-[var(--soty-paper)]/90">
+                      <p className="soty-grotesk max-w-[440px] text-base text-[var(--soty-paper)]/90">
                         {row.text}
                       </p>
                     </div>
@@ -330,7 +330,7 @@ export function CommandBand() {
                     <h3 className="soty-display mt-6 text-[24px] text-[var(--soty-paper)]">
                       {card.title}
                     </h3>
-                    <p className="soty-grotesk mt-3 text-[14.5px] leading-relaxed text-[var(--soty-mut)]">
+                    <p className="soty-grotesk mt-3 text-base leading-relaxed text-[var(--soty-mut)]">
                       {card.body}
                     </p>
                   </div>
