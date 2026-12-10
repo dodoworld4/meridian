@@ -8,7 +8,7 @@ import { MeridianLogo } from "./logo";
 import { researchNavigation } from "@/lib/research-navigation";
 import { Reveal, ScrollProgress } from "./soty/soty-fx";
 import { DashboardPreview } from "./dashboard-preview";
-import { HeroParticles } from "./hero-particles";
+import LiveResultPanel from "./live-result-panel";
 import { FlowBand, CommandBand } from "./soty/soty-bands";
 import { ManagedResearch } from "./managed-research";
 import { SotyPricing, SotyFaq } from "./soty/soty-close";
@@ -18,23 +18,28 @@ export default function LandingPage({ onNavigate, signedIn }: {
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
-    <div id="top" className="soty meridian-short-home meridian-editorial-home meridian-orbital-home min-h-screen">
+    <div id="top" className="soty meridian-short-home meridian-editorial-home meridian-product-home min-h-screen">
       <ScrollProgress />
       <SotyNav onNavigate={onNavigate} />
       <main>
-        <section className="meridian-short-hero meridian-research-hero relative isolate">
-          <HeroParticles />
-          <div className="meridian-orbital-halo" aria-hidden="true"><i /><i /></div>
-          <div className="meridian-short-frame meridian-editorial-frame relative z-10">
-            <div className="meridian-short-copy mx-auto max-w-5xl text-center">
-              <h1>Find prospects.<br className="hidden sm:block" /> <em>Write emails backed by research.</em></h1>
-              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Find named decision-makers, see why they fit, and use the sources to build a campaign and draft the first email.</p>
-            </div>
-            <div id="hero-live-search" className="meridian-hero-search meridian-editorial-search mx-auto mt-6 max-w-[40rem]">
-              <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />
-            </div>
-            <DashboardPreview onOpen={() => onNavigate("app")} />
+        <section className="meridian-product-hero" aria-label="Find and research prospects">
+          <div className="meridian-short-frame">
+            <ResearchPreview signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")}
+              previewLayout={({ form, result, busy, action }) => (
+                <div className="meridian-product-grid">
+                  <div id="hero-live-search" className="meridian-product-copy">
+                    <h1>Find the right person.<br /> <span>Know why to reach out.</span></h1>
+                    <p className="mt-4 max-w-md text-lg leading-relaxed text-inkmuted">Describe what you sell. Meridian searches public sources for a prospect and shows you why they might be a fit.</p>
+                    {form}
+                  </div>
+                  <LiveResultPanel result={result} busy={busy} action={action} />
+                </div>
+              )} />
           </div>
+        </section>
+        <section className="meridian-short-frame meridian-product-walkthrough" aria-labelledby="product-walkthrough-title">
+          <h2 id="product-walkthrough-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">From prospect to first email</h2>
+          <DashboardPreview onOpen={() => onNavigate("app")} />
         </section>
         <section className="meridian-short-frame meridian-editorial-features py-10" aria-label="What you can do in Meridian">
           <div className="grid gap-4 md:grid-cols-3">

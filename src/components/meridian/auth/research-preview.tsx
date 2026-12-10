@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -8,7 +8,18 @@ import { keepResearchHandoff, type PreviewResult } from "@/lib/research-handoff"
 
 type Preview = PreviewResult & { token: string; expiresAt: number };
 
-export default function ResearchPreview({ onContinue, signedIn, embedded = false }: { onContinue: () => void; signedIn: boolean; embedded?: boolean }) {
+type PreviewLayout = (parts: {
+  form: ReactNode;
+  result: PreviewResult | null;
+  busy: boolean;
+  action: ReactNode;
+}) => ReactNode;
+
+export default function ResearchPreview({ onContinue, signedIn, previewLayout }: {
+  onContinue: () => void;
+  signedIn: boolean;
+  previewLayout?: PreviewLayout;
+}) {
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Preview | null>(null);
@@ -43,10 +54,8 @@ export default function ResearchPreview({ onContinue, signedIn, embedded = false
     }
   }
 
-  return (
-    <section aria-labelledby="preview-heading" className="w-full max-w-[36rem]">
-      <h2 id="preview-heading" className={embedded ? "sr-only" : "font-serif text-3xl tracking-tight text-ink sm:text-4xl"}>Try prospect research</h2>
-      {!embedded && <p className="mt-2 text-sm leading-relaxed text-inkmuted">Describe your offer and buyer. Meridian will search public sources and show a small preview.</p>}
+  const searchForm = (
+    <>
       <form onSubmit={submit} className="mt-5 rounded-xl border border-goldline bg-panel p-3.5 shadow-xl sm:p-4">
         <label className="block text-sm font-medium" htmlFor="preview-buyer-brief">What are you selling, and who buys it?</label>
         <textarea id="preview-buyer-brief" className="mt-2 min-h-24 w-full resize-y rounded-md border border-line bg-bg2 p-3 text-sm text-ink"
@@ -55,11 +64,33 @@ export default function ResearchPreview({ onContinue, signedIn, embedded = false
         <p id="preview-privacy" className="mt-1.5 text-xs text-inkmuted">Use business context you’re comfortable sending to public search.</p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : "Find a prospect"}</Button>
-          {!embedded && <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>}
+          {!previewLayout && <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>}
         </div>
       </form>
-      {busy && <p role="status" className="mt-4 text-sm text-inkmuted">Looking for a named match and source evidence.</p>}
       {error && <p role="alert" className="mt-4 text-sm text-ink">{error}</p>}
+    </>
+  );
+  const continueAction = result ? (
+    <Button type="button" className="mt-4" onClick={() => {
+          try {
+            if (!result) return;
+            const { token, expiresAt, ...preview } = result;
+            keepResearchHandoff({ brief, result: preview, token, expiresAt });
+            onContinue();
+          } catch {
+            setError("Allow session storage in this browser to carry your preview into the workspace.");
+          }
+        }}>{signedIn ? "Continue in workspace" : "Keep this search and continue"}</Button>
+  ) : null;
+
+  if (previewLayout) return previewLayout({ form: searchForm, result, busy, action: continueAction });
+
+  return (
+    <section aria-labelledby="preview-heading" className="w-full max-w-[36rem]">
+      <h2 id="preview-heading" className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">Try prospect research</h2>
+      <p className="mt-2 text-sm leading-relaxed text-inkmuted">Describe your offer and buyer. Meridian will search public sources and show a small preview.</p>
+      {searchForm}
+      {busy && <p role="status" className="mt-4 text-sm text-inkmuted">Looking for a named match and source evidence.</p>}
       {result && <div aria-live="polite" className="mt-4 rounded-xl border border-line bg-panel p-4">
         {result.kind === "empty" ? <p className="text-sm text-inkmuted">No usable sources turned up. Try a more specific buyer role or industry.</p> : (
           <>
@@ -78,15 +109,7 @@ export default function ResearchPreview({ onContinue, signedIn, embedded = false
             
           </>
         )}
-        <Button type="button" className="mt-4" onClick={() => {
-          try {
-            const { token, expiresAt, ...preview } = result;
-            keepResearchHandoff({ brief, result: preview, token, expiresAt });
-            onContinue();
-          } catch {
-            setError("Allow session storage in this browser to carry your preview into the workspace.");
-          }
-        }}>{signedIn ? "Continue in workspace" : "Keep this search and continue"}</Button>
+        {continueAction}
         {!signedIn && <p className="mt-2 text-xs text-inkmuted">Sign in or create an account in this tab to pick up here.</p>}
       </div>}
     </section>
