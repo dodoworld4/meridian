@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Instrument_Sans, Instrument_Serif, IBM_Plex_Mono, Fraunces } from "next/font/google";
 import "./globals.css";
+import "@/styles/landing-polish.css";
 import { Toaster } from "@/components/ui/toaster";
 
 /*

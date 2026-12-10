@@ -63,10 +63,13 @@ export default function LandingPage({ onNavigate, signedIn }: {
         <Reveal><ManagedResearch /></Reveal>
         <Reveal><SotyPricing onNavigate={onNavigate} /></Reveal>
         <SotyFaq />
-        <Reveal as="section" className="meridian-short-frame border-t border-line py-14 sm:py-20">
-          <h2 className="soty-display text-4xl sm:text-5xl">Start with one prospect.</h2>
-          <p className="mt-3 max-w-xl text-inkmuted">Describe your buyer, review a public source, and bring your first search into your workspace.</p>
-          <button type="button" onClick={() => onNavigate("signup")} className="soty-btn-royal meridian-short-action mt-6">Create a workspace <ArrowUpRight size={16} aria-hidden="true" /></button>
+        <Reveal as="section" className="meridian-short-frame py-14 sm:py-20">
+          <div className="meridian-cta-band">
+            <p className="meridian-cta-eyebrow">Get started</p>
+            <h2 className="soty-display mt-4 text-4xl sm:text-5xl">Start with one prospect.</h2>
+            <p className="mt-3 max-w-xl text-inkmuted">Describe your buyer, review a public source, and bring your first search into your workspace.</p>
+            <button type="button" onClick={() => onNavigate("signup")} className="soty-btn-royal meridian-short-action mt-6">Create a workspace <ArrowUpRight size={16} aria-hidden="true" /></button>
+          </div>
         </Reveal>
       </main>
       <footer className="border-t border-line">

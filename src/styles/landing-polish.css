@@ -1,0 +1,98 @@
+/* ============================================================
+   Meridian — landing polish (design/landing-polish)
+   Small, additive refinements to the product-first homepage.
+   Everything here is scoped to the public landing shell so the
+   workspace and other routes stay untouched.
+   ============================================================ */
+
+/* Hero — give the second headline line a calm blue depth instead of
+   a flat fill. Static gradient, no motion involved. */
+.meridian-product-home .meridian-product-copy h1 span {
+  background: linear-gradient(105deg, #214bc4 0%, #4472e4 58%, #1a3fa8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Feature cards — a whisper of resting depth so the hover lift reads. */
+.meridian-product-home .meridian-editorial-feature {
+  box-shadow: 0 1px 2px rgba(23, 59, 116, 0.05);
+  transition:
+    translate 0.21s ease,
+    border-color 0.21s ease,
+    background-color 0.21s ease,
+    box-shadow 0.21s ease;
+}
+.meridian-product-home .meridian-editorial-feature:is(:hover, :focus-visible) {
+  box-shadow: 0 14px 30px -14px rgba(23, 59, 116, 0.22);
+}
+
+/* Closing CTA — one contained band instead of a bare top rule.
+   Recuts the dashboard-stage panel language (soft blue washes on a
+   rounded card) for the final call to action. */
+.meridian-cta-band {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(2.25rem, 5vw, 3.75rem) clamp(1.25rem, 4vw, 3rem);
+  border: 1px solid #c9d8f3;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(ellipse at 50% 0%, #ffffff 0%, transparent 55%),
+    radial-gradient(ellipse at 16% 100%, #dbe7fa 0%, transparent 52%),
+    radial-gradient(ellipse at 86% 90%, #e2eafb 0%, transparent 55%),
+    linear-gradient(165deg, #f3f7ff, #eef3fd 72%);
+  box-shadow: 0 18px 44px rgba(21, 57, 119, 0.1);
+}
+.meridian-cta-band .meridian-cta-eyebrow {
+  margin: 0;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #214bc4;
+}
+.meridian-cta-band h2 {
+  color: #111827;
+}
+.meridian-cta-band p:not(.meridian-cta-eyebrow) {
+  color: #263346;
+}
+.meridian-cta-band .soty-btn-royal {
+  background: #214bc4;
+  color: #fff;
+  transition:
+    background 0.3s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.meridian-cta-band .soty-btn-royal:hover {
+  background: #1a3fa8;
+}
+.meridian-cta-band .soty-btn-royal:active {
+  transform: scale(0.985);
+}
+
+/* Keep the footer pinned to the viewport floor on short pages —
+   the min-h-screen root becomes a column and the footer rides mt-auto. */
+#top.meridian-short-home {
+  display: flex;
+  flex-direction: column;
+}
+#top.meridian-short-home > footer {
+  margin-top: auto;
+}
+
+/* Reduced motion — drop the added transitions, keep the static styles. */
+@media (prefers-reduced-motion: reduce) {
+  .meridian-product-home .meridian-editorial-feature {
+    transition: none;
+  }
+  .meridian-cta-band .soty-btn-royal {
+    transition: none;
+  }
+}
