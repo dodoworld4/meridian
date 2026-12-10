@@ -27,8 +27,8 @@ export default function LandingPage({ onNavigate, signedIn }: {
           <div className="meridian-orbital-halo" aria-hidden="true"><i /><i /></div>
           <div className="meridian-short-frame meridian-editorial-frame relative z-10">
             <div className="meridian-short-copy mx-auto max-w-5xl text-center">
-              <h1>Find the right prospect.<br className="hidden sm:block" /> <em>Give them a reason to reply.</em></h1>
-              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Search public sources for named prospects, build your campaign, and write the first email with evidence behind it.</p>
+              <h1>Find prospects.<br className="hidden sm:block" /> <em>Write emails backed by research.</em></h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Find named decision-makers, see why they fit, and use the sources to build a campaign and draft the first email.</p>
             </div>
             <div id="hero-live-search" className="meridian-hero-search meridian-editorial-search mx-auto mt-6 max-w-[40rem]">
               <ResearchPreview embedded signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")} />

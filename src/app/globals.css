@@ -1804,3 +1804,40 @@
 .meridian-orbital-home .meridian-dashboard-stage figcaption button { color:#fff7ff; }
 .meridian-orbital-home .meridian-dashboard-frame { border-color:#c0abd1; box-shadow:0 18px 45px #130c1b77,0 6px 0 #c6b2d5; }
 @media (prefers-reduced-motion:reduce) { .meridian-orbital-halo i { animation:none; } }
+
+/* Public text stays readable during scroll and entrance effects. */
+.meridian-orbital-home,.meridian-readable-public {
+  --ink:#101218;
+  --inkmuted:#333842;
+  --inkfaint:#444b56;
+  --inkghost:#444b56;
+  --gold:#254867;
+  --line:#cbd0d5;
+  --soty-mut:var(--inkmuted);
+}
+.meridian-orbital-home > header > div {
+  --soty-paper:#fff;
+  --soty-mut:#fff;
+  background:#100b19;
+}
+.meridian-orbital-home > header .hud { font-size:.94rem; font-weight:600; }
+.meridian-orbital-home > header .soty-wordmark { font-size:1.15rem; }
+.meridian-orbital-home .meridian-short-copy { animation:meridian-readable-rise .5s ease-out both; }
+.meridian-orbital-home .meridian-short-copy h1 { color:#fff; }
+.meridian-orbital-home .meridian-short-copy em { color:#ebd7ff; }
+.meridian-orbital-home .meridian-short-copy p { color:#f5ecff; font-size:clamp(1.05rem,2vw,1.2rem); font-weight:500; }
+.meridian-orbital-home .meridian-editorial-search { --ink:#fff; --inkmuted:#f4e9ff; --line:#8b75a1; --gold:#ead3ff; }
+.meridian-orbital-home .meridian-editorial-search form label { font-size:1rem; font-weight:650; }
+.meridian-orbital-home .meridian-editorial-search form textarea { font-size:.95rem; }
+.meridian-orbital-home .meridian-editorial-search form textarea::placeholder { color:#e1d5ed; opacity:1; }
+.meridian-orbital-home .meridian-editorial-search form button { font-weight:700; }
+.meridian-orbital-home .meridian-dashboard-stage { animation:meridian-readable-rise .75s ease-out both; }
+.meridian-orbital-home .soty-rise { opacity:1; transform:none; }
+.meridian-orbital-home .soty-rise.is-in { animation:meridian-readable-rise .48s var(--soty-delay,0ms) ease-out both; }
+.meridian-orbital-home .meridian-demo-step,.meridian-orbital-home .workspace-stagger > * { animation-name:meridian-readable-rise; }
+@keyframes meridian-readable-rise { from { translate:0 10px; } to { translate:0 0; } }
+@media (prefers-reduced-motion:reduce) {
+  .meridian-orbital-home .meridian-short-copy,.meridian-orbital-home .meridian-dashboard-stage,
+  .meridian-orbital-home .soty-rise.is-in,.meridian-orbital-home .meridian-demo-step,
+  .meridian-orbital-home .workspace-stagger > * { animation:none; }
+}
