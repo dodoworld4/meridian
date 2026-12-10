@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { researchProspect, tierForScore } from "@/lib/ai";
+import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const settled = await Promise.all(
       pending.map(async (p) => {
         try {
-          const brief = await researchProspect(p, icp, campaign.brief);
+          const brief = await researchProspect(p, icp, campaign.brief, completeResearchWithGateway);
           await db.prospect.update({
             where: { id: p.id },
             data: {
