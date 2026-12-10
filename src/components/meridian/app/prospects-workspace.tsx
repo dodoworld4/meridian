@@ -127,7 +127,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
   );
 
   return (
-    <section className="mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
+    <section className="workspace-enter mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-serif text-4xl tracking-tight text-ink">Prospects</h1>
@@ -136,7 +136,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
       </header>
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)] xl:gap-5">
-        <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
+        <div aria-busy={loading} className="workspace-panel min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
           <div className="flex flex-wrap gap-3 border-b border-line p-4">
             <form className="flex w-full min-w-0 gap-2" onSubmit={search}>
               <Input value={input} onChange={(event) => setInput(event.target.value)} maxLength={120}
@@ -160,14 +160,14 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
           {listError && <p role="alert" className="p-4 text-sm text-inkmuted">{listError} <button type="button" className="underline" onClick={() => {
             startListLoad(); setRefresh((n) => n + 1);
           }}>Refresh</button></p>}
-          {loading ? <p role="status" className="p-5 text-sm text-inkmuted">Loading prospects…</p> :
+          {loading ? <div className="p-5"><p role="status" className="text-sm text-inkmuted">Loading prospects…</p><div className="workspace-scan mt-3" aria-hidden="true" /></div> :
             data && (data.prospects.length ? (
-              <ul aria-label="Prospect results" className="divide-y divide-line">
+              <ul aria-label="Prospect results" className="workspace-enter divide-y divide-line">
                 {data.prospects.map((row) => (
                   <li key={row.id}>
                     <button type="button" disabled={Boolean(opening)} onClick={() => void openProspect(row.id)}
                       aria-current={wide && (opening ?? selected?.id) === row.id ? "true" : undefined}
-                      className={cn("flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-goldsoft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                      className={cn("workspace-result flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-goldsoft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                         wide && (opening ?? selected?.id) === row.id && "bg-goldsoft shadow-[inset_2px_0_0_var(--gold)]")}>
                       <span className="min-w-0">
                         <span className="flex items-center gap-1.5 break-words text-sm font-semibold text-ink">{row.name}{row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}</span>
@@ -199,7 +199,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
           </footer>}
         </div>
 
-        {wide ? <aside aria-label="Prospect review" className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel">{review}</aside> : (
+        {wide ? <aside aria-label="Prospect review" className="workspace-panel min-w-0 overflow-hidden rounded-xl border border-line bg-panel">{review}</aside> : (
           <Sheet open={showReview} onOpenChange={setShowReview}>
             <SheetContent side="right" className="w-full overflow-y-auto border-line bg-panel p-0 pt-7 sm:max-w-lg">
               <SheetTitle className="sr-only">Prospect review</SheetTitle>

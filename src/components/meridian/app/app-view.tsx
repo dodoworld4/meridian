@@ -350,14 +350,17 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
 
   return (
     <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+      <header className="workspace-banner workspace-enter rounded-2xl border border-line p-5 sm:p-7">
+      <div className="workspace-rings" aria-hidden="true"><i /><i /><i /></div>
       <p className="mono-label">OVERVIEW</p>
       <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">
         {greeting}, {firstName}.
       </h1>
-      <p className="mt-1.5 text-sm text-inkmuted">Here is where your outbound motion stands today.</p>
+      <p className="mt-1.5 text-sm text-inkmuted">Track your campaigns and pick up your prospect research.</p>
+      </header>
 
       {/* Stats */}
-      <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="workspace-stagger mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Campaigns" value={stats?.campaigns ?? "—"} sub={plan ? `of ${plan.campaigns >= 999 ? "unlimited" : plan.campaigns} allowed` : undefined} icon={<Target className="h-3.5 w-3.5 text-inkfaint" />} />
         <StatCard label="Prospects" value={stats?.prospects ?? "—"} sub="across all campaigns" icon={<Building2 className="h-3.5 w-3.5 text-inkfaint" />} />
         <StatCard label="Researched" value={stats?.researched ?? "—"} sub="AI briefs generated" icon={<CheckCircle2 className="h-3.5 w-3.5 text-inkfaint" />} />
@@ -368,11 +371,11 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
       {stats && <PipelineAnalytics stats={stats} />}
 
       {/* Quick actions */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="workspace-stagger mt-6 grid gap-3 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => navigate("#/app/new")}
-          className="group rounded-2xl border border-goldline bg-goldsoft p-4 text-left transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-ring"
+          className="workspace-action group rounded-2xl border border-goldline bg-goldsoft p-4 text-left transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Sparkles className="h-4 w-4 text-gold" />
           <p className="mt-2.5 font-medium tracking-tight">New campaign</p>
@@ -382,7 +385,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         <button
           type="button"
           onClick={() => navigate("#/app/prospects")}
-          className="group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+          className="workspace-action group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ListChecks className="h-4 w-4 text-inkmuted" />
           <p className="mt-2.5 font-medium tracking-tight">Work your prospects</p>
@@ -392,7 +395,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         <button
           type="button"
           onClick={() => navigate("#/app/integrations")}
-          className="group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+          className="workspace-action group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Plug className="h-4 w-4 text-inkmuted" />
           <p className="mt-2.5 font-medium tracking-tight">Connect data</p>

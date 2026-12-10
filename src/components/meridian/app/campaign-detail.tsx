@@ -427,8 +427,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
       {/* Research progress bar */}
       {researching && (
-        <div className="glass mt-5 rounded-xl p-4">
-          <div className="flex items-center justify-between text-xs">
+        <div className="workspace-enter glass mt-5 rounded-xl p-4">
+          <div role="status" className="flex items-center justify-between gap-3 text-xs">
             <span className="flex items-center gap-2 text-inkmuted">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-gold" />
               AI is researching your leads — briefs, scores and openers…
@@ -436,7 +436,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             <span className="font-mono text-inkfaint">{progress.done} / {Math.max(progress.total + pending.length, 1)}</span>
           </div>
           <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-ink/10">
-            <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${Math.min((progress.done / Math.max(progress.total + pending.length, 1)) * 100, 95)}%` }} />
+            <div className="h-full rounded-full bg-gold motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${Math.min((progress.done / Math.max(progress.total + pending.length, 1)) * 100, 95)}%` }} />
           </div>
         </div>
       )}

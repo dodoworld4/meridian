@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, useRef } from "react";
 import { ArrowUpRight, Bookmark, CheckCircle2, FileText, Link2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CopyButton, ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
@@ -30,7 +31,9 @@ type Props = {
 };
 
 export default function ProspectReview({ prospect, loading, researching, saving, onResearch, onWatch, onQualify }: Props) {
-  if (loading) return <p role="status" className="p-6 text-sm text-inkmuted">Opening prospect…</p>;
+  const detail = useRef<HTMLDivElement>(null);
+  const sectionId = useId();
+  if (loading) return <div className="p-6"><p role="status" className="text-sm text-inkmuted">Opening prospect…</p><div className="workspace-scan mt-3" aria-hidden="true" /></div>;
   if (!prospect) return (
     <div className="p-6">
       <Users className="size-5 text-gold" aria-hidden />
@@ -58,8 +61,8 @@ export default function ProspectReview({ prospect, loading, researching, saving,
   const role = [prospect.title, prospect.company].filter(Boolean).join(" · ") || "Role and company unavailable";
 
   return (
-    <div className="divide-y divide-line text-ink">
-      <header className="space-y-4 p-5 sm:p-6">
+    <div ref={detail} key={prospect.id} className="workspace-enter divide-y divide-line text-ink">
+      <header className="workspace-review-heading space-y-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="break-words text-xl font-semibold tracking-tight">{prospect.name}</h2>
@@ -82,9 +85,23 @@ export default function ProspectReview({ prospect, loading, researching, saving,
             <CheckCircle2 size={14} aria-hidden /> {prospect.status === "qualified" ? "Qualified" : "Qualify"}
           </Button>
         </div>
+        {researching && <div className="rounded-lg border border-goldline bg-goldsoft p-3" role="status">
+          <p className="text-sm font-medium">Researching this prospect…</p>
+          <div className="workspace-scan mt-2" aria-hidden="true" />
+        </div>}
+              <nav className="flex flex-wrap gap-2" aria-label="Research sections">
+          {["Fit and timing", "Evidence", "Email draft"].map((label, index) => (
+            <button key={label} type="button" className="rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-inkmuted transition-colors hover:border-goldline hover:text-ink"
+              onClick={() => {
+                const section = detail.current?.querySelector<HTMLElement>('[data-review-section="' + index + '"]');
+                section?.focus({ preventScroll: true });
+                section?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+              }}>{label}</button>
+          ))}
+        </nav>
       </header>
-      <section className="space-y-3 p-5 sm:p-6" aria-labelledby="prospect-fit">
-        <h3 id="prospect-fit" className="font-medium">Fit and timing</h3>
+      <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="0" tabIndex={-1} aria-labelledby={sectionId + "-fit"}>
+        <h3 id={sectionId + "-fit"} className="font-medium">Fit and timing</h3>
         {scoreReasoning && <p className="break-words text-sm leading-relaxed text-inkmuted">{scoreReasoning}</p>}
         {whyCallNow && <div className="rounded-lg border border-goldline bg-goldsoft p-3">
           <p className="text-xs font-medium text-gold">AI interpretation · review against sources</p>
@@ -92,8 +109,8 @@ export default function ProspectReview({ prospect, loading, researching, saving,
         </div>}
         {!brief && <p className="text-sm text-inkmuted">Run research to assess this person against your campaign brief.</p>}
       </section>
-      <section className="space-y-3 p-5 sm:p-6" aria-labelledby="prospect-evidence">
-        <h3 id="prospect-evidence" className="flex items-center gap-2 font-medium"><Link2 size={16} className="text-gold" aria-hidden /> Evidence</h3>
+      <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="1" tabIndex={-1} aria-labelledby={sectionId + "-evidence"}>
+        <h3 id={sectionId + "-evidence"} className="flex items-center gap-2 font-medium"><Link2 size={16} className="text-gold" aria-hidden /> Evidence</h3>
         {prospect.evidence && <p className="break-words border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted">{prospect.evidence}</p>}
         {links.size ? (
           <ul className="space-y-2">
@@ -107,7 +124,7 @@ export default function ProspectReview({ prospect, loading, researching, saving,
           </ul>
         ) : <p className="text-sm text-inkmuted">No source links are attached to this prospect.</p>}
       </section>
-      <section className="space-y-3 p-5 sm:p-6" aria-labelledby="prospect-draft">
+      <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="2" tabIndex={-1} aria-labelledby={sectionId + "-draft"}>
         <h3 id="prospect-draft" className="flex items-center gap-2 font-medium"><FileText size={16} className="text-gold" aria-hidden /> Email draft</h3>
         {subject && body && !links.size && <p className="text-sm text-inkmuted">No supporting links are attached. Verify any claims before using this draft.</p>}
         {subject && body ? (
