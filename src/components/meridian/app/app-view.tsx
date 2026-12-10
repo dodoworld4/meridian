@@ -12,10 +12,8 @@ import {
   ChevronRight,
   Loader2,
   Sparkles,
-  Flame,
   CheckCircle2,
   ListChecks,
-  Building2,
   ArrowUpRight,
   Menu,
   Pencil,
@@ -51,7 +49,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
-import { TierBadge, StatCard, UsageBar, EmptyState, SourceChip, Spinner } from "@/components/meridian/app/ui-bits";
+import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner } from "@/components/meridian/app/ui-bits";
+import { WorkspaceMetrics } from "./workspace-metrics";
 import ResearchHandoffCard from "./research-handoff-card";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
@@ -359,13 +358,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
       <p className="mt-1.5 text-sm text-inkmuted">Track your campaigns and pick up your prospect research.</p>
       </header>
 
-      {/* Stats */}
-      <div className="workspace-stagger mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Campaigns" value={stats?.campaigns ?? "—"} sub={plan ? `of ${plan.campaigns >= 999 ? "unlimited" : plan.campaigns} allowed` : undefined} icon={<Target className="h-3.5 w-3.5 text-inkfaint" />} />
-        <StatCard label="Prospects" value={stats?.prospects ?? "—"} sub="across all campaigns" icon={<Building2 className="h-3.5 w-3.5 text-inkfaint" />} />
-        <StatCard label="Researched" value={stats?.researched ?? "—"} sub="AI briefs generated" icon={<CheckCircle2 className="h-3.5 w-3.5 text-inkfaint" />} />
-        <StatCard label="Hot leads" value={stats?.hot ?? "—"} accent sub="call these first" icon={<Flame className="h-3.5 w-3.5 text-gold" />} />
-      </div>
+      <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
 
       {/* Pipeline analytics */}
       {stats && <PipelineAnalytics stats={stats} />}
