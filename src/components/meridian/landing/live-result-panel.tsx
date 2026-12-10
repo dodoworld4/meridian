@@ -3,12 +3,13 @@ import { ArrowUpRight, FileText, Link2, Search, UserRound } from "lucide-react";
 import type { PreviewResult } from "@/lib/research-handoff";
 import { MeridianLogo } from "./logo";
 
-export default function LiveResultPanel({ result, busy, action }: {
+export default function LiveResultPanel({ result, busy, error, action }: {
   result: PreviewResult | null;
   busy: boolean;
+  error: string;
   action: ReactNode;
 }) {
-  const sample = !busy && !result;
+  const sample = !busy && !result && !error;
 
   return (
     <section className="meridian-live-panel" aria-label="Prospect research workspace">
@@ -26,6 +27,11 @@ export default function LiveResultPanel({ result, busy, action }: {
             <p className="mt-2 text-sm text-inkmuted">Looking for a named prospect and evidence of a fit.</p>
             <div className="workspace-scan mt-4" aria-hidden="true" />
             <div className="meridian-result-skeleton mt-5" aria-hidden="true"><i /><i /><i /></div>
+          </div>
+        ) : error && !result ? (
+          <div className="meridian-live-arrival">
+            <h2 className="text-xl font-semibold">Search could not complete</h2>
+            <p className="mt-2 text-base text-inkmuted">{error}</p>
           </div>
         ) : result?.kind === "empty" ? (
           <div className="meridian-live-arrival">
@@ -51,17 +57,17 @@ export default function LiveResultPanel({ result, busy, action }: {
             )}
             <div className="meridian-result-block mt-5">
               <h3 className="flex items-center gap-2 text-sm font-semibold"><Link2 size={16} aria-hidden /> {sample ? "Sample source excerpt" : "Public evidence"}</h3>
-              <blockquote className="mt-2 break-words border-l-2 pl-3 text-sm leading-relaxed text-inkmuted">{result?.excerpt ?? "We're hiring three account executives to expand our sales team."}</blockquote>
+              <blockquote className="mt-2 break-words border-l-2 pl-3 text-base leading-relaxed text-inkmuted">{result?.excerpt ?? "We're hiring three account executives to expand our sales team."}</blockquote>
               {result && <a className="meridian-result-source mt-3 inline-flex items-center gap-1.5 break-words text-sm font-semibold underline underline-offset-4" href={result.source.url} target="_blank" rel="noreferrer">{result.source.title || "Open source"} <ArrowUpRight size={14} className="shrink-0" aria-hidden /></a>}
               {sample && <p className="mt-2 text-xs text-inkmuted">Example Studio careers page · Illustrative</p>}
             </div>
             {result?.kind === "prospect" && <div className="meridian-result-block mt-3">
               <h3 className="text-sm font-semibold">Possible fit</h3>
-              <p className="mt-2 break-words text-sm leading-relaxed text-inkmuted">{result.fit}</p>
+              <p className="mt-2 break-words text-base leading-relaxed text-inkmuted">{result.fit}</p>
             </div>}
             {sample && <div className="meridian-result-block mt-3">
               <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText size={16} aria-hidden /> Sample draft opener</h3>
-              <p className="mt-2 text-sm leading-relaxed text-inkmuted">Hi Avery, I saw you’re hiring three account executives. How are you helping new reps get ready for their first calls?</p>
+              <p className="mt-2 text-base leading-relaxed text-inkmuted">Hi Avery, I saw you’re hiring three account executives. How are you helping new reps get ready for their first calls?</p>
             </div>}
             {action}
           </div>

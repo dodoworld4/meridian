@@ -25,14 +25,14 @@ export default function LandingPage({ onNavigate, signedIn }: {
         <section className="meridian-product-hero" aria-label="Find and research prospects">
           <div className="meridian-short-frame">
             <ResearchPreview signedIn={signedIn} onContinue={() => onNavigate(signedIn ? "app" : "signup")}
-              previewLayout={({ form, result, busy, action }) => (
+              previewLayout={({ form, result, busy, error, action }) => (
                 <div className="meridian-product-grid">
                   <div id="hero-live-search" className="meridian-product-copy">
                     <h1>Find the right person.<br /> <span>Know why to reach out.</span></h1>
-                    <p className="mt-4 max-w-md text-lg leading-relaxed text-inkmuted">Describe what you sell. Meridian searches public sources for a prospect and shows you why they might be a fit.</p>
+                    <p className="mt-4 max-w-md text-lg leading-relaxed text-inkmuted">Describe what you sell. Meridian finds a prospect and shows the public evidence behind the match.</p>
                     {form}
                   </div>
-                  <LiveResultPanel result={result} busy={busy} action={action} />
+                  <LiveResultPanel result={result} busy={busy} error={error} action={action} />
                 </div>
               )} />
           </div>

@@ -12,6 +12,7 @@ type PreviewLayout = (parts: {
   form: ReactNode;
   result: PreviewResult | null;
   busy: boolean;
+  error: string;
   action: ReactNode;
 }) => ReactNode;
 
@@ -83,7 +84,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout }:
         }}>{signedIn ? "Continue in workspace" : "Keep this search and continue"}</Button>
   ) : null;
 
-  if (previewLayout) return previewLayout({ form: searchForm, result, busy, action: continueAction });
+  if (previewLayout) return previewLayout({ form: searchForm, result, busy, error, action: continueAction });
 
   return (
     <section aria-labelledby="preview-heading" className="w-full max-w-[36rem]">

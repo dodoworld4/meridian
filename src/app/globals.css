@@ -1793,3 +1793,19 @@
 @media (prefers-reduced-motion:reduce) {
   .meridian-live-arrival,.meridian-product-home .soty-rise.is-in { animation:none; }
 }
+
+/* Keep the offer, search action, and result legible in the first viewport. */
+.meridian-product-home,.meridian-readable-public {
+  --inkmuted:#263346;
+  --inkfaint:#344358;
+}
+.meridian-product-home > header .hud { font-size:.94rem; font-weight:600; }
+.meridian-product-hero { padding-top:clamp(5.65rem,8vw,7rem); }
+.meridian-product-copy h1 { font-size:clamp(2.35rem,4.05vw,3.65rem); text-wrap:initial; }
+.meridian-product-copy > p { color:#263346; font-weight:500; }
+.meridian-product-copy form label,.meridian-product-copy form textarea { font-size:1rem; }
+.meridian-product-copy form textarea { min-height:4.6rem; }
+.meridian-product-copy #preview-privacy { color:#344358; font-size:.85rem; }
+.meridian-result-block .text-xs { color:#344358; font-size:.85rem; }
+.meridian-product-home .meridian-dashboard-stage { animation:meridian-live-rise .6s ease-out both; }
+@media (prefers-reduced-motion:reduce) { .meridian-product-home .meridian-dashboard-stage { animation:none; } }
