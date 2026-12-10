@@ -1,0 +1,155 @@
+/* ============================================================
+   Meridian design refresh — "Royal product" polish
+
+   Scope: the public product homepage (.meridian-product-home)
+   and the readable research pages (.meridian-readable-public).
+
+   Goals:
+     1. Re-align the accent system with the brand mark (royal
+        purple #6d3ac9 / #8b5fc9) instead of the generic blue.
+     2. Give the hero headline the Fraunces editorial voice the
+        rest of the brand already uses.
+     3. Soften surfaces: live panel, cards, preview frames,
+        focus rings, selection, scroll progress.
+
+   Everything here is additive and scoped — no layout shifts,
+   reduced-motion safe, and fully revertable by deleting this
+   file and its import in layout.tsx.
+   ============================================================ */
+
+/* ---- 1. Retint the token system to brand royal ---- */
+.meridian-product-home,
+.meridian-readable-public {
+  --gold: #6d3ac9;
+  --gold2: #8b5fc9;
+  --goldsoft: #f4f0fc;
+  --goldline: #dccdf5;
+  --mint: #8b5fc9;
+  --mintink: #5b2ea6;
+  --mintsoft: #f4f0fc;
+  --ring: #8b5fc9;
+}
+
+/* ---- 2. Hero — royal wash + Fraunces display headline ---- */
+.meridian-product-home .meridian-product-hero {
+  background:
+    radial-gradient(56% 52% at 84% 4%, rgba(139, 95, 201, 0.11), transparent 62%),
+    radial-gradient(38% 42% at 0% 32%, rgba(109, 58, 201, 0.07), transparent 58%),
+    linear-gradient(180deg, #fff 52%, #f8f6fd);
+  border-bottom-color: #e7e1f5;
+}
+.meridian-product-home .meridian-product-copy h1 {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-weight: 520;
+  font-variation-settings: "opsz" 120;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+.meridian-product-home .meridian-product-copy h1 span {
+  color: #6d3ac9;
+  font-style: italic;
+  font-weight: 450;
+}
+.meridian-product-home .meridian-product-copy > p {
+  color: #37324a;
+}
+.meridian-product-home .meridian-product-copy form textarea::placeholder {
+  color: #6e6486;
+}
+
+/* Search form + focus ring follow the brand */
+.meridian-product-grid {
+  --primary: #6d3ac9;
+  --primary-foreground: #fff;
+  --ring: #8b5fc9;
+  --gold2: #8b5fc9;
+  --bg2: #f6f4fb;
+}
+
+/* ---- 3. Buttons — one royal voice, subtle shadow, calm hover ---- */
+.meridian-product-home .soty-btn-royal,
+.meridian-readable-public .soty-btn-royal {
+  background: #6d3ac9;
+  box-shadow: 0 8px 22px -10px rgba(109, 58, 201, 0.55);
+}
+.meridian-product-home .soty-btn-royal:hover,
+.meridian-readable-public .soty-btn-royal:hover {
+  background: #5c2eb0;
+}
+
+/* ---- 4. Live result panel — royal surfaces ---- */
+.meridian-product-home .meridian-live-panel,
+.meridian-readable-public .meridian-live-panel {
+  border-color: #d9c8f2;
+  box-shadow: 0 18px 44px rgba(80, 42, 152, 0.12), 0 2px 0 #e7defa;
+}
+.meridian-product-home .meridian-result-label,
+.meridian-readable-public .meridian-result-label {
+  border-color: #d9c8f2;
+  background: #f4f0fc;
+  color: #5b2ea6;
+}
+.meridian-product-home .meridian-result-avatar,
+.meridian-readable-public .meridian-result-avatar {
+  border-color: #d9c8f2;
+  background: #f4f0fc;
+  color: #6d3ac9;
+}
+.meridian-product-home .meridian-result-block,
+.meridian-readable-public .meridian-result-block {
+  border-color: #e6ddf6;
+  background: #faf8fe;
+}
+.meridian-product-home .meridian-result-block h3 svg,
+.meridian-product-home .meridian-result-source,
+.meridian-readable-public .meridian-result-block h3 svg,
+.meridian-readable-public .meridian-result-source {
+  color: #6d3ac9;
+}
+.meridian-product-home .meridian-result-block blockquote,
+.meridian-readable-public .meridian-result-block blockquote {
+  border-color: #8b5fc9;
+}
+.meridian-product-home .meridian-result-skeleton i,
+.meridian-readable-public .meridian-result-skeleton i {
+  background: #ece5f8;
+}
+
+/* ---- 5. Feature cards — royal hover, quiet ground ---- */
+.meridian-product-home .meridian-editorial-feature {
+  background: #faf9fe;
+  border-color: #e8e3f6;
+}
+.meridian-product-home .meridian-editorial-feature > svg:first-child {
+  color: #6d3ac9;
+}
+.meridian-product-home .meridian-editorial-feature:is(:hover, :focus-visible) {
+  border-color: #cdb9ee;
+  background: #f5f1fd;
+}
+.meridian-product-home .meridian-short-copy em,
+.meridian-readable-public .meridian-short-copy em {
+  color: #6d3ac9;
+}
+
+/* ---- 6. Dashboard preview — lilac stage ---- */
+.meridian-product-home .meridian-dashboard-stage {
+  background: radial-gradient(ellipse at 80% 12%, #e6dbf9, transparent 66%), #f5f2fc;
+  border-color: #e0d6f2;
+}
+.meridian-product-home .meridian-dashboard-frame {
+  border-color: #d9c8f2;
+  box-shadow: 0 15px 38px rgba(80, 42, 152, 0.13), 0 5px 0 #e3d9f5;
+}
+
+/* ---- 7. Details — progress hairline, selection, footer links ---- */
+.meridian-product-home .soty-progress {
+  background: #8b5fc9;
+}
+.meridian-product-home ::selection {
+  background: #6d3ac9;
+  color: #fff;
+}
+.meridian-product-home footer .meridian-short-link {
+  transition: color 0.2s ease;
+}
