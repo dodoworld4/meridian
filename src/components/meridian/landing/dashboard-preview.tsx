@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type PointerEvent } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, LayoutDashboard, Mail, Target, Users } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { ArrowDown, ArrowRight, ArrowUpRight, LayoutDashboard, Mail, Pause, Play, RotateCcw, Target, Users } from "lucide-react";
 import { WorkspaceMetrics } from "../app/workspace-metrics";
 import { MeridianLogo } from "./logo";
 
@@ -19,10 +19,50 @@ const sampleProspects = [
 
 export function DashboardPreview({ onOpen }: { onOpen: () => void }) {
   const [stage, setStage] = useState(0);
+  const [playback, setPlayback] = useState<"auto" | "playing" | "paused">("auto");
+  const [inView, setInView] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const preview = useRef<HTMLElement>(null);
   const view = stages[stage].id;
   const [selected, setSelected] = useState(0);
   const prospect = sampleProspects[selected];
   const next = stages[stage + 1];
+  const playing = playback === "playing" || (playback === "auto" && !reducedMotion);
+
+  useEffect(() => {
+    const figure = preview.current;
+    if (!figure) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.3 });
+    observer.observe(figure);
+    return () => {
+      observer.disconnect();
+      preference.removeEventListener("change", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !inView || !next) return;
+    const timer = window.setTimeout(() => setStage(stage + 1), 4500);
+    return () => window.clearTimeout(timer);
+  }, [inView, next, playing, stage]);
+
+  function goToStep(index: number) {
+    setPlayback("paused");
+    setStage(index);
+  }
+
+  function togglePlayback() {
+    if (!next) {
+      setStage(0);
+      setPlayback("playing");
+    } else {
+      setPlayback(playing ? "paused" : "playing");
+    }
+  }
 
   function tilt(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -32,7 +72,7 @@ export function DashboardPreview({ onOpen }: { onOpen: () => void }) {
   }
 
   return (
-    <figure className="meridian-dashboard-stage mx-auto mt-7 max-w-[74rem]" aria-labelledby="dashboard-preview-caption">
+    <figure ref={preview} className="meridian-dashboard-stage mx-auto mt-7 max-w-[74rem]" aria-labelledby="dashboard-preview-caption">
       <div className="meridian-dashboard-depth" onPointerMove={tilt} onPointerLeave={({ currentTarget }) => {
         currentTarget.style.removeProperty("--preview-tilt-x");
         currentTarget.style.removeProperty("--preview-tilt-y");
@@ -45,7 +85,7 @@ export function DashboardPreview({ onOpen }: { onOpen: () => void }) {
           <div className="grid sm:grid-cols-[9rem_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)]">
             <nav aria-label="Dashboard preview" className="grid grid-cols-2 gap-1.5 border-b border-line bg-everbg p-3 sm:flex sm:flex-col sm:border-e sm:border-b-0">
               {stages.map(({ id, title, icon: Icon }, index) => (
-                <button key={id} type="button" aria-current={view === id ? "step" : undefined} aria-pressed={view === id} onClick={() => setStage(index)} className="meridian-preview-nav text-left">
+                <button key={id} type="button" aria-current={view === id ? "step" : undefined} aria-pressed={view === id} onClick={() => goToStep(index)} className="meridian-preview-nav text-left">
                   <Icon size={15} className="shrink-0" aria-hidden /> {title}
                 </button>
               ))}
@@ -67,7 +107,7 @@ export function DashboardPreview({ onOpen }: { onOpen: () => void }) {
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     <div className="rounded-xl border border-line">
                       {sampleProspects.map((row, index) => (
-                        <button key={row.name} type="button" aria-pressed={index === selected} onClick={() => setSelected(index)} className="meridian-preview-nav w-full text-left">
+                        <button key={row.name} type="button" aria-pressed={index === selected} onClick={() => { setPlayback("paused"); setSelected(index); }} className="meridian-preview-nav w-full text-left">
                           <span><strong>{row.name}</strong><span className="block text-xs text-inkmuted">{row.role} · {row.company}</span></span>
                         </button>
                       ))}
@@ -108,9 +148,15 @@ export function DashboardPreview({ onOpen }: { onOpen: () => void }) {
               )}
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <span className="text-xs text-inkmuted">Step {stage + 1} of {stages.length}</span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs text-inkmuted">Step {stage + 1} of {stages.length}</span>
+                  <button type="button" className="meridian-preview-nav border border-line" onClick={togglePlayback}>
+                    {!next ? <RotateCcw size={14} aria-hidden /> : playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
+                    {!next ? "Replay preview" : playing ? "Pause preview" : "Play preview"}
+                  </button>
+                </div>
                 {next ? (
-                  <button type="button" className="meridian-short-link text-sm" onClick={() => setStage(stage + 1)}>{next.title} <ArrowRight size={15} aria-hidden /></button>
+                  <button type="button" className="meridian-short-link text-sm" onClick={() => goToStep(stage + 1)}>{next.title} <ArrowRight size={15} aria-hidden /></button>
                 ) : (
                   <a className="meridian-short-link text-sm" href="#hero-live-search" onClick={(event) => {
                     const brief = document.getElementById("preview-buyer-brief");
