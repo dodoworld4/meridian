@@ -23,7 +23,7 @@ export function RoyalTicker() {
   return (
     <section
       aria-label="What Meridian does"
-      className="soty border-y border-[rgba(241,234,246,0.08)] bg-[rgba(28,14,51,0.55)] py-7 text-[var(--soty-paper)]"
+      className="soty border-y border-[rgba(241,234,246,0.08)] bg-panel py-7 text-[var(--soty-paper)]"
     >
       <Ticker
         items={[
@@ -184,7 +184,7 @@ export function FlowBand() {
   return (
     <section
       id="flow"
-      className="soty relative overflow-hidden bg-[rgba(28,14,51,0.52)] py-24 text-[var(--soty-paper)] md:py-36"
+      className="soty relative overflow-hidden bg-panel py-24 text-[var(--soty-paper)] md:py-36"
       aria-label="How Meridian works"
     >
       <div

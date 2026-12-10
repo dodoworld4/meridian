@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { EmptyState, ScoreChip, Spinner } from "@/components/meridian/app/ui-bits";
+import { CopyButton, EmptyState, ScoreChip, Spinner } from "@/components/meridian/app/ui-bits";
 import { api, type OutreachDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
@@ -154,11 +154,11 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
   }
 
   return (
-    <div className="mt-6">
+    <div className="workspace-enter mt-6" aria-busy={generating}>
       {/* Top bar */}
-      <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
+      <div className="workspace-banner flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4">
         <div className="min-w-0">
-          <p className="font-medium tracking-tight">Approval queue</p>
+          <h2 className="font-semibold tracking-tight">Email drafts</h2>
           <p className="mt-0.5 text-xs text-inkmuted">
             {counts.total === 0
               ? "No sequences yet — generate intent-based drafts from your researched leads."
@@ -179,6 +179,11 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
         </div>
       </div>
 
+      {generating && <div role="status" className="mt-3 rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
+        Preparing drafts from prospect research…
+        <div className="workspace-scan mt-2" aria-hidden="true" />
+      </div>}
+
       {/* Rows */}
       <div className="mt-4 space-y-3">
         {visible.length === 0 ? (
@@ -197,7 +202,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           visible.map((row) => {
             const editable = row.status === "pending" || row.status === "approved";
             return (
-              <div key={row.id} className={cn("glass rounded-xl p-4 transition-colors hover:border-line2", expandedId === row.id && "border-line2")}>
+              <div key={row.id} className={cn("workspace-enter glass rounded-xl p-4 transition-colors hover:border-line2", expandedId === row.id && "border-line2")}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -249,6 +254,8 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
                     )}
                     <button
                       type="button"
+                      aria-expanded={expandedId === row.id}
+                      aria-controls={expandedId === row.id ? "outreach-editor-" + row.id : undefined}
                       aria-label={expandedId === row.id ? "Collapse email" : "Expand email"}
                       onClick={() => toggleEdit(row)}
                       className="rounded-md p-1.5 text-inkfaint transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
@@ -260,7 +267,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
 
                 {/* Expanded editor / preview */}
                 {expandedId === row.id && (
-                  <div className="mt-4 border-t border-line pt-4">
+                  <div id={"outreach-editor-" + row.id} className="outreach-editor workspace-enter mt-4 border border-line">
                     {editable ? (
                       <div className="space-y-3">
                         <div className="space-y-1.5">
@@ -282,6 +289,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
                           <Button size="sm" variant="ghost" className="text-inkmuted" onClick={() => setExpandedId(null)}>
                             Cancel
                           </Button>
+                          <CopyButton label="email draft" text={"Subject: " + editSubject + "\n\n" + editBody} />
                           <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-inkfaint">{editBody.split(/\s+/).filter(Boolean).length} words</span>
                         </div>
                       </div>

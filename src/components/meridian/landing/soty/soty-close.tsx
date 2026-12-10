@@ -26,17 +26,17 @@ export function SotyPricing({ onNavigate }: {
 }) {
   const plan = PLANS.pro;
   return (
-    <section id="pricing" aria-label="Pricing" className="soty border-y border-white/10 px-5 py-20 text-[var(--soty-paper)] sm:px-8">
-      <div className="mx-auto grid max-w-5xl gap-8 rounded-3xl border border-white/15 bg-[#160c23] p-7 sm:grid-cols-2 sm:p-10">
+    <section id="pricing" aria-label="Pricing" className="soty border-y border-line px-5 py-20 text-[var(--soty-paper)] sm:px-8">
+      <div className="mx-auto grid max-w-5xl gap-8 rounded-3xl border border-line bg-panel p-7 sm:grid-cols-2 sm:p-10">
         <div>
           <h2 className="soty-display text-5xl">One plan for Meridian</h2>
-          <p className="mt-5 text-4xl font-medium">USD ${plan.price}<span className="ml-2 text-base text-white/70">/ month</span></p>
-          <p className="mt-4 text-white/75">Find decision-makers, check the evidence, and write outreach from the same workspace.</p>
+          <p className="mt-5 text-4xl font-medium">USD ${plan.price}<span className="ml-2 text-base text-inkmuted">/ month</span></p>
+          <p className="mt-4 text-inkmuted">Find decision-makers, check the evidence, and write outreach from the same workspace.</p>
           <button onClick={() => onNavigate("signup")} className="soty-btn-royal mt-6 rounded-full px-5 py-3">Create a workspace</button>
-          <p className="mt-4 text-sm text-white/70">Paid activation is pending. No payment is collected at signup.</p>
+          <p className="mt-4 text-sm text-inkmuted">Paid activation is pending. No payment is collected at signup.</p>
         </div>
         <ul className="grid content-center gap-4">
-          {plan.features.map((feature) => <li key={feature} className="flex gap-3 text-white/85"><Check className="mt-1 size-4 shrink-0 text-[#c6b4ea]" aria-hidden />{feature}</li>)}
+          {plan.features.map((feature) => <li key={feature} className="flex gap-3 text-inkmuted"><Check className="mt-1 size-4 shrink-0 text-gold" aria-hidden />{feature}</li>)}
         </ul>
       </div>
     </section>
@@ -281,7 +281,7 @@ export function SotyCta({ onNavigate }: { onNavigate: (v: "signup" | "app") => v
   return (
     <section
       id="waitlist"
-      className="soty relative overflow-hidden bg-[rgba(28,14,51,0.66)] py-28 text-[var(--soty-paper)] md:py-40"
+      className="soty relative overflow-hidden bg-panel py-28 text-[var(--soty-paper)] md:py-40"
       aria-label="Get started with Meridian"
     >
       <div

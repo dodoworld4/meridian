@@ -288,7 +288,8 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
   return (
     <div className="mx-auto max-w-[860px] px-4 py-8 sm:px-8">
-      <div className="flex items-center justify-between">
+      <header className="workspace-banner workspace-enter flex items-center justify-between rounded-2xl border border-line p-5 sm:p-7">
+        <div className="workspace-rings" aria-hidden="true"><i /><i /><i /></div>
         <div>
           <p className="mono-label">NEW CAMPAIGN</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">Build your next call list</h1>
@@ -296,15 +297,16 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         <Button variant="ghost" size="icon" aria-label="Close wizard" onClick={() => navigate("#/app/campaigns")}>
           <X className="h-4 w-4" />
         </Button>
-      </div>
+      </header>
 
       {/* Stepper */}
       <ol className="mt-7 flex items-center gap-2 sm:gap-3" aria-label="Wizard progress">
         {steps.map((s, i) => (
-          <li key={s.n} className="flex items-center gap-2 sm:gap-3">
+          <li key={s.n} aria-current={step === s.n ? "step" : undefined} className="flex items-center gap-2 sm:gap-3">
             <div
+              data-current={step === s.n}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs",
+                "workspace-step flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs",
                 step === s.n
                   ? "border-goldline bg-goldsoft text-gold"
                   : step > s.n
@@ -338,7 +340,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
       {/* ------------------------- STEP 1 ------------------------- */}
       {step === 1 && (
-        <div className="glass mt-6 rounded-xl p-5 sm:p-6">
+        <div className="workspace-enter glass mt-6 rounded-xl p-5 sm:p-6">
           <h2 className="font-semibold tracking-tight">Tell Meridian who to target</h2>
           <p className="mt-1 text-sm text-inkmuted">
             Describe your business in plain words — no special format needed. The AI reads it, picks your targeting and builds the research
@@ -532,7 +534,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
       {/* ------------------------- STEP 2 ------------------------- */}
       {step === 2 && (
-        <div className="glass mt-6 rounded-xl p-5 sm:p-6">
+        <div className="workspace-enter glass mt-6 rounded-xl p-5 sm:p-6">
           <h2 className="font-semibold tracking-tight">What the AI understood</h2>
           <p className="mt-1 text-sm text-inkmuted">
             This is the research plan Meridian will use to find and score your prospects — locked to your targeting filters. Re-run the
@@ -593,7 +595,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
       {/* ------------------------- STEP 3 ------------------------- */}
       {step === 3 && (
-        <div className="mt-6 space-y-4">
+        <div className="workspace-enter mt-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-semibold tracking-tight">Add your prospects</h2>
@@ -775,7 +777,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
       {/* ------------------------- STEP 4 ------------------------- */}
       {step === 4 && (
-        <div className="glass mt-6 rounded-xl p-5 sm:p-6">
+        <div className="workspace-enter glass mt-6 rounded-xl p-5 sm:p-6">
           <h2 className="flex items-center gap-2 font-semibold tracking-tight">
             <Rocket className="h-4 w-4 text-gold" /> Ready to launch
           </h2>

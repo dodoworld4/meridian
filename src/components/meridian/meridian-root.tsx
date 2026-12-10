@@ -3,25 +3,13 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import LandingPage from "@/components/meridian/landing/landing-page";
-import { MeridianLogo } from "@/components/meridian/landing/logo";
 import type { AppRoute } from "@/components/meridian/app/app-view";
 import { api, type BillingCycle, type UserDto } from "@/lib/client-api";
 import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
 import { useToast } from "@/hooks/use-toast";
 
 function RouteLoading() {
-  return (
-    <div className="meridian-loader" role="status">
-      <div className="meridian-loader-orb" aria-hidden="true">
-        <span className="meridian-loader-core" />
-        <span className="meridian-loader-ring meridian-loader-ring-first"><i /></span>
-        <span className="meridian-loader-ring meridian-loader-ring-second"><i /></span>
-        <span className="meridian-loader-ring meridian-loader-ring-third"><i /></span>
-      </div>
-      <div className="meridian-loader-brand" aria-hidden="true"><MeridianLogo size={26} /></div>
-      <span className="meridian-loader-label">Loading Meridian…</span>
-    </div>
-  );
+  return <p className="meridian-route-status" role="status">Loading page…</p>;
 }
 
 const PricingPage = dynamic(() => import("@/components/meridian/landing/pricing-page"), { loading: RouteLoading });
@@ -164,8 +152,6 @@ export default function MeridianRoot() {
 
   /* ---------------- render ---------------- */
 
-  if (booting) return <RouteLoading />;
-
   if (route.view === "landing") {
     return (
       <LandingPage
@@ -179,6 +165,8 @@ export default function MeridianRoot() {
       />
     );
   }
+
+  if (booting) return <RouteLoading />;
 
   if (route.view === "pricing") {
     return (

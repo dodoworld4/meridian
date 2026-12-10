@@ -34,20 +34,20 @@ function ProspectScene() {
         <div className="meridian-scene-plate" aria-hidden="true" />
         <div className="meridian-scene-midplate" aria-hidden="true" />
         <div className="meridian-scene-front">
-          <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 text-xs">
+          <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 text-xs">
             <span className="flex items-center gap-2 font-medium"><Fingerprint size={15} aria-hidden="true" /> Prospect brief</span>
-            <span className="text-[#c0aecf]">Illustrative</span>
+            <span className="text-inkmuted">Illustrative</span>
           </figcaption>
           <div className="mt-4 flex items-center gap-3">
             <span className="meridian-scene-avatar" aria-hidden="true">AS</span>
-            <div><p className="text-base font-semibold">Avery Shah</p><p className="text-xs text-[#d1c1da]">VP of Sales · Example Studio</p></div>
+            <div><p className="text-base font-semibold">Avery Shah</p><p className="text-xs text-inkmuted">VP of Sales · Example Studio</p></div>
           </div>
-          <div className="mt-4 border-l border-[#b485ff] pl-3">
-            <p className="text-xs font-medium text-[#dfb8ff]">Public evidence · Careers page</p>
+          <div className="mt-4 border-l border-goldline pl-3">
+            <p className="text-xs font-medium text-gold">Public evidence · Careers page</p>
             <p className="mt-1 text-sm">The company lists three new sales openings.</p>
           </div>
-          <div className="mt-3 border-l border-[#644579] pl-3">
-            <p className="text-xs text-[#c8aedc]">Possible implication</p>
+          <div className="mt-3 border-l border-goldline pl-3">
+            <p className="text-xs text-inkmuted">Possible implication</p>
             <p className="mt-1 text-sm">The team may be rethinking how it ramps new hires.</p>
           </div>
         </div>
@@ -70,7 +70,7 @@ export default function LandingPage({ onNavigate, signedIn }: {
           <div className="meridian-short-frame">
             <div className="meridian-short-copy mx-auto max-w-5xl text-center">
               <h1>Tell us who you sell to.<br /><em>Meet your next prospect.</em></h1>
-              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#d0c2d9] sm:text-lg">Meridian searches public sources for people who fit your offer and shows you the evidence behind the match.</p>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-inkmuted sm:text-lg">Meridian searches public sources for people who fit your offer and shows you the evidence behind the match.</p>
             </div>
             <div className="meridian-hero-workbench mx-auto mt-7 grid max-w-5xl items-start gap-3 lg:grid-cols-2 lg:gap-10">
               <div className="z-10 mx-auto w-full max-w-[36rem]">
@@ -87,15 +87,15 @@ export default function LandingPage({ onNavigate, signedIn }: {
         <ManagedResearch />
         <SotyPricing onNavigate={onNavigate} />
         <SotyFaq />
-        <section className="meridian-short-frame border-t border-white/10 py-14 sm:py-20">
+        <section className="meridian-short-frame border-t border-line py-14 sm:py-20">
           <h2 className="soty-display text-4xl sm:text-5xl">Start with one prospect.</h2>
-          <p className="mt-3 max-w-xl text-[#d0c2d9]">Describe your buyer, review a public source, and bring your first search into your workspace.</p>
+          <p className="mt-3 max-w-xl text-inkmuted">Describe your buyer, review a public source, and bring your first search into your workspace.</p>
           <button type="button" onClick={() => onNavigate("signup")} className="soty-btn-royal meridian-short-action mt-6">Create a workspace <ArrowUpRight size={16} aria-hidden="true" /></button>
         </section>
       </main>
-      <footer className="border-t border-white/10">
+      <footer className="border-t border-line">
         <div className="meridian-short-frame grid gap-8 py-10 sm:grid-cols-3">
-          <div><MeridianLogo /><p className="mt-3 max-w-xs text-sm text-[#d0c2d9]">Prospect research, evidence, and outreach in one workspace.</p></div>
+          <div><MeridianLogo /><p className="mt-3 max-w-xs text-sm text-inkmuted">Prospect research, evidence, and outreach in one workspace.</p></div>
           <nav aria-label="Product pages" className="flex flex-col items-start gap-3 text-sm">
             <h2 className="font-semibold">Explore Meridian</h2>
             {researchNavigation.map(({ slug, label }) => <Link key={slug} href={"/research/" + slug} className="meridian-short-link">{label}</Link>)}

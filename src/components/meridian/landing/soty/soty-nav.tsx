@@ -30,11 +30,11 @@ export function LogoMark({ className }: { className?: string }) {
     >
       <svg viewBox="0 0 36 36" className="size-full" fill="none">
         {/* globe outline */}
-        <circle cx="18" cy="18" r="13.5" stroke="rgba(242, 237, 227, 0.42)" strokeWidth="1.1" />
+        <circle cx="18" cy="18" r="13.5" stroke="currentColor" strokeWidth="1.1" />
         {/* the meridian — the brand line */}
-        <ellipse cx="18" cy="18" rx="6" ry="13.5" stroke="rgba(242, 237, 227, 0.92)" strokeWidth="1.3" />
+        <ellipse cx="18" cy="18" rx="6" ry="13.5" stroke="currentColor" strokeWidth="1.3" />
         {/* equator */}
-        <line x1="4.5" y1="18" x2="31.5" y2="18" stroke="rgba(242, 237, 227, 0.28)" strokeWidth="0.9" />
+        <line x1="4.5" y1="18" x2="31.5" y2="18" stroke="currentColor" strokeWidth="0.9" />
         {/* the royal point where the meridian crests the ring */}
         <circle cx="18" cy="4.5" r="2.2" fill={`url(#${gid})`} />
         <defs>
@@ -67,7 +67,7 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
         className={cn(
           "border-b transition-colors duration-500",
           scrolled || open
-            ? "border-[var(--soty-line-d)] bg-[rgba(8,4,16,0.72)] backdrop-blur-xl"
+            ? "border-[var(--soty-line-d)] bg-panel backdrop-blur-xl"
             : "border-transparent bg-transparent"
         )}
       >
@@ -154,7 +154,7 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
         {open ? (
           <div
             id="soty-mobile-menu"
-            className="soty-pop border-t border-[var(--soty-line-d)] bg-[rgba(8,4,16,0.94)] backdrop-blur-xl lg:hidden"
+            className="soty-pop border-t border-[var(--soty-line-d)] bg-panel backdrop-blur-xl lg:hidden"
           >
             <nav aria-label="Mobile" className="mx-auto flex max-w-[1600px] flex-col px-5 md:px-10">
               {researchNavigation.map((l) => (
