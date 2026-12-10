@@ -161,7 +161,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             </button>
           );
         })}
-        {user.isOwner === true && (
+        {canSeeOwnerDashboard(user) && (
           <a href="/owner" className="flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-everink hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ring">
             <ShieldCheck className="h-4 w-4" aria-hidden /> Owner Dashboard
           </a>
@@ -792,6 +792,10 @@ const AUDIT_LABELS: Record<string, string> = {
   "security.rate_limited": "Rate limit hit",
 };
 
+function canSeeOwnerDashboard(user: UserDto) {
+  return user.isOwner === true && user.email.trim().toLowerCase() === "sdgsyash007@gmail.com";
+}
+
 function SettingsView({
   user,
   onUserUpdated,
@@ -832,7 +836,7 @@ function SettingsView({
       <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">Settings</h1>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
-        <TabsList className="bg-ink/5">
+        <TabsList className="h-auto max-w-full flex-wrap justify-start bg-ink/5">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="plan">Plan &amp; billing</TabsTrigger>
           <TabsTrigger value="team" className="gap-1.5">
@@ -844,6 +848,11 @@ function SettingsView({
           <TabsTrigger value="security" className="gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" /> Security
           </TabsTrigger>
+          {canSeeOwnerDashboard(user) && (
+            <TabsTrigger value="owner" className="gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Owner Dashboard
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="profile">
@@ -861,6 +870,15 @@ function SettingsView({
         <TabsContent value="security">
           <SecurityTab user={user} onLogout={onLogout} />
         </TabsContent>
+        {canSeeOwnerDashboard(user) && (
+          <TabsContent value="owner" className="mt-5 rounded-xl border border-line bg-panel p-5">
+            <h2 className="text-lg font-semibold text-ink">Owner dashboard</h2>
+            <p className="mt-1 text-sm text-inkmuted">Find registered users, review the waitlist, and manage account plans.</p>
+            <Button asChild className="mt-4">
+              <a href="/owner">Open Owner Dashboard <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></a>
+            </Button>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );
