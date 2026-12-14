@@ -21,7 +21,7 @@ export default function LandingPage({ onNavigate, signedIn }: {
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
-    <div id="top" className="soty relative min-h-screen bg-[var(--soty-black)]">
+    <div id="top" className="soty meridian-royal-home relative min-h-screen bg-[var(--soty-black)]">
       <ScrollProgress />
       <div className="soty-frame" aria-hidden />
       <ScrollSilk />

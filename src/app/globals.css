@@ -1841,3 +1841,70 @@
   .m-mark-anim .m-mark-stroke { animation: none; stroke-dashoffset: 0; }
   .m-mark-anim .m-mark-dot { animation: none; opacity: 1; }
 }
+
+/* The royal homepage has its own palette. The workspace keeps the app theme. */
+.meridian-royal-home {
+  color-scheme: dark;
+  --bgbg: #100b1b;
+  --bg2: #1b1329;
+  --panel: #211730;
+  --line: #47365a;
+  --line2: #66517d;
+  --ink: #fbf6ff;
+  --inkmuted: #ddd0ed;
+  --inkfaint: #c4b4d7;
+  --inkghost: #c4b4d7;
+  --gold: #dfc3ff;
+  --gold2: #f4e7ff;
+  --goldsoft: #342247;
+  --goldline: #8668a9;
+  --lime: #623ba4;
+  --limeink: #fff;
+  --ring: #d6b6ff;
+  --background: var(--bgbg);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --primary: var(--lime);
+  --primary-foreground: var(--limeink);
+  --secondary: var(--bg2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--bg2);
+  --muted-foreground: var(--inkmuted);
+  --border: var(--line);
+  --input: var(--line2);
+  --destructive: #ffaba6;
+  color: var(--ink);
+}
+
+.meridian-royal-home,
+.meridian-royal-home .soty {
+  --soty-royal-deep: #4c2b86;
+}
+
+.meridian-royal-home .soty-rise,
+.meridian-royal-home .soty-mask > span {
+  opacity: 1;
+  transform: none;
+}
+
+.meridian-royal-home .soty-mask {
+  overflow: visible;
+}
+
+.meridian-royal-home #preview-buyer-brief::placeholder {
+  color: var(--inkfaint);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .meridian-royal-home .soty-rise.is-in,
+  .meridian-royal-home .soty-mask.is-in > span {
+    animation: meridian-royal-enter 420ms var(--soty-delay, 0ms) ease-out both;
+  }
+
+  @keyframes meridian-royal-enter {
+    from { translate: 0 8px; }
+    to { translate: 0 0; }
+  }
+}
