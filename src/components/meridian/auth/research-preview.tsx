@@ -16,10 +16,11 @@ type PreviewLayout = (parts: {
   action: ReactNode;
 }) => ReactNode;
 
-export default function ResearchPreview({ onContinue, signedIn, previewLayout }: {
+export default function ResearchPreview({ onContinue, signedIn, previewLayout, examples }: {
   onContinue: () => void;
   signedIn: boolean;
   previewLayout?: PreviewLayout;
+  examples?: ReadonlyArray<{ label: string; brief: string }>;
 }) {
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,6 +64,18 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout }:
           name="brief" minLength={20} maxLength={360} required value={brief} disabled={busy} onChange={(event) => { setBrief(event.target.value); setResult(null); setError(""); }}
           placeholder="I sell sales onboarding software to VPs of Sales at B2B SaaS companies that are hiring." aria-describedby="preview-privacy" />
         <p id="preview-privacy" className="mt-1.5 text-xs text-inkmuted">Use business context you’re comfortable sending to public search.</p>
+        {examples && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Example buyer briefs">
+            <span className="text-xs font-medium text-inkmuted">Try an example</span>
+            {examples.map((example) => (
+              <button key={example.label} type="button" disabled={busy}
+                className="rounded-full border border-line bg-bg2 px-2.5 py-1 text-xs text-ink transition-colors hover:border-goldline hover:text-gold focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => { setBrief(example.brief); setResult(null); setError(""); }}>
+                {example.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : "Find a prospect"}</Button>
           {!previewLayout && <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>}
