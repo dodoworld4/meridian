@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { outreachPatchSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
-import { logAudit, logActivity, AUDIT } from "@/lib/audit";
+import { logAudit, AUDIT } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
@@ -28,7 +28,7 @@ async function getOwnedOutreach(req: NextRequest, id: string) {
   return { error: null, user, outreach };
 }
 
-/* PATCH — edit / approve / send (demo) / nurture / archive */
+/* PATCH — edit / approve / send (via the Outlook endpoint) / nurture / archive */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { error, user, outreach } = await getOwnedOutreach(req, id);
@@ -53,7 +53,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     if (action === "edit") {
       const updated = await db.outreach.update({
-        where: { id: outreach.id },
+        where: { id: outreach.id, updatedAt: outreach.updatedAt, status: outreach.status },
         data: {
           ...(subject ? { subject } : {}),
           ...(body ? { body } : {}),
@@ -67,35 +67,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     if (action === "send") {
-      const now = new Date();
-      const [updated] = await db.$transaction([
-        db.outreach.update({
-          where: { id: outreach.id },
-          data: { status: "sent", sentAt: now, updatedAt: now },
-          include: {
-            prospect: { select: { id: true, name: true, title: true, company: true, score: true, tier: true, status: true } },
-          },
-        }),
-        db.prospect.update({
-          where: { id: outreach.prospectId },
-          data: { status: "contacted", contactedAt: now },
-        }),
-      ]);
-      await logActivity(
-        outreach.prospectId,
-        outreach.campaignId,
-        user.id,
-        "outreach",
-        `Outreach sent — demo delivery simulated ("${outreach.subject.slice(0, 120)}")`
-      );
-      await logAudit(user.id, AUDIT.OUTREACH_SENT, `${outreach.campaign.name}: sent "${outreach.subject.slice(0, 80)}"`, req);
-      return NextResponse.json({ outreach: updated });
+      return NextResponse.json({ error: "Open the draft in Meridian and review it for Outlook sending." }, { status: 409 });
     }
 
     /* approve / nurture / archive */
     const nextStatus = action === "approve" ? "approved" : action === "nurture" ? "nurture" : "archived";
     const updated = await db.outreach.update({
-      where: { id: outreach.id },
+      where: { id: outreach.id, updatedAt: outreach.updatedAt, status: outreach.status },
       data: { status: nextStatus },
       include: {
         prospect: { select: { id: true, name: true, title: true, company: true, score: true, tier: true, status: true } },
@@ -115,7 +93,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { error, user, outreach } = await getOwnedOutreach(req, id);
   if (error) return error;
 
-  await db.outreach.delete({ where: { id: outreach.id } });
+  if (["sending", "send_unknown"].includes(outreach.status)) {
+    return NextResponse.json({ error: "Check Outlook Sent Items before removing this message." }, { status: 409 });
+  }
+  const removed = await db.outreach.deleteMany({ where: { id: outreach.id, updatedAt: outreach.updatedAt, status: outreach.status } });
+  if (!removed.count) return NextResponse.json({ error: "The draft changed. Reload before removing it." }, { status: 409 });
   await logAudit(user.id, AUDIT.OUTREACH_DELETED, `${outreach.campaign.name}: deleted "${outreach.subject.slice(0, 80)}"`, req);
   return NextResponse.json({ ok: true });
 }

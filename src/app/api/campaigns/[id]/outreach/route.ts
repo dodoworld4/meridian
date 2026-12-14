@@ -38,7 +38,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     orderBy: [{ createdAt: "desc" }],
     include: {
       prospect: {
-        select: { id: true, name: true, title: true, company: true, score: true, tier: true, status: true },
+        select: { id: true, name: true, email: true, title: true, company: true, score: true, tier: true, status: true },
       },
     },
   });
@@ -152,7 +152,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       orderBy: [{ createdAt: "desc" }],
       include: {
         prospect: {
-          select: { id: true, name: true, title: true, company: true, score: true, tier: true, status: true },
+          select: { id: true, name: true, email: true, title: true, company: true, score: true, tier: true, status: true },
         },
       },
     });
