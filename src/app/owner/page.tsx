@@ -1,4 +1,5 @@
 "use client";
+import OwnerActivity from "@/components/meridian/app/owner-activity";
 import { useEffect, useMemo, useState } from "react";
 
 type User = { id: string; email: string; name: string | null; company: string | null; plan: string; isDemo: boolean; createdAt: string;
@@ -61,6 +62,7 @@ export default function OwnerPage() {
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <a href="/#/app" className="text-sm font-semibold text-gold underline underline-offset-4">Back to workspace</a>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">Owner dashboard</h1>
+        <OwnerActivity showFeed />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, margin: "20px 0" }}>
           {[["Registered users", users.length], ["Paid", paid], ["New this week", week], ["Waitlist", leads.length]].map(([k, v]) => (
             <div key={k} style={{ ...box, padding: 16 }}><div style={{ color: "var(--inkfaint)", fontSize: 13 }}>{k}</div><div style={{ fontSize: 26, fontWeight: 600 }}>{v}</div></div>

@@ -5,3 +5,7 @@ export function isOwner(user: { email: string } | null | undefined): boolean {
     .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
   return owners.includes(user.email.toLowerCase());
 }
+
+export function isPrimaryOwner(user: { email: string } | null | undefined): boolean {
+  return isOwner(user) && user?.email.trim().toLowerCase() === "sdgsyash007@gmail.com";
+}
