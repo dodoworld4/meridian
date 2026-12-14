@@ -385,7 +385,7 @@ const FOOTER_COLS: Array<{ title: string; links: Array<{ label: string; target: 
     links: [
       { label: "Create account", target: "signup" },
       { label: "Log in", target: "login" },
-      { label: "Waitlist", target: { anchor: "#waitlist" } },
+      { label: "Try live research", target: { anchor: "#hero-live-search" } },
     ],
   },
 ];
@@ -468,12 +468,8 @@ export function SotyFooter({ onNavigate }: { onNavigate: (v: "pricing" | "signup
         <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--soty-line-d)] pt-6">
           <p className="hud text-[var(--soty-mut)]">© 2026 Meridian Labs. All rights reserved.</p>
           <div className="flex gap-6">
-            <span title="Coming soon" className="hud cursor-default text-[var(--soty-mut)]">
-              Privacy
-            </span>
-            <span title="Coming soon" className="hud cursor-default text-[var(--soty-mut)]">
-              Terms
-            </span>
+            <a href="/privacy" className="hud text-[var(--soty-paper)] hover:underline">Privacy Policy</a>
+            <a href="/terms" className="hud text-[var(--soty-paper)] hover:underline">Terms of Service</a>
           </div>
         </div>
 

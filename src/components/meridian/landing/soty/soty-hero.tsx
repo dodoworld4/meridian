@@ -12,11 +12,11 @@
  * fades like a cover lifting off the page.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Magnetic, Ticker } from "./soty-fx";
 
-export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => void }) {
+export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | "app") => void; children?: ReactNode }) {
   /* headline masks lift once the page has settled */
   const [booted, setBooted] = useState(false);
   useEffect(() => {
@@ -76,7 +76,7 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
       {/* headline block */}
       <div
         ref={stageRef}
-        className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-16 pt-28 text-center will-change-transform md:px-10"
+        className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-6 pt-28 text-center will-change-transform md:px-10"
       >
         <p className="hud mb-10 flex items-center gap-4 text-[var(--soty-mut)]">
           <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
@@ -86,11 +86,11 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
 
         <h1 className="soty-display text-[clamp(46px,7.6vw,132px)] text-[var(--soty-paper)]">
           <span className="soty-mask" style={{ "--soty-delay": "80ms" } as React.CSSProperties}>
-            <span>Stop guessing who</span>
+            <span>Every lead researched,</span>
           </span>
           <span className="soty-mask" style={{ "--soty-delay": "220ms" } as React.CSSProperties}>
             <span>
-              deserves your <em className="text-[var(--soty-acid)]">attention.</em>
+              every email <em className="text-[var(--soty-acid)]">worth opening.</em>
             </span>
           </span>
         </h1>
@@ -116,14 +116,16 @@ export function SotyHero({ onNavigate }: { onNavigate: (v: "signup" | "app") => 
           </Magnetic>
           <button
             type="button"
-            onClick={() => document.querySelector("#product")?.scrollIntoView({ behavior: "smooth" })}
+            onClick={() => document.querySelector("#hero-live-search")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
             className="group flex h-14 items-center gap-3 rounded-full border border-[var(--soty-line-d)] px-8 text-[14px] tracking-[0.02em] text-[var(--soty-mut)] transition-colors hover:border-[rgba(198,180,234,0.5)] hover:text-[var(--soty-paper)]"
           >
-            See how it works
+            Try live research
             <ArrowDown className="size-3.5 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
           </button>
         </div>
       </div>
+
+      {children}
 
       {/* base strip — a quiet list of what ships inside */}
       <div className="relative z-10 border-t border-[var(--soty-line-d)] py-4">
