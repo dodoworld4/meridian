@@ -5,7 +5,7 @@ import { researchProspect, tierForScore } from "@/lib/ai";
 import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
-import { logActivity } from "@/lib/audit";
+import { AUDIT, logActivity, logAudit } from "@/lib/audit";
 import { getPlan } from "@/lib/plans";
 import { releaseResearchUsage, reserveWorkspaceUsage, usageMonth } from "@/lib/workspace-usage";
 
@@ -62,6 +62,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       },
     });
     await logActivity(id, prospect.campaignId, user.id, "researched", `AI brief re-generated — priority score ${brief.score}/100 (${tierForScore(brief.score)})`).catch((error) => console.error("Research activity log failed", error));
+    await logAudit(user.id, AUDIT.RESEARCH_SINGLE, undefined, req);
     return NextResponse.json({ prospect: updated, brief });
   } catch (err) {
     console.error("prospect research error", err);

@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { chatJson } from "@/lib/ai";
+import { AUDIT, logAudit } from "@/lib/audit";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tavilySearch } from "@/lib/llm";
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
     await reservePreview(user ? "user:" + user.id : clientIp(req), secret, Boolean(user));
     const brief = parsed.data.brief.replace(/\s+/g, " ");
     const target = brief.match(/\b(?:to|for)\s+(.{12,})/i)?.[1] ?? brief;
+    await logAudit(user?.id, AUDIT.RESEARCH_PREVIEW, undefined, req);
     const hits = await withDeadline(tavilySearch(target.slice(0, 240) + " company leadership team bio", 7, null), 8000);
     if (!hits) return NextResponse.json({ error: "The search took too long. Try again with a more specific buyer." }, { status: 504 });
     const sources = hits.flatMap((hit) => {
