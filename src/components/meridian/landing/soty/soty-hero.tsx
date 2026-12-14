@@ -12,46 +12,16 @@
  * fades like a cover lifting off the page.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Magnetic, Ticker } from "./soty-fx";
 
 export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | "app") => void; children?: ReactNode }) {
-  /* headline masks lift once the page has settled */
-  const [booted, setBooted] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setBooted(true), 350);
-    return () => clearTimeout(t);
-  }, []);
 
-  /* the cover drifts down and dissolves as you scroll on */
-  const stageRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const y = window.scrollY;
-      const p = Math.min(1, y / (window.innerHeight * 0.85));
-      el.style.transform = `translate3d(0, ${(y * 0.16).toFixed(1)}px, 0)`;
-      el.style.opacity = (1 - p * 0.92).toFixed(3);
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
 
   return (
     <section
-      className={`soty relative flex min-h-[100svh] flex-col overflow-hidden text-[var(--soty-paper)] ${booted ? "is-booted" : ""}`}
+      className={`soty relative flex min-h-[100svh] flex-col overflow-hidden text-[var(--soty-paper)]`}
       aria-label="Meridian — know which prospects deserve your attention"
     >
       {/* deep royal pools — light breathing through the silk */}
@@ -75,8 +45,7 @@ export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | 
 
       {/* headline block */}
       <div
-        ref={stageRef}
-        className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-6 pt-28 text-center will-change-transform md:px-10"
+        className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-6 pt-28 text-center md:px-10"
       >
         <p className="hud mb-10 flex items-center gap-4 text-[var(--soty-mut)]">
           <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
