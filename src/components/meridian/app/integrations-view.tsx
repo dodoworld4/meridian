@@ -1,5 +1,6 @@
 "use client";
 
+import OutlookMailboxCard from "./outlook-mailbox-card";
 import { ChatGptMcpCard } from "@/components/meridian/connect/chatgpt-mcp-card";
 
 import { useCallback, useEffect, useState } from "react";
@@ -302,7 +303,7 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
   return (
     <div className="mx-auto max-w-[820px] px-4 py-8 sm:px-8">
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Integrations</h1>
-      <div className="mt-6"><ChatGptMcpCard /></div>
+      <div className="mt-6 space-y-4"><OutlookMailboxCard /><ChatGptMcpCard /></div>
 
       <h2 className="mono-label mt-8">DATA PROVIDERS</h2>
       <p className="mt-1.5 text-sm text-inkmuted">

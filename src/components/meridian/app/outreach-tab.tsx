@@ -15,6 +15,7 @@ import {
   Link2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,8 @@ import { cn } from "@/lib/utils";
 const STATUS_PILL: Record<string, { label: string; cls: string }> = {
   pending: { label: "Pending", cls: "border-[color:var(--amber)]/40 bg-[color:var(--amber)]/10 text-[color:var(--amber)]" },
   approved: { label: "Approved", cls: "border-line2 bg-ink/5 text-ink" },
+  sending: { label: "Submitting to Outlook", cls: "border-line2 text-inkmuted" },
+  send_unknown: { label: "Check Outlook Sent Items", cls: "border-line2 text-inkmuted" },
   sent: { label: "Sent", cls: "border-goldline bg-goldsoft text-gold" },
   replied: { label: "Replied", cls: "border-goldline bg-goldsoft text-gold" },
   meeting: { label: "Meeting", cls: "border-gold bg-gold text-[var(--on-gold)]" },
@@ -46,6 +49,8 @@ function StatusPill({ status }: { status: string }) {
 export default function OutreachTab({ campaignId, onChanged }: { campaignId: string; onChanged?: () => void }) {
   const { toast } = useToast();
   const [outreach, setOutreach] = useState<OutreachDto[] | null>(null);
+  const [mailbox, setMailbox] = useState<string | null>(null);
+  const [review, setReview] = useState<{ row: OutreachDto; test: boolean } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editSubject, setEditSubject] = useState("");
@@ -64,6 +69,9 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
 
   useEffect(() => {
     void load();
+    let active = true;
+    api.outlookMailbox().then(({ email }) => { if (active) setMailbox(email); }).catch(() => undefined);
+    return () => { active = false; };
   }, [load]);
 
   const counts = useMemo(() => {
@@ -84,11 +92,31 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
       const res = await api.generateOutreach(campaignId);
       await load();
       onChanged?.();
-      toast({ title: `${res.created} draft${res.created === 1 ? "" : "s"} generated`, description: "Review and copy them below. Meridian’s send action is a demo." });
+      toast({ title: `${res.created} draft${res.created === 1 ? "" : "s"} generated`, description: "Review the drafts below before sending." });
     } catch (err) {
       toast({ title: "Draft generation failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function sendReviewed() {
+    if (!review || !mailbox || busyRow) return;
+    const { row, test } = review;
+    const to = test ? mailbox : row.prospect.email;
+    if (!to) return;
+    setBusyRow(row.id);
+    try {
+      await api.sendOutlook(row.id, { test, from: mailbox, to, updatedAt: row.updatedAt });
+      toast({ title: "Submitted to Outlook", description: test ? "Check your inbox and Outlook Sent Items." : "Outlook accepted the message for processing." });
+      setReview(null);
+      onChanged?.();
+    } catch (err) {
+      toast({ title: "Could not confirm send", description: err instanceof Error ? err.message : "Check Outlook Sent Items before retrying.", variant: "destructive" });
+      setReview(null);
+    } finally {
+      await load();
+      setBusyRow(null);
     }
   }
 
@@ -117,14 +145,13 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
     }
   }
 
-  async function act(row: OutreachDto, action: "approve" | "send" | "nurture" | "archive") {
+  async function act(row: OutreachDto, action: "approve" | "nurture" | "archive") {
     setBusyRow(row.id);
     try {
       await api.patchOutreach(row.id, action);
       await load();
       onChanged?.();
-      if (action === "send") toast({ title: "Demo send complete", description: "Delivery is simulated in this environment — watch the Replies tab." });
-      else if (action === "approve") toast({ title: "Approved", description: "Ready to copy into your email client or try a simulated send." });
+      if (action === "approve") toast({ title: "Approved", description: "Ready for review and sending from Outlook." });
     } catch (err) {
       toast({ title: "Action failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -167,7 +194,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="hidden border-line font-mono text-[9px] uppercase tracking-widest text-inkfaint sm:inline-flex">
-            Demo send — simulates delivery
+            {mailbox ? `Sending from ${mailbox}` : "Connect Outlook in Integrations to send"}
           </Badge>
           <Button variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={() => void copyBookingLink()} aria-label="Copy booking link">
             <Link2 className="h-4 w-4" /> Booking link
@@ -190,7 +217,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           <EmptyState
             icon={<Inbox className="h-5 w-5" />}
             title="No outreach yet"
-            description="Intent-based drafts — a different angle for every lead. Meridian writes each email from that lead's own research brief and triggers, so no two drafts repeat. Approve your drafts and copy them into your email client. The send button only simulates delivery."
+            description="Intent-based drafts — a different angle for every lead. Meridian writes each email from that lead's own research brief and triggers, so no two drafts repeat. Approve a draft to send it from your connected Outlook mailbox."
             action={
               <Button onClick={() => void generate()} disabled={generating}>
                 {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -236,10 +263,11 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
                         {busyRow === row.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Approve
                       </Button>
                     )}
-                    {(row.status === "pending" || row.status === "approved") && (
-                      <Button size="sm" className="h-8" disabled={busyRow === row.id} onClick={() => void act(row, "send")}>
-                        {busyRow === row.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Simulate send
-                      </Button>
+                    {editable && mailbox && (
+                      <Button size="sm" variant="outline" disabled={Boolean(busyRow)} onClick={() => setReview({ row, test: true })}>Send test to myself</Button>
+                    )}
+                    {row.status === "approved" && row.prospect.email && mailbox && (
+                      <Button size="sm" disabled={Boolean(busyRow)} onClick={() => setReview({ row, test: false })}><Send className="h-3.5 w-3.5" /> Review and send</Button>
                     )}
                     {row.status === "replied" && (
                       <Badge variant="outline" className="border-goldline bg-goldsoft font-mono text-[9px] uppercase tracking-wider text-gold">
@@ -331,6 +359,23 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           </div>
         </div>
       )}
+      <Dialog open={Boolean(review)} onOpenChange={(open) => { if (!open && !busyRow) setReview(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{review?.test ? "Send a test email to yourself" : "Review Outlook email"}</DialogTitle>
+            <DialogDescription>{review?.test ? "This sends a copy to your connected mailbox and keeps the campaign draft available." : "Confirm the sender, recipient, and saved draft before sending."}</DialogDescription>
+          </DialogHeader>
+          {review && (
+            <div className="space-y-3 text-sm">
+              <p className="break-all">From: {mailbox}</p>
+              <p className="break-all">To: {review.test ? mailbox : review.row.prospect.email}</p>
+              <p className="break-words font-medium">{review.test ? "[Meridian test] " : ""}{review.row.subject}</p>
+              <p className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line p-3">{review.row.body}</p>
+              <Button disabled={Boolean(busyRow)} onClick={() => void sendReviewed()}>{busyRow ? "Submitting…" : review.test ? "Send test email" : "Send with Outlook"}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

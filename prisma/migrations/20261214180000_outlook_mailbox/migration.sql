@@ -1,0 +1,7 @@
+CREATE TABLE "OutlookMailbox" (
+  "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "email" TEXT NOT NULL,
+  "refreshToken" TEXT NOT NULL
+);
+
+ALTER TABLE "OutlookMailbox" ENABLE ROW LEVEL SECURITY;

@@ -137,6 +137,7 @@ export interface PaymentDto {
 export type BillingCycle = "monthly" | "annual";
 
 export interface OutreachProspectDto {
+  email?: string | null;
   id: string;
   name: string;
   title: string | null;
@@ -548,6 +549,11 @@ export const api = {
   getStats: () => request<{ stats: StatsDto; plan: PlanDto }>("/api/stats"),
 
   /* -------- post-research layer -------- */
+  outlookMailbox: () => request<{ configured: boolean; email: string | null }>("/api/outlook"),
+  disconnectOutlook: () => request<{ ok: boolean }>("/api/outlook", { method: "DELETE" }),
+  sendOutlook: (id: string, details: { test: boolean; from: string; to: string; updatedAt: string }) =>
+    request<{ submitted: true; test: boolean }>(`/api/outreach/${id}/outlook`, { method: "POST", body: JSON.stringify(details) }),
+
   listOutreach: (campaignId: string) => request<{ outreach: OutreachDto[] }>(`/api/campaigns/${campaignId}/outreach`),
   generateOutreach: (campaignId: string, prospectIds?: string[]) =>
     request<{ created: number; outreach: OutreachDto[] }>(`/api/campaigns/${campaignId}/outreach`, {

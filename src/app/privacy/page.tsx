@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       <section>
         <h2>Service providers and integrations</h2>
         <p>Meridian uses hosting and database providers to run the service, Tavily to search the web, and AI providers, including Vercel AI Gateway, to generate research and drafts. Search queries, relevant prospect and campaign context, and source excerpts may be sent to those providers to deliver the feature. We use email infrastructure for account messages such as password recovery.</p>
-        <p className="mt-3">If you connect Apollo, Lusha, or ChatGPT, Meridian exchanges the information needed for the features you authorize. ChatGPT can receive workspace information exposed through the connection when you invoke a connected feature. Third-party services also handle information under their own terms and privacy policies. Providers may process data in countries other than your own.</p>
+        <p className="mt-3">If you connect Apollo, Lusha, ChatGPT, or Outlook, Meridian exchanges the information needed for the features you authorize. An Outlook connection stores the mailbox address and an encrypted credential. When you confirm a send, Meridian shares the recipient, subject, and message with Microsoft to submit the email. Disconnecting Outlook removes the stored connection. ChatGPT can receive workspace information exposed through the connection when you invoke a connected feature. Third-party services also handle information under their own terms and privacy policies. Providers may process data in countries other than your own.</p>
       </section>
       <section>
         <h2>Retention and security</h2>
