@@ -385,7 +385,7 @@ const FOOTER_COLS: Array<{ title: string; links: Array<{ label: string; target: 
     links: [
       { label: "Create account", target: "signup" },
       { label: "Log in", target: "login" },
-      { label: "Waitlist", target: { anchor: "#waitlist" } },
+      { label: "Try live research", target: { anchor: "#hero-live-search" } },
     ],
   },
 ];
