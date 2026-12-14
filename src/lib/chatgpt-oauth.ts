@@ -107,7 +107,7 @@ export async function authenticateChatGpt(req: NextRequest) {
   const now = new Date();
   if (!grant?.accessExpiresAt || grant.accessExpiresAt <= now || grant.expiresAt <= now ||
       grant.resource !== resourceUrl(req) || grant.scope !== CHATGPT_SCOPE ||
-      grant.tokenVersion !== grant.user.tokenVersion) return null;
+      grant.user.blockedAt || grant.tokenVersion !== grant.user.tokenVersion) return null;
   return grant.user;
 }
 

@@ -17,7 +17,7 @@ export async function authenticateApiKey(req: NextRequest) {
   const b = Buffer.from(setting.apiKeyHash, "hex");
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   const user = await db.user.findUnique({ where: { id: setting.userId } });
-  return user ? { user } : null;
+  return user && !user.blockedAt ? { user } : null;
 }
 
 export function apiUnauthorized() {

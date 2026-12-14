@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { isOwner } from "@/lib/owner";
+import { isOwner, isPrimaryOwner } from "@/lib/owner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
       take: 1000,
       select: {
-        id: true, email: true, name: true, company: true, plan: true, isDemo: true, createdAt: true,
+        id: true, email: true, blockedAt: true, name: true, company: true, plan: true, isDemo: true, createdAt: true,
         payments: { orderBy: { createdAt: "desc" }, take: 1, select: { amount: true, provider: true, reference: true, createdAt: true } },
       },
     }),
@@ -27,5 +27,5 @@ export async function GET(req: NextRequest) {
       select: { id: true, firstName: true, lastName: true, email: true, company: true, jobTitle: true, salesTeamSize: true, status: true, createdAt: true },
     }),
   ]);
-  return NextResponse.json({ users, waitlist });
+  return NextResponse.json({ users, waitlist, canManageAccess: isPrimaryOwner(me), ownerId: me?.id });
 }

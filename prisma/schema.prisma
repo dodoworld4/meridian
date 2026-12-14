@@ -11,6 +11,7 @@ datasource db {
 }
 
 model User {
+  blockedAt DateTime?
   id           String     @id @default(cuid())
   email        String     @unique
   name         String?

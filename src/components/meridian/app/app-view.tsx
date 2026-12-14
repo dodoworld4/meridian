@@ -53,7 +53,6 @@ import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner } from "@/componen
 import { WorkspaceMetrics } from "./workspace-metrics";
 import ResearchHandoffCard from "./research-handoff-card";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
-import OwnerActivity from "./owner-activity";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/team-tab";
 import DeveloperTab from "@/components/meridian/app/developer-tab";
@@ -228,8 +227,6 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           <Plus className="h-3.5 w-3.5" /> Campaign
         </Button>
       </div>
-
-      {canSeeOwnerDashboard(user) && <OwnerActivity />}
 
       {/* Main */}
       <main className="min-w-0 flex-1 pb-16 lg:pb-0">
