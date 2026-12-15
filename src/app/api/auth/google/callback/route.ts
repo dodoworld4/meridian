@@ -84,10 +84,12 @@ export async function GET(req: NextRequest) {
 
   try {
     let user = await db.user.findUnique({ where: { googleId: profile.sub } });
+    if (user?.blockedAt) return failRedirect(appOrigin, "blocked");
     let isNew = false;
 
     if (!user) {
       const byEmail = await db.user.findUnique({ where: { email: profile.email } });
+      if (byEmail?.blockedAt) return failRedirect(appOrigin, "blocked");
       if (byEmail) {
         // Existing email account — link the Google identity to it.
         user = await db.user.update({

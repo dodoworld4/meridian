@@ -1,8 +1,7 @@
 "use client";
-import OwnerActivity from "@/components/meridian/app/owner-activity";
 import { useEffect, useMemo, useState } from "react";
 
-type User = { id: string; email: string; name: string | null; company: string | null; plan: string; isDemo: boolean; createdAt: string;
+type User = { id: string; email: string; name: string | null; company: string | null; plan: string; blockedAt: string | null; isDemo: boolean; createdAt: string;
   payments: { amount: number; provider: string; reference: string; createdAt: string }[] };
 type Lead = { id: string; firstName: string; lastName: string; email: string; company: string; jobTitle: string; salesTeamSize: string | null; status: string; createdAt: string };
 
@@ -17,6 +16,8 @@ export default function OwnerPage() {
   const [q, setQ] = useState("");
   const [period, setPeriod] = useState<"all" | "new" | "existing">("all");
   const [state, setState] = useState<"loading" | "ok" | "denied" | "error">("loading");
+  const [access, setAccess] = useState<{ canManage: boolean; ownerId?: string }>({ canManage: false });
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
   async function load() {
@@ -24,6 +25,7 @@ export default function OwnerPage() {
     if (res.status === 401 || res.status === 404) return setState("denied");
     if (!res.ok) return setState("error");
     const data = await res.json();
+    setAccess({ canManage: data.canManageAccess, ownerId: data.ownerId });
     setUsers(data.users); setLeads(data.waitlist); setState("ok");
   }
   useEffect(() => { load(); }, []);
@@ -41,6 +43,26 @@ export default function OwnerPage() {
     setBusy(null);
     if (!res.ok) return window.alert("Could not update the plan. Try again.");
     load();
+  }
+
+  async function setBlocked(user: User) {
+    const blocked = !user.blockedAt;
+    if (!window.confirm(blocked ? `Block ${user.email} and sign them out?` : `Unblock ${user.email}?`)) return;
+    setBusy(user.id);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/access`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ blocked }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update account access.");
+      await load();
+      setNotice(blocked ? "User blocked." : "User unblocked.");
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not update account access.");
+    } finally {
+      setBusy(null);
+    }
   }
 
   const s = q.trim().toLowerCase();
@@ -62,7 +84,7 @@ export default function OwnerPage() {
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <a href="/#/app" className="text-sm font-semibold text-gold underline underline-offset-4">Back to workspace</a>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">Owner dashboard</h1>
-        <OwnerActivity showFeed />
+        {notice && <p className="mt-2 text-sm" role="status">{notice}</p>}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, margin: "20px 0" }}>
           {[["Registered users", users.length], ["Paid", paid], ["New this week", week], ["Waitlist", leads.length]].map(([k, v]) => (
             <div key={k} style={{ ...box, padding: 16 }}><div style={{ color: "var(--inkfaint)", fontSize: 13 }}>{k}</div><div style={{ fontSize: 26, fontWeight: 600 }}>{v}</div></div>
@@ -106,6 +128,12 @@ export default function OwnerPage() {
                   <td style={{ padding: "12px 14px" }}><span style={{ padding: "3px 9px", borderRadius: 99, background: u.plan === "free" ? "var(--secondary)" : "var(--goldsoft)", color: u.plan === "free" ? "var(--inkmuted)" : "var(--gold)" }}>{u.plan}</span></td>
                   <td style={{ padding: "12px 14px", color: "var(--inkmuted)" }}>{u.payments[0] ? `$${u.payments[0].amount / 100} · ${day(u.payments[0].createdAt)}` : "—"}</td>
                   <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                    {u.blockedAt && <span className="mr-2 text-sm font-medium text-destructive">Blocked</span>}
+                    {access.canManage && u.id !== access.ownerId && (
+                      <button type="button" disabled={busy === u.id} onClick={() => void setBlocked(u)} className="mr-2 rounded-lg border border-line2 px-3 py-1.5 text-sm disabled:opacity-50">
+                        {u.blockedAt ? "Unblock" : "Block user"}
+                      </button>
+                    )}
                     {u.plan === "free" ? (
                       <button disabled={busy === u.id} onClick={() => setPlan(u, "pro")} style={{ padding: "6px 12px", borderRadius: 8, background: "var(--primary)", color: "#fff", border: 0 }}>Activate Pro</button>
                     ) : (

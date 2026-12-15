@@ -104,7 +104,7 @@ export async function getSessionUser(req: NextRequest) {
   const payload = verifySessionToken(token);
   if (!payload) return null;
   const user = await db.user.findUnique({ where: { id: payload.uid } });
-  if (!user) return null;
+  if (!user || user.blockedAt) return null;
   // Session revocation: any token issued before the latest tokenVersion is dead.
   if (user.tokenVersion !== payload.tv) return null;
   return user;

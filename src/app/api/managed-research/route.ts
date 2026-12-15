@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser } from "@/lib/auth";
-import { AUDIT, logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { guard } from "@/lib/rate-limit";
 import { parseBody } from "@/lib/validation";
@@ -35,8 +33,6 @@ export async function POST(req: NextRequest) {
     if (!(await db.managedResearchOrder.createMany({ data: [request], skipDuplicates: true })).count) {
       saved = await db.managedResearchOrder.findUnique({ where: { id: request.id } });
     } else {
-      const user = await getSessionUser(req).catch(() => null);
-      await logAudit(user?.id, AUDIT.MANAGED_RESEARCH_REQUEST, undefined, req);
       return NextResponse.json({ reference: request.id }, { status: 201 });
     }
   } catch (err) {

@@ -41,9 +41,9 @@ export async function POST(req: NextRequest) {
       try {
         const user = await db.user.findUnique({
           where: { email: data.email },
-          select: { id: true, email: true, tokenVersion: true, isDemo: true },
+          select: { id: true, email: true, tokenVersion: true, isDemo: true, blockedAt: true },
         });
-        if (!user || user.isDemo) return;
+        if (!user || user.isDemo || user.blockedAt) return;
         const secret = randomBytes(32).toString("hex");
         const hash = digest(secret, user.tokenVersion);
         const now = Date.now();

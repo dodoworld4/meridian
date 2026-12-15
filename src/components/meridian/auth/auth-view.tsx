@@ -49,6 +49,7 @@ function GoogleG({ className }: { className?: string }) {
 
 /** Friendly messages for the failure codes the OAuth callback redirects with. */
 const GOOGLE_ERROR_COPY: Record<string, string> = {
+  blocked: "This Meridian account is blocked. Contact the owner if you need access.",
   denied: "Google sign-in was cancelled — no permissions were granted. Try again or use email below.",
   state: "That sign-in attempt expired (or came from a stale tab). Please try again.",
   nocode: "Google didn't return an authorization code. Please try again.",

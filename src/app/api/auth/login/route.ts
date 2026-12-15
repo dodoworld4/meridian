@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await db.user.findUnique({ where: { email } });
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!user || user.blockedAt || !verifyPassword(password, user.passwordHash)) {
       rateLimit(failKey, failOpts); // record the failure
       await logAudit(user?.id || null, AUDIT.LOGIN_FAILED, `account: ${email}`, req);
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
