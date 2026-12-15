@@ -64,6 +64,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
 
   if (!prospect) return null;
 
+  const apolloMatch = prospect.source === "apollo" ? prospect.notes?.match(/^Apollo match: (.+)$/m)?.[1] : undefined;
   const urgencyMeta = {
     high: { label: "Call this week", cls: "border-goldline bg-goldsoft text-gold" },
     medium: { label: "Good window", cls: "border-line2 text-inkmuted" },
@@ -120,6 +121,12 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
         </SheetHeader>
 
         <div className="relative px-6 py-6">
+          {apolloMatch && (
+            <section className="glass mb-5 rounded-xl p-4">
+              <h3 className="text-sm font-semibold">Why Apollo matched this prospect</h3>
+              <p className="mt-1 text-sm text-inkmuted">{apolloMatch}</p>
+            </section>
+          )}
           {(researching || prospect.status === "researching") && <div className="mb-4"><ResearchProgress name={prospect.name} /></div>}
           {!brief ? (
             !researching && prospect.status !== "researching" && <p className="py-16 text-center text-sm text-inkmuted">No research brief yet. Run research to gather evidence.</p>

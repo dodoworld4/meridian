@@ -1,4 +1,6 @@
+import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
+import { parseFiltersJson, type CampaignFilters } from "@/lib/filters";
 import { decryptSecret } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
@@ -36,14 +38,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     );
   }
 
-  const { provider, count } = (await req.json().catch(() => ({}))) as { provider?: string; count?: number };
-  const requested = Math.max(1, Math.min(count || 10, 25));
+  const { provider, count, activeHiring } = (await req.json().catch(() => ({}))) as { provider?: string; count?: number; activeHiring?: boolean };
+  const requested = typeof count === "number" && Number.isFinite(count) ? Math.max(1, Math.min(Math.trunc(count), 25)) : 10;
 
   if (provider === "apollo") {
     if (!user.apolloKey) {
       return NextResponse.json({ error: "Connect your Apollo API key in Integrations first." }, { status: 400 });
     }
-    return apolloSync(decryptSecret(user.apolloKey) || "", campaign, requested, user.id, req);
+    return apolloSync(decryptSecret(user.apolloKey) || "", campaign, requested, activeHiring === true, user.id, req);
   }
   if (provider === "lusha") {
     if (!user.lushaKey) {
@@ -58,6 +60,7 @@ interface IcpLike {
   targetTitles?: string[];
   targetRegions?: string[];
   targetIndustries?: string[];
+  companySize?: string;
 }
 
 async function loadIcp(campaign: { icpJson: string | null }): Promise<IcpLike> {
@@ -69,99 +72,184 @@ async function loadIcp(campaign: { icpJson: string | null }): Promise<IcpLike> {
   }
 }
 
+const apolloSeniority: Record<string, string> = {
+  "C-Suite (CEO, CTO, CFO, COO, CRO)": "c_suite",
+  "Founder / Co-Founder": "founder",
+  "President / Owner": "owner",
+  "EVP / SVP": "vp",
+  "VP / Vice President": "vp",
+  Director: "director",
+  "Head of Department": "head",
+  Manager: "manager",
+  "Team Lead": "senior",
+};
+
+type ApolloPerson = {
+  id?: string;
+  name?: string;
+  title?: string;
+  email?: string;
+  match_confidence?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  linkedin_url?: string;
+  organization?: { name?: string; industry?: string; website_url?: string; estimated_num_employees?: number };
+};
+
+function cleanValues(values: unknown, count: number): string[] {
+  if (!Array.isArray(values)) return [];
+  return [...new Set(values.flatMap((value) => typeof value === "string" && value.trim() ? [value.trim().slice(0, 120)] : []))].slice(0, count);
+}
+
+const apolloIndustries: Record<string, string> = {
+  "healthcare": "hospital & health care",
+  "hospital & health care": "hospital & health care",
+  "it services & msp": "information technology & services",
+  "information technology & services": "information technology & services",
+};
+
+function apolloSearchParams(icp: IcpLike, filters: CampaignFilters | null, activeHiring: boolean) {
+  const params = new URLSearchParams();
+  const titles = cleanValues(icp.targetTitles, 12);
+  const seniorities = cleanValues(filters?.seniorities, 10).flatMap((value) => apolloSeniority[value] || []);
+  const regions = cleanValues(filters?.geographies.length ? filters.geographies : icp.targetRegions, 12).flatMap((value) => {
+    if (value === "Global / Remote") return [];
+    if (value === "DACH (Germany, Austria, Switzerland)") return ["Germany", "Austria", "Switzerland"];
+    if (value === "Australia & New Zealand") return ["Australia", "New Zealand"];
+    // Apollo accepts cities, states and countries, not Meridian's broad regions.
+    return /^(North America|Europe|Nordics|Benelux|Southern Europe|Eastern Europe|Middle East|Africa|APAC|Southeast Asia|LATAM|global|remote)$/i.test(value) ? [] : [value];
+  });
+  for (const title of titles) params.append("person_titles[]", title);
+  if (titles.length) params.set("include_similar_titles", "false");
+  for (const seniority of new Set(seniorities)) params.append("person_seniorities[]", seniority);
+  for (const region of new Set(regions)) params.append("person_locations[]", region);
+  const industries = cleanValues(filters?.industries.length ? filters.industries : icp.targetIndustries, 12);
+  const apolloIndustryNames = industries.flatMap(value => apolloIndustries[value.toLowerCase()] || []);
+  for (const industry of new Set(apolloIndustryNames)) params.append("organization_industries[]", industry);
+  const size = typeof icp.companySize === "string"
+    ? icp.companySize.trim().match(/^(\d[\d,]*)\s*[-–]\s*(\d[\d,]*)(?:\s+employees)?$/i)
+    : null;
+  if (size) {
+    const min = Number(size[1].replaceAll(",", ""));
+    const max = Number(size[2].replaceAll(",", ""));
+    if (Number.isSafeInteger(min) && Number.isSafeInteger(max) && min > 0 && max >= min) {
+      params.append("organization_num_employees_ranges[]", `${min},${max}`);
+    }
+  }
+  if (activeHiring) {
+    params.set("organization_num_jobs_range[min]", "1");
+    params.set("organization_job_posted_at_range[min]", new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10));
+  }
+  return { params, titles, seniorities, regions };
+}
+
+function apolloError(status: number, step: "search" | "enrichment") {
+  if (status === 401 || status === 403) return `Apollo rejected ${step}. Check that your key can access that endpoint in Apollo.`;
+  if (status === 429) return "Apollo is rate limiting this search. Try again shortly.";
+  return `Apollo ${step} returned HTTP ${status}. Check your Apollo plan and credits.`;
+}
+
 async function apolloSync(
   apiKey: string,
-  campaign: { id: string; name: string; icpJson: string | null; sourceMix: string | null; status: string },
+  campaign: { id: string; name: string; icpJson: string | null; filtersJson: string | null; sourceMix: string | null },
   requested: number,
+  activeHiring: boolean,
   userId: string,
   req: NextRequest
 ) {
   const icp = await loadIcp(campaign);
-  const titles = icp.targetTitles?.slice(0, 5) || [];
+  const filters = parseFiltersJson(campaign.filtersJson);
+  const { params, titles, seniorities, regions } = apolloSearchParams(icp, filters, activeHiring);
+
+  if (!titles.length && !seniorities.length) {
+    return NextResponse.json({ error: "Analyze your buyer brief or select a seniority before searching Apollo." }, { status: 400 });
+  }
+  const headers = { "Content-Type": "application/json", "X-Api-Key": apiKey };
+  const deadline = AbortSignal.timeout(40_000);
   try {
-    const res = await fetch("https://api.apollo.io/v1/mixed/people/search", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-cache",
-        "X-Api-Key": apiKey,
-      },
-      body: JSON.stringify({
-        api_key: apiKey,
-        page: 1,
-        per_page: Math.min(requested, 25),
-        person_titles: titles,
-        organization_locations: icp.targetRegions?.slice(0, 3) || [],
-        reveal_personal_emails: false,
-      }),
-      signal: AbortSignal.timeout(20000),
+    const existing = await db.prospect.findMany({
+      where: { campaignId: campaign.id },
+      select: { name: true, company: true, notes: true },
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return NextResponse.json(
-        {
-          error:
-            res.status === 401 || res.status === 403
-              ? "Apollo rejected the API key. Check the key in Integrations."
-              : `Apollo API error ${res.status}. ${text.slice(0, 140)}`,
-        },
-        { status: 502 }
-      );
+    const keys = new Set(existing.map((person) => `${person.name.trim()}|${person.company?.trim() || ""}`.toLowerCase()));
+    const seenIds = new Set(existing.flatMap((person) => {
+      const id = person.notes?.match(/^Apollo person ID: (\S+)/m)?.[1];
+      return id ? [id] : [];
+    }));
+    const candidates: string[] = [];
+    const limit = Math.min(100, Math.max(25, requested * 3));
+    for (let page = 1; page <= 3 && candidates.length < requested; page++) {
+      params.set("page", String(page));
+      params.set("per_page", String(limit));
+      const response = await fetch(`https://api.apollo.io/api/v1/mixed_people/api_search?${params}`, { method: "POST", headers, signal: deadline });
+      if (!response.ok) return NextResponse.json({ error: apolloError(response.status, "search") }, { status: 502 });
+      const { people = [] } = await response.json() as { people?: ApolloPerson[] };
+      for (const person of people) {
+        if (!person.id || seenIds.has(person.id)) continue;
+        seenIds.add(person.id);
+        candidates.push(person.id);
+        if (candidates.length >= requested) break;
+      }
+      if (people.length < limit) break;
     }
-    const json = (await res.json()) as {
-      people?: Array<{
-        name?: string;
-        title?: string;
-        email?: string;
-        organization?: { name?: string; website_url?: string; estimated_num_employees?: number; industry?: string };
-        city?: string;
-        state?: string;
-        linkedin_url?: string;
-      }>;
-    };
-    const people = json.people || [];
-    if (people.length === 0) {
-      return NextResponse.json({ error: "Apollo returned no people for this ICP. Try broadening titles in the brief." }, { status: 502 });
-    }
-    const existing = await db.prospect.findMany({ where: { campaignId: campaign.id }, select: { name: true, company: true } });
-    const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
-    let inserted = 0;
-    for (const person of people) {
-      const name = person.name?.trim();
-      const company = person.organization?.name?.trim();
-      if (!name) continue;
-      const key = `${name}|${company || ""}`.toLowerCase().trim();
-      if (keys.has(key)) continue;
-      keys.add(key);
-      await db.prospect.create({
-        data: {
+
+    const prospects: Prisma.ProspectCreateManyInput[] = [];
+    const industries = cleanValues(filters?.industries.length ? filters.industries : icp.targetIndustries, 12);
+    let warning: string | undefined;
+    for (let offset = 0; offset < candidates.length; offset += 10) {
+      const ids = candidates.slice(offset, offset + 10);
+      const response = await fetch("https://api.apollo.io/api/v1/people/bulk_match?reveal_personal_emails=false&reveal_phone_number=false", {
+        method: "POST", headers, signal: deadline, body: JSON.stringify({ details: ids.map((id) => ({ id })) }),
+      }).catch(() => null);
+      if (!response?.ok) {
+        warning = response ? apolloError(response.status, "enrichment") : "Apollo enrichment timed out.";
+        break;
+      }
+      const { matches = [] } = await response.json() as { matches?: Array<ApolloPerson | null> };
+      for (const person of matches) {
+        if (!person?.id || !ids.includes(person.id) || !person.name?.trim() || !person.title?.trim() ||
+            !person.organization?.name?.trim() || person.match_confidence === "low" || person.match_confidence === "none") continue;
+        const key = `${person.name.trim()}|${person.organization.name.trim()}`.toLowerCase();
+        if (keys.has(key)) continue;
+        keys.add(key);
+        const industry = person.organization.industry?.trim();
+        const industryMatch = industry && industries.some((value) => (apolloIndustries[value.toLowerCase()] || value.toLowerCase()) === industry.toLowerCase());
+        const reason = [
+          `Apollo lists ${person.title.trim()} at ${person.organization.name.trim()}.`,
+          regions.length ? "Matched the selected location filter in Apollo." : "",
+          seniorities.length ? "Matched the selected seniority filter in Apollo." : "",
+          industryMatch ? `Industry match: ${industry}.` : industries.length ? "Industry fit is unconfirmed." : "",
+          activeHiring ? "Apollo returned this employer under the active hiring and 30-day posting filters." : "",
+        ].filter(Boolean).join(" ");
+        prospects.push({
           campaignId: campaign.id,
-          name: name.slice(0, 120),
-          title: person.title?.slice(0, 160) || null,
-          company: company?.slice(0, 160) || null,
-          email: person.email?.slice(0, 160) || null,
-          location: [person.city, person.state].filter(Boolean).join(", ").slice(0, 120) || null,
-          industry: person.organization?.industry?.slice(0, 120) || null,
-          companySize: person.organization?.estimated_num_employees ? String(person.organization.estimated_num_employees) : null,
-          website: person.organization?.website_url?.slice(0, 200) || null,
+          name: person.name.trim().slice(0, 120),
+          title: person.title.trim().slice(0, 160),
+          company: person.organization.name.trim().slice(0, 160),
+          email: person.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email) && person.email.toLowerCase() !== "email_not_unlocked@domain.com" ? person.email.slice(0, 160) : null,
+          location: [person.city, person.state, person.country].filter(Boolean).join(", ").slice(0, 120) || null,
+          industry: industry?.slice(0, 120) || null,
+          companySize: person.organization.estimated_num_employees ? String(person.organization.estimated_num_employees) : null,
+          website: person.organization.website_url?.slice(0, 200) || null,
           linkedinUrl: person.linkedin_url?.slice(0, 300) || null,
+          notes: `Apollo match: ${reason.slice(0, 650)}\nApollo person ID: ${person.id}`,
           source: "apollo",
           status: "new",
-        },
-      });
-      inserted++;
-      if (inserted >= requested) break;
+        });
+      }
     }
+    if (warning && !prospects.length) return NextResponse.json({ error: warning }, { status: 502 });
+    if (!prospects.length) return NextResponse.json({ inserted: 0, provider: "apollo", found: candidates.length });
     const mix = campaign.sourceMix ? (campaign.sourceMix.includes("apollo") ? campaign.sourceMix : `${campaign.sourceMix}, apollo`) : "apollo";
-    await db.campaign.update({ where: { id: campaign.id }, data: { sourceMix: mix, status: "active" } });
-    await logAudit(userId, AUDIT.INTEGRATION_SYNC, `apollo -> ${campaign.name}: ${inserted} leads`, req);
-    return NextResponse.json({ inserted, provider: "apollo", found: people.length });
-  } catch (err) {
-    console.error("apollo sync error", err);
-    return NextResponse.json(
-      { error: "Could not reach the Apollo API from the server. Check the key, plan entitlements and network, or use AI sourcing / CSV import." },
-      { status: 502 }
-    );
+    const [saved] = await db.$transaction([
+      db.prospect.createMany({ data: prospects }),
+      db.campaign.update({ where: { id: campaign.id }, data: { sourceMix: mix, status: "active" } }),
+    ]);
+    await logAudit(userId, AUDIT.INTEGRATION_SYNC, `apollo -> ${campaign.name}: ${saved.count} leads`, req);
+    return NextResponse.json({ inserted: saved.count, provider: "apollo", found: candidates.length, warning });
+  } catch {
+    return NextResponse.json({ error: "Apollo search did not complete. Check your Apollo connection and try again." }, { status: 502 });
   }
 }
 
