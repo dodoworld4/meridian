@@ -71,3 +71,44 @@ test('CRM mutations cannot report a simulated success', async () => {
   assert.equal((await api.PUT({})).status, 501);
   assert.ok((await (await api.GET({})).json()).syncs.every(s => !s.connected && s.syncedCount === 0));
 });
+
+test('sample intake saves a valid brief once and rejects conflicting retries', async () => {
+  let saved;
+  const api = load('src/app/api/managed-research/route.ts', {
+    '@/lib/db': { db: { managedResearchOrder: {
+      createMany: async ({ data }) => { if (saved) return { count: 0 }; saved = data[0]; return { count: 1 }; },
+      findUnique: async () => saved,
+    } } },
+    '@/lib/rate-limit': { guard: () => null },
+    '@/lib/validation': { parseBody: async (req, schema) => { const r = schema.safeParse(await req.json()); return r.success ? { ok: true, data: r.data } : { ok: false, error: 'Invalid brief' }; } },
+  }, { MANAGED_RESEARCH_OPERATOR_ID: 'test-only' });
+  const body = { id: '48ad8a19-6f47-4f6f-8ef0-298ad93fd359', offer: 'sample', email: 'qa@example.com', company: 'Example', product: 'Group health services', audience: brief };
+  const send = payload => api.POST({ json: async () => payload });
+  assert.equal((await send({})).status, 400);
+  assert.equal((await send(body)).status, 201);
+  assert.equal(saved.audience, brief);
+  assert.equal((await send(body)).status, 200);
+  assert.equal((await send({ ...body, audience: 'A different target buyer' })).status, 409);
+});
+
+test('signed-in campaign handoff stores person, evidence, source and suggested opener', async () => {
+  let stored;
+  const handoff = load('src/lib/research-handoff-server.ts');
+  const result = { kind: 'prospect', name: 'Test Person', role: 'HR Head', company: 'Example India', fit: 'Matches role', opener: 'How are benefits reviewed?', excerpt: 'Test Person is HR Head at Example India.', source: { title: 'Team', url: 'https://example.com/team' } };
+  const signed = handoff.issueResearchHandoff(brief, result, 'test-only');
+  const api = load('src/app/api/campaigns/from-preview/route.ts', {
+    '@/lib/auth': { getSessionUser: async () => ({ id: 'test-owner', plan: 'pro' }) },
+    '@/lib/db': { db: { $transaction: async fn => fn({ campaign: { findFirst: async () => null, count: async () => 0, create: async ({ data }) => { stored = data; return { id: data.id }; } } }) } },
+    '@/lib/plans': { getPlan: () => ({ campaigns: 10 }) },
+    '@/lib/rate-limit': { guard: () => null },
+    '@/lib/validation': { parseBody: async req => ({ ok: true, data: await req.json() }) },
+    '@/lib/research-handoff-server': handoff,
+    '@/lib/audit': { logAudit: async () => {}, AUDIT: { CAMPAIGN_CREATED: 'created' } },
+  }, { SESSION_SECRET: 'test-only' });
+  assert.equal((await api.POST({ json: async () => ({ token: signed.token }) })).status, 200);
+  assert.equal(stored.userId, 'test-owner');
+  assert.equal(stored.prospects.create.evidence, result.excerpt);
+  assert.equal(stored.prospects.create.sourceUrl, result.source.url);
+  assert.ok(stored.prospects.create.notes.includes(result.opener));
+  assert.equal(JSON.parse(stored.previewEvidenceJson).source.url, result.source.url);
+});
