@@ -37,7 +37,7 @@ test('evidence renders headings and links, blocks HTML, images and executable UR
 
 function preview(hits, result) {
   return load('src/app/api/research-preview/route.ts', {
-    '@/lib/ai': { chatJson: async () => result },
+    '@/lib/ai': { discoveryJson: async () => result },
     '@/lib/auth': { getSessionUser: async () => null },
     '@/lib/db': { db: { $transaction: async fn => fn({ $executeRaw: async () => 1 }) } },
     '@/lib/llm': { tavilySearch: async () => hits },
@@ -111,4 +111,20 @@ test('signed-in campaign handoff stores person, evidence, source and suggested o
   assert.equal(stored.prospects.create.sourceUrl, result.source.url);
   assert.ok(stored.prospects.create.notes.includes(result.opener));
   assert.equal(JSON.parse(stored.previewEvidenceJson).source.url, result.source.url);
+});
+
+test('provider failure is distinct from no match', async () => {
+  const api = preview([{ url: 'https://example.com/team', name: 'Team', snippet: 'A leadership profile with enough context to evaluate a named person.' }], null);
+  assert.equal((await api.POST(request())).status, 503);
+});
+
+test('campaign keeps a sourced person when one query fails and drops invented names', async () => {
+  const sourceUrl = 'https://example.com/team';
+  const person = {name:'Test Person', title:'HR Head', company:'Example India', sourceUrl, email:'test.person@example.com'};
+  const ai = load('src/lib/ai.ts', { '@/lib/filters': load('src/lib/filters.ts'), '@/lib/llm': {
+    tavilySearch: async q => { if (q === 'bad') throw Error(); return [{name:'Example India', snippet:'Test Person HR Head test.person@example.com', url:sourceUrl, host_name:'example.com'}]; },
+    completeResearchWithGateway: async () => JSON.stringify({prospects:[{...person,name:'Fake Person'},person]}),
+  }});
+  const people = await ai.generateProspects({searchQueries:['bad','good'],targetTitles:['HR Head'],targetIndustries:[],targetRegions:['India'],buyingSignals:[]},2,new Set(),{});
+  assert.equal(people.length,1); assert.equal(people[0].name,person.name); assert.equal(people[0].sourceUrl,sourceUrl);
 });
