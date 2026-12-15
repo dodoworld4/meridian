@@ -20,6 +20,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
           <Link href="/">Home</Link>
           <Link href="/privacy">Privacy Policy</Link>
           <Link href="/terms">Terms of Service</Link>
+          <Link href="/security">Security</Link>
         </nav>
       </div>
     </main>

@@ -360,7 +360,7 @@ export function SotyCta({ onNavigate }: { onNavigate: (v: "signup" | "app") => v
 /* Footer                                                              */
 /* ------------------------------------------------------------------ */
 
-type FooterTarget = "pricing" | "signup" | "login" | "app" | { anchor: string } | null;
+type FooterTarget = "pricing" | "signup" | "login" | "app" | { anchor: string } | { href: string } | null;
 
 const FOOTER_COLS: Array<{ title: string; links: Array<{ label: string; target: FooterTarget }> }> = [
   {
@@ -377,12 +377,13 @@ const FOOTER_COLS: Array<{ title: string; links: Array<{ label: string; target: 
     links: [
       { label: "Careers", target: null },
       { label: "Manifesto", target: null },
-      { label: "Security", target: null },
+      { label: "Security", target: { href: "/security" } },
     ],
   },
   {
     title: "Get started",
     links: [
+      { label: "Free 3-prospect sample", target: { href: "/research/managed#managed-research" } },
       { label: "Create account", target: "signup" },
       { label: "Log in", target: "login" },
       { label: "Try live research", target: { anchor: "#hero-live-search" } },
@@ -397,6 +398,7 @@ export function SotyFooter({ onNavigate }: { onNavigate: (v: "pricing" | "signup
       onNavigate(target);
       return;
     }
+    if ("href" in target) { window.location.assign(target.href); return; }
     document.querySelector(target.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   return (

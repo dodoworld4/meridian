@@ -55,11 +55,11 @@ export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | 
 
         <h1 className="soty-display text-[clamp(46px,7.6vw,132px)] text-[var(--soty-paper)]">
           <span className="soty-mask" style={{ "--soty-delay": "80ms" } as React.CSSProperties}>
-            <span>Every lead researched,</span>
+            <span>Know who to contact,</span>
           </span>
           <span className="soty-mask" style={{ "--soty-delay": "220ms" } as React.CSSProperties}>
             <span>
-              every email <em className="text-[var(--soty-acid)]">worth opening.</em>
+              and <em className="text-[var(--soty-acid)]">why they fit.</em>
             </span>
           </span>
         </h1>
@@ -68,18 +68,17 @@ export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | 
           className="soty-grotesk mt-10 max-w-[620px] text-balance text-[15px] leading-relaxed text-[var(--soty-mut)] md:text-[17px]"
           style={{ transitionDelay: "400ms" }}
         >
-          Find named decision-makers or bring your own list. Meridian shows why each person fits,
-          links to the evidence, and helps you write an email worth sending.
+          Get three manually reviewed prospects for your business, with sources you can check and a suggested first message. See the quality before creating an account.
         </p>
 
         <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row">
           <Magnetic>
             <button
               type="button"
-              onClick={() => onNavigate("signup")}
+              onClick={() => document.querySelector("#managed-research")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
               className="soty-btn-royal group flex h-14 items-center gap-3 rounded-full px-8 text-[15px] font-medium tracking-[0.01em]"
             >
-              Create your first campaign
+              Get 3 reviewed prospects free
               <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" aria-hidden />
             </button>
           </Magnetic>
@@ -88,7 +87,7 @@ export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | 
             onClick={() => document.querySelector("#hero-live-search")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
             className="group flex h-14 items-center gap-3 rounded-full border border-[var(--soty-line-d)] px-8 text-[14px] tracking-[0.02em] text-[var(--soty-mut)] transition-colors hover:border-[rgba(198,180,234,0.5)] hover:text-[var(--soty-paper)]"
           >
-            Try live research
+            Explore live research
             <ArrowDown className="size-3.5 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
           </button>
         </div>

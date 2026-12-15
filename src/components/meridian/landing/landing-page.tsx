@@ -28,7 +28,11 @@ export default function LandingPage({ onNavigate, signedIn }: {
       <SotyNav onNavigate={onNavigate} />
 
       <main className="relative z-10">
-        <SotyHero onNavigate={onNavigate}>
+        <SotyHero onNavigate={onNavigate} />
+        <ManagedResearch />
+        <section aria-label="Optional live research preview">
+          <h2 className="pt-10 text-center text-2xl font-semibold text-white">Or explore a live research preview</h2>
+          <p className="mx-auto mt-3 max-w-xl px-5 text-center text-white/80">An automated search may not establish every criterion. The managed sample includes human review.</p>
           <div id="hero-live-search" className="relative z-10 mx-auto w-full max-w-2xl scroll-mt-24 px-5 pb-10 sm:px-8">
             <ResearchPreview examples={buyerExamples} signedIn={signedIn}
               onContinue={() => onNavigate(signedIn ? "app" : "signup")}
@@ -44,13 +48,12 @@ export default function LandingPage({ onNavigate, signedIn }: {
               )}
             />
           </div>
-        </SotyHero>
+        </section>
         <VelocitySkew>
           <RoyalTicker />
           <ProductBand onNavigate={onNavigate} />
           <FlowBand />
           <CommandBand />
-          <ManagedResearch />
           <SotyPricing onNavigate={onNavigate} />
           <SotyFaq />
         </VelocitySkew>

@@ -1,5 +1,6 @@
 "use client";
 
+import { EvidenceText } from "@/components/meridian/evidence-text";
 import { useId, useRef } from "react";
 import { ArrowUpRight, Bookmark, FileText, Link2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,7 @@ export default function ProspectReview({ prospect, loading, researching, saving,
       </section>
       <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="1" tabIndex={-1} aria-labelledby={sectionId + "-evidence"}>
         <h3 id={sectionId + "-evidence"} className="flex items-center gap-2 font-medium"><Link2 size={16} className="text-gold" aria-hidden /> Evidence</h3>
-        {prospect.evidence && <p className="break-words border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted">{prospect.evidence}</p>}
+        {prospect.evidence && <div className="border-l-2 border-goldline pl-3"><EvidenceText>{prospect.evidence}</EvidenceText></div>}
         {links.size ? (
           <ul className="space-y-2">
             {[...links.values()].map((source) => <li className="rounded-lg border border-line bg-bg2 p-3" key={source.url}>
@@ -115,7 +116,7 @@ export default function ProspectReview({ prospect, loading, researching, saving,
                 {source.title || source.host || "Open source"} <ArrowUpRight size={13} className="shrink-0" aria-hidden />
               </a>
               {(source.host || source.date) && <p className="mt-1 break-words text-xs text-inkmuted">{[source.host, source.date].filter(Boolean).join(" · ")}</p>}
-              {source.snippet && <p className="mt-2 break-words text-sm leading-relaxed text-inkmuted">{source.snippet}</p>}
+              {source.snippet && <EvidenceText>{source.snippet}</EvidenceText>}
             </li>)}
           </ul>
         ) : <p className="text-sm text-inkmuted">No source links are attached to this prospect.</p>}

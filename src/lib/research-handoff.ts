@@ -2,7 +2,7 @@ export type PreviewSource = { title: string; url: string };
 type Evidence = { excerpt: string; source: PreviewSource };
 
 export type PreviewResult =
-  | ({ kind: "prospect"; name: string; role: string; company: string; fit: string } & Evidence)
+  | ({ kind: "prospect"; name: string; role: string; company: string; fit: string; opener?: string } & Evidence)
   | ({ kind: "source" } & Evidence)
   | { kind: "empty" };
 
