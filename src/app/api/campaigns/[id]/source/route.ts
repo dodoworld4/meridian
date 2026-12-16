@@ -50,9 +50,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
     }
     if (!icp || !icp.searchQueries?.length) {
-      icp = await analyzeIcp(campaign.name, campaign.brief);
+      icp = await analyzeIcp(campaign.name, campaign.brief, null, req.headers);
       if (!icp) {
-        return NextResponse.json({ error: "AI could not understand the brief. Edit the campaign brief and try again." }, { status: 502 });
+        return NextResponse.json({ error: "The research provider could not process your brief. Please retry shortly." }, { status: 502 });
       }
       await db.campaign.update({ where: { id }, data: { icpJson: JSON.stringify(icp) } });
     }
@@ -65,19 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
     const emails = new Set(existing.map((p) => (p.email || "").toLowerCase().trim()).filter(Boolean));
 
-    const candidates = await generateProspects(icp, requested, keys);
-    let finalCandidates = candidates;
-    if (finalCandidates.length === 0 && campaign.icpJson) {
-      // The cached ICP was built under an older prompt — its search queries are
-      // often over-strict (site:-locked) and surface pages that never expose
-      // public emails. Re-analyze once with the current prompt and try again
-      // inside the same request budget.
-      const rebuilt = await analyzeIcp(campaign.name, campaign.brief);
-      if (rebuilt?.searchQueries?.length) {
-        await db.campaign.update({ where: { id }, data: { icpJson: JSON.stringify(rebuilt) } });
-        finalCandidates = await generateProspects(rebuilt, requested, keys);
-      }
-    }
+    const finalCandidates = await generateProspects(icp, requested, keys, req.headers);
     if (finalCandidates.length === 0) {
       return NextResponse.json(
         { error: "No matching prospects surfaced from the web results. Try broadening the industries, job titles or target region." },

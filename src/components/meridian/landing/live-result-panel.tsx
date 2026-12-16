@@ -1,3 +1,4 @@
+import { EvidenceText } from "@/components/meridian/evidence-text";
 import type { ReactNode } from "react";
 import { ArrowUpRight, FileText, Link2, Search, UserRound } from "lucide-react";
 import type { PreviewResult } from "@/lib/research-handoff";
@@ -35,8 +36,8 @@ export default function LiveResultPanel({ result, busy, error, action }: {
           </div>
         ) : result?.kind === "empty" ? (
           <div className="meridian-live-arrival">
-            <h2 className="text-xl font-semibold">No usable sources found</h2>
-            <p className="mt-2 text-sm text-inkmuted">Try a more specific role, industry, or company.</p>
+            <h2 className="text-xl font-semibold">No verified named match found</h2>
+            <p className="mt-2 text-sm text-inkmuted">We could not confirm a person against your brief. We won’t substitute an article for a prospect. Narrow your search or request a manually reviewed sample.</p>
             {action}
           </div>
         ) : (
@@ -57,7 +58,7 @@ export default function LiveResultPanel({ result, busy, error, action }: {
             )}
             <div className="meridian-result-block mt-5">
               <h3 className="flex items-center gap-2 text-sm font-semibold"><Link2 size={16} aria-hidden /> {sample ? "Sample source excerpt" : "Public evidence"}</h3>
-              <blockquote className="mt-2 break-words border-l-2 pl-3 text-base leading-relaxed text-inkmuted">{result?.excerpt ?? "We're hiring three account executives to expand our sales team."}</blockquote>
+              <blockquote className="mt-2 break-words border-l-2 pl-3 text-base leading-relaxed text-inkmuted"><EvidenceText>{result?.excerpt ?? "We're hiring three account executives to expand our sales team."}</EvidenceText></blockquote>
               {result && <a className="meridian-result-source mt-3 inline-flex items-center gap-1.5 break-words text-sm font-semibold underline underline-offset-4" href={result.source.url} target="_blank" rel="noreferrer">{result.source.title || "Open source"} <ArrowUpRight size={14} className="shrink-0" aria-hidden /></a>}
               {sample && <p className="mt-2 text-xs text-inkmuted">Example Studio careers page · Illustrative</p>}
             </div>
@@ -65,6 +66,8 @@ export default function LiveResultPanel({ result, busy, error, action }: {
               <h3 className="text-sm font-semibold">Possible fit</h3>
               <p className="mt-2 break-words text-base leading-relaxed text-inkmuted">{result.fit}</p>
             </div>}
+            {result?.kind === "prospect" && result.opener && <div className="meridian-result-block mt-3"><h3 className="text-sm font-semibold">Suggested opener · review before sending</h3><p className="mt-2 text-sm text-inkmuted">{result.opener}</p></div>}
+            {result?.kind === "prospect" && <p className="mt-3 text-xs text-inkmuted">AI-selected match. Verify the current role and timing against the source before reaching out.</p>}
             {sample && <div className="meridian-result-block mt-3">
               <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText size={16} aria-hidden /> Sample draft opener</h3>
               <p className="mt-2 text-base leading-relaxed text-inkmuted">Hi Avery, I saw you’re hiring three account executives. How are you helping new reps get ready for their first calls?</p>

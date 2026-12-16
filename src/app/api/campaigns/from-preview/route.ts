@@ -9,7 +9,7 @@ import { parseBody } from "@/lib/validation";
 import { verifyResearchHandoff } from "@/lib/research-handoff-server";
 import { logAudit, AUDIT } from "@/lib/audit";
 
-const input = z.object({ token: z.string().min(1).max(12000) });
+const input = z.object({ token: z.string().min(1).max(32000) });
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser(req);
@@ -44,15 +44,15 @@ export async function POST(req: NextRequest) {
           previewEvidenceJson: result.kind === "empty" ? null : JSON.stringify({ excerpt: result.excerpt, source: result.source }),
           ...(prospect ? {
             sourceMix: "ai",
-            prospects: { create: {
+            prospects: { create: [prospect, ...(prospect.additional ?? [])].map(prospect => ({
               name: prospect.name,
               title: prospect.role,
               company: prospect.company,
               evidence: prospect.excerpt,
               sourceUrl: prospect.source.url,
-              notes: "Possible fit: " + prospect.fit,
+              notes: "Possible fit: " + prospect.fit + (prospect.opener ? "\nSuggested opener: " + prospect.opener : ""),
               source: "ai",
-            } },
+            })) },
           } : {}),
         },
         select: { id: true },

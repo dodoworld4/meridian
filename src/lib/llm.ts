@@ -152,14 +152,14 @@ export async function llmComplete(system: string, user: string, opts: { maxToken
 }
 
 /** Generate the signed-in research brief through AI Gateway. */
-export async function completeResearchWithGateway(system: string, user: string, requestHeaders: Headers): Promise<string> {
+export async function completeResearchWithGateway(system: string, user: string, requestHeaders: Headers, timeoutMs = 25_000): Promise<string> {
   const token = process.env.AI_GATEWAY_API_KEY || requestHeaders.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
   if (!token) throw new UpstreamError("AI Gateway authentication is unavailable.", 503);
 
   const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model: "openai/gpt-4.1-mini",
       max_completion_tokens: 4000,
@@ -172,7 +172,7 @@ export async function completeResearchWithGateway(system: string, user: string, 
   const data = (await response.json()) as { choices?: Array<{ message?: { content?: string }; finish_reason?: string }> };
   const choice = data.choices?.[0];
   const content = choice?.message?.content;
-  if (!content?.trim() || choice.finish_reason === "length") {
+  if (!content?.trim() || choice?.finish_reason === "length") {
     throw new UpstreamError("AI Gateway returned an incomplete research brief.", 502);
   }
   return content;
@@ -188,7 +188,7 @@ export interface RawSearchHit {
   date: string;
 }
 
-export async function tavilySearch(query: string, num = 8, recencyDays?: number | null): Promise<RawSearchHit[]> {
+export async function tavilySearch(query: string, num = 8, recencyDays?: number | null, timeoutMs = 20_000): Promise<RawSearchHit[]> {
   const key = process.env.TAVILY_API_KEY;
   if (!key) throw new UpstreamError("TAVILY_API_KEY is not set.", 500);
   const body: Record<string, unknown> = {
@@ -203,7 +203,7 @@ export async function tavilySearch(query: string, num = 8, recencyDays?: number 
   const res = await fetchWithTimeout(
     "https://api.tavily.com/search",
     { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: JSON.stringify(body) },
-    20_000
+    timeoutMs
   );
   if (!res.ok) throw new UpstreamError(`tavily ${res.status}: ${(await res.text()).slice(0, 200)}`, res.status);
   const data = (await res.json()) as { results?: Array<{ url: string; title?: string; content?: string; published_date?: string }> };

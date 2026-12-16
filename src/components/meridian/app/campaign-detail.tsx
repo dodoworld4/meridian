@@ -1,5 +1,6 @@
 "use client";
 
+import { EvidenceText } from "@/components/meridian/evidence-text";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -1243,7 +1244,7 @@ function CampaignPreviewEvidence({ value, brief }: { value: string; brief: strin
     <details className="mb-4 rounded-xl border border-line bg-panel p-4">
       <summary className="cursor-pointer text-sm font-medium">Original research brief and source</summary>
       <p className="mt-3 text-sm">{brief}</p>
-      <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm text-inkmuted">{evidence.excerpt}</blockquote>
+      <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm text-inkmuted"><EvidenceText>{evidence.excerpt}</EvidenceText></blockquote>
       <a className="mt-3 inline-block text-sm text-gold underline" href={evidence.source.url} target="_blank" rel="noreferrer">
         {evidence.source.title || "Open research source"}
       </a>
