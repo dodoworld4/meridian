@@ -1,0 +1,18 @@
+CREATE TABLE "Account" ("id" TEXT PRIMARY KEY, "plan" TEXT NOT NULL DEFAULT 'trial', "trialEndsAt" TIMESTAMP(3) NOT NULL, "planExpiresAt" TIMESTAMP(3), "enterpriseBriefLimit" INTEGER, "enterpriseCampaignLimit" INTEGER, "enterpriseSeatLimit" INTEGER, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE "AccountUsage" ("accountId" TEXT NOT NULL, "month" DATE NOT NULL, "briefs" INTEGER NOT NULL DEFAULT 0, PRIMARY KEY ("accountId", "month"), FOREIGN KEY ("accountId") REFERENCES "Account"("id") ON DELETE CASCADE);
+CREATE TABLE "CampaignShare" ("campaignId" TEXT NOT NULL, "userId" TEXT NOT NULL, PRIMARY KEY ("campaignId", "userId"), FOREIGN KEY ("campaignId") REFERENCES "Campaign"("id") ON DELETE CASCADE, FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE);
+CREATE TABLE "SalesRequest" ("id" TEXT PRIMARY KEY, "name" TEXT NOT NULL, "email" TEXT NOT NULL, "company" TEXT NOT NULL, "teamSize" INTEGER NOT NULL, "message" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+ALTER TABLE "User" ADD COLUMN "accountId" TEXT;
+ALTER TABLE "User" ADD COLUMN "accountRole" TEXT NOT NULL DEFAULT 'ADMIN';
+ALTER TABLE "Campaign" ADD COLUMN "accountId" TEXT;
+ALTER TABLE "Prospect" ADD COLUMN "ownerId" TEXT;
+INSERT INTO "Account" ("id", "plan", "trialEndsAt", "createdAt", "updatedAt") SELECT "id", 'trial', CURRENT_TIMESTAMP + INTERVAL '7 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM "User";
+UPDATE "User" SET "accountId" = "id", "accountRole" = 'ADMIN';
+UPDATE "Campaign" SET "accountId" = "userId";
+UPDATE "Prospect" p SET "ownerId" = c."userId" FROM "Campaign" c WHERE p."campaignId" = c."id";
+ALTER TABLE "User" ADD CONSTRAINT "User_accountId_fkey" FOREIGN KEY ("accountId") REFERENCES "Account"("id");
+ALTER TABLE "Campaign" ADD CONSTRAINT "Campaign_accountId_fkey" FOREIGN KEY ("accountId") REFERENCES "Account"("id");
+ALTER TABLE "Prospect" ADD CONSTRAINT "Prospect_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE SET NULL;
+CREATE INDEX "User_accountId_idx" ON "User"("accountId");
+CREATE INDEX "Campaign_accountId_idx" ON "Campaign"("accountId");
+CREATE INDEX "Prospect_ownerId_idx" ON "Prospect"("ownerId");
