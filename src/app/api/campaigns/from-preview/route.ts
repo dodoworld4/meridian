@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
               company: prospect.company,
               evidence: prospect.excerpt,
               sourceUrl: prospect.source.url,
-              notes: "Possible fit: " + prospect.fit + (prospect.opener ? "\nSuggested opener: " + prospect.opener : ""),
+              notes: "Possible fit: " + prospect.fit + (prospect.evidence ?? []).map(e => "\n" + e.quote + " " + e.url).join("") + (prospect.opener ? "\nSuggested opener: " + prospect.opener : ""),
               source: "ai",
             })) },
           } : {}),

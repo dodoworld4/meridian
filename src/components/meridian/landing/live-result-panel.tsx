@@ -66,6 +66,7 @@ export default function LiveResultPanel({ result, busy, error, action }: {
               <h3 className="text-sm font-semibold">Possible fit</h3>
               <p className="mt-2 break-words text-base leading-relaxed text-inkmuted">{result.fit}</p>
             </div>}
+            {result?.kind === "prospect" && result.evidence?.map(e => <div key={e.url} className="meridian-result-block mt-3"><h3 className="text-sm font-semibold">Qualification evidence</h3><p className="mt-2 text-sm text-inkmuted">{e.quote}</p><a href={e.url} target="_blank" rel="noreferrer" className="text-sm text-gold underline">{e.title || e.url}</a></div>)}
             {result?.kind === "prospect" && result.opener && <div className="meridian-result-block mt-3"><h3 className="text-sm font-semibold">Suggested opener · review before sending</h3><p className="mt-2 text-sm text-inkmuted">{result.opener}</p></div>}
             {result?.kind === "prospect" && <p className="mt-3 text-xs text-inkmuted">AI-selected match. Verify the current role and timing against the source before reaching out.</p>}
             {sample && <div className="meridian-result-block mt-3">

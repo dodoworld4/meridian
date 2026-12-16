@@ -43,7 +43,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ brief, single: !previewLayout }),
-        signal: AbortSignal.timeout(34_000),
+        signal: AbortSignal.timeout(54_000),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not run the preview.");

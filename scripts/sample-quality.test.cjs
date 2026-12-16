@@ -37,7 +37,7 @@ test('evidence renders headings and links, blocks HTML, images and executable UR
 
 function preview(hits, result) {
   return load('src/app/api/research-preview/route.ts', {
-    '@/lib/ai': { discoveryQueries: () => ["test"], discoveryJson: async () => result },
+    '@/lib/ai': { verifyCompanyConstraints: async () => ({verified:true,sources:[]}), discoveryQueries: () => ["test"], discoveryJson: async () => result },
     '@/lib/auth': { getSessionUser: async () => null },
     '@/lib/db': { db: { $transaction: async fn => fn({ $executeRaw: async () => 1 }) } },
     '@/lib/llm': { tavilySearch: async () => hits },
@@ -125,7 +125,7 @@ test('campaign keeps a sourced person when one query fails and drops invented na
     tavilySearch: async q => { if (q === 'bad') throw Error(); return [{name:'Example India', snippet:'Test Person HR Head test.person@example.com', url:sourceUrl, host_name:'example.com'}]; },
     completeResearchWithGateway: async () => JSON.stringify({prospects:[{...person,name:'Fake Person'},person]}),
   }});
-  const people = await ai.generateProspects({searchQueries:['bad','good'],targetTitles:['HR Head'],targetIndustries:[],targetRegions:['India'],buyingSignals:[]},2,new Set(),{});
+  const people = await ai.generateProspects({searchQueries:['bad','good'],targetTitles:['HR Head'],targetIndustries:[],targetRegions:['India'],buyingSignals:[],productSummary:""},2,new Set(),{});
   assert.equal(people.length,1); assert.equal(people[0].name,person.name); assert.equal(people[0].sourceUrl,sourceUrl);
 });
 test('automatic sample returns three distinct people and signs all three', async () => {
@@ -134,4 +134,19 @@ test('automatic sample returns three distinct people and signs all three', async
   const data = await (await preview(hits,{prospects:[prospects[0],...prospects]}).POST(request())).json();
   const saved = load('src/lib/research-handoff-server.ts').verifyResearchHandoff(data.token,'local-test-only');
   assert.deepEqual([saved.result,...saved.result.additional].map(p=>p.name),prospects.slice(0,3).map(p=>p.name));
+});
+
+test('company qualification requires both sourced size and recent hiring', async () => {
+  const size = 'Example India employs 500 people worldwide.';
+  const hiring = 'Example India is hiring engineers for its Mumbai office.';
+  const date = new Date().toISOString().slice(0,10);
+  let missing = false;
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{
+    tavilySearch: async () => [{name:'Example India workforce',snippet:size,url:'https://example.com/about',date},{name:'Example India careers',snippet:hiring,url:'https://example.com/jobs',date}],
+    completeResearchWithGateway: async () => JSON.stringify({size:{index:0,quote:size,min:500,max:500},...(missing?{}:{hiring:{index:1,quote:hiring,date}})})
+  }});
+  const brief = 'Find companies with 200 to 1000 employees actively hiring';
+  assert.equal((await ai.verifyCompanyConstraints('Example India',brief,new Headers())).verified,true);
+  missing = true;
+  assert.equal((await ai.verifyCompanyConstraints('Example India',brief,new Headers())).verified,false);
 });

@@ -2,7 +2,7 @@ import type { PreviewPerson } from "@/lib/research-handoff";
 import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { discoveryJson, discoveryQueries } from "@/lib/ai";
+import { discoveryJson, discoveryQueries, verifyCompanyConstraints } from "@/lib/ai";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tavilySearch } from "@/lib/llm";
@@ -11,7 +11,7 @@ import { issueResearchHandoff } from "@/lib/research-handoff-server";
 import { parseBody } from "@/lib/validation";
 
 export const runtime = "nodejs";
-export const maxDuration = 35;
+export const maxDuration = 55;
 
 const input = z.object({ single: z.boolean().optional(), brief: z.string().trim().min(20).max(360) });
 const match = z.object({
@@ -98,7 +98,9 @@ export async function POST(req: NextRequest) {
     if (!raw) throw new Error("Preview extraction unavailable");
     const people: PreviewPerson[] = [];
     const list = z.object({ prospects: z.array(z.unknown()) }).safeParse(raw);
-    for (const item of list.success ? list.data.prospects : [raw]) {
+    const items = list.success ? list.data.prospects.slice(0, 6) : [raw];
+    const qualifications = await Promise.all(items.map(item => { const parsed = match.safeParse(item); return parsed.success ? verifyCompanyConstraints(parsed.data.company, brief, req.headers) : Promise.resolve({verified:false,sources:[]}); }));
+    for (const [indexInList, item] of items.entries()) {
     const result = match.safeParse(item);
     if (result.success) {
       const { index, name, role, company, quote, fit, opener } = result.data;
@@ -110,7 +112,9 @@ export async function POST(req: NextRequest) {
           [name, role].every((detail) => (" " + proof + " ").includes(" " + normalize(detail) + " ")) &&
           (" " + proof + " " + normalize(source.title) + " ").includes(" " + normalize(company) + " ")) {
         if (people.some(p => normalize(p.name).replace(/^(dr|mr|mrs|ms) /, "") === normalize(name).replace(/^(dr|mr|mrs|ms) /, "")) || source.url.length > 500) continue;
-        people.push({ kind: "prospect", name, role, company, fit: redactContactDetails(fit), opener: redactContactDetails(opener), excerpt: redactContactDetails(excerpt), source: { title: source.title, url: source.url } });
+        const qualification = qualifications[indexInList];
+        if (!qualification.verified) continue;
+        people.push({ kind: "prospect", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, opener: redactContactDetails(opener), excerpt: redactContactDetails(excerpt), source: { title: source.title, url: source.url } });
         if (parsed.data.single || people.length === 3) break;
       }
     }
