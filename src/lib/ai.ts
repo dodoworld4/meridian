@@ -209,7 +209,7 @@ export async function verifyCompanyConstraints(company: string, brief: string, h
     hiringOk = Boolean(h && dateSupported && Number.isFinite(date) && date <= Date.now() && Date.now()-date <= 90*86400000 && /\b(hiring|recruiting|open roles|open positions|job openings|vacancies)\b/i.test(v.quote) && !/\b(no longer|not hiring|hiring freeze)\b/i.test(v.quote));
     if (hiringOk && h) evidence.push({title:h.name,url:h.url,quote:v.quote});
   }
-  return {verified:sizeOk && hiringOk,sources:evidence};
+  return {verified:sizeOk && hiringOk,sources:evidence, reasons: [...(!sizeOk ? ["Employee count could not be verified within the requested range."] : []), ...(!hiringOk ? ["Recent hiring could not be verified with dated evidence."] : [])]};
 }
 
 export function discoveryQueries(brief: string) {
@@ -224,10 +224,10 @@ export function discoveryQueries(brief: string) {
     : /\b(?:United Kingdom|UK|Britain)\b/i.test(brief) ? "United Kingdom"
     : /\bCanada\b/i.test(brief) ? "Canada"
     : /\bAustralia\b/i.test(brief) ? "Australia" : "";
-  const sector = /\b(?:healthcare|health care)\b/i.test(brief) ? "healthcare"
-    : /\b(?:SaaS|software)\b/i.test(brief) ? "software"
-    : /\b(?:finance|financial services|banking)\b/i.test(brief) ? "financial services"
-    : /\bmanufacturing\b/i.test(brief) ? "manufacturing" : "companies";
+  const sector = /\b(?:healthcare|health care)\b/i.test(target) ? "healthcare"
+    : /\b(?:SaaS|software)\b/i.test(target) ? "software"
+    : /\b(?:finance|financial services|banking)\b/i.test(target) ? "financial services"
+    : /\bmanufacturing\b/i.test(target) ? "manufacturing" : "companies";
   const hiring = /\b(?:hiring|recruiting|open roles)\b/i.test(brief);
   return [
     [country, sector, role, "leadership executive name"].filter(Boolean).join(" "),

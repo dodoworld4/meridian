@@ -35,9 +35,9 @@ test('evidence renders headings and links, blocks HTML, images and executable UR
   assert.ok(!html.includes('javascript:'));
 });
 
-function preview(hits, result) {
+function preview(hits, result, qualification = {verified:true,sources:[]}) {
   return load('src/app/api/research-preview/route.ts', {
-    '@/lib/ai': { verifyCompanyConstraints: async () => ({verified:true,sources:[]}), discoveryQueries: () => ["test"], discoveryJson: async () => result },
+    '@/lib/ai': { verifyCompanyConstraints: async () => qualification, discoveryQueries: () => ["test"], discoveryJson: async () => result },
     '@/lib/auth': { getSessionUser: async () => null },
     '@/lib/db': { db: { $transaction: async fn => fn({ $executeRaw: async () => 1 }) } },
     '@/lib/llm': { tavilySearch: async () => hits },
@@ -158,4 +158,26 @@ test('discovery uses short role and location searches for constrained briefs', (
   assert.ok(queries.every(q => q.includes('India') && q.length < 120));
   assert.ok(queries.some(q => /chief human resources officer/i.test(q)));
   assert.ok(queries.some(q => /hiring careers/i.test(q)));
+});
+
+test('failed company checks explain empty results without returning an unverified prospect', async () => {
+  const quote = 'Test Person is HR Head at Example India, leading the human resources team.';
+  const person = {index:0,name:'Test Person',role:'HR Head',company:'Example India',quote,fit:'HR leader in India',opener:'How do you review employee benefits?'};
+  const api = preview([{url:'https://example.com/team',name:'Team',snippet:quote}], {prospects:[person]}, {verified:false,sources:[],reasons:['Recent hiring could not be verified with dated evidence.']});
+  const data = await (await api.POST(request())).json();
+  assert.equal(data.kind,'empty');
+  assert.match(data.explanation,/Recent hiring/);
+  assert.equal(data.name,undefined);
+});
+test('editable targeting replaces original constraints in the signed handoff', async () => {
+  const api = preview([], {prospects:[]});
+  const response = await api.POST({json:async()=>({brief,targeting:{role:'CTO',location:'Canada',industry:'software',size:'any',hiring:false}})});
+  const data = await response.json();
+  const saved = load('src/lib/research-handoff-server.ts').verifyResearchHandoff(data.token,'local-test-only');
+  assert.match(saved.brief,/CTO.*Canada/);
+  assert.doesNotMatch(saved.brief,/India|hiring|1000/);
+});
+test('invalid targeting is rejected before research', async () => {
+  const response = await preview([],null).POST({json:async()=>({brief,targeting:{role:'',location:'Canada',industry:'',size:'any',hiring:false}})});
+  assert.equal(response.status,400);
 });

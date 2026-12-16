@@ -30,7 +30,7 @@ export default function LiveResultPanel({ result, busy, error, action }: {
           <h2>Search could not complete</h2><p>{error}</p>
         </div> : result?.kind === "empty" ? <div className="meridian-live-arrival">
           <h2>No verified named match found</h2>
-          <p>Try a narrower search or request a manually reviewed sample.</p>{action}
+          <p>{result.explanation || "Try a narrower search or request a manually reviewed sample."}</p>{action}
         </div> : result?.kind === "source" ? <div>
           <h2>Relevant public source</h2><p>No named prospect was confirmed.</p>
           <a href={result.source.url} target="_blank" rel="noreferrer">{result.source.title || "Open source"} <ArrowUpRight size={14} /></a>
@@ -60,6 +60,7 @@ export default function LiveResultPanel({ result, busy, error, action }: {
             </div>
           </details>
           {active && <p className="result-note">Review sources and confirm the current role before outreach.</p>}
+          {result?.explanation && <p className="result-note">{result.explanation}</p>}
           {action}
         </div>}
       </div>

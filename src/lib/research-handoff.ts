@@ -2,10 +2,10 @@ export type PreviewSource = { title: string; url: string };
 type Evidence = { excerpt: string; source: PreviewSource };
 
 export type PreviewPerson = ({ kind: "prospect"; name: string; role: string; company: string; fit: string; opener?: string; evidence?: Array<{title:string;url:string;quote:string}> } & Evidence);
-export type PreviewResult =
+export type PreviewResult = { explanation?: string } & (
   | (PreviewPerson & { additional?: PreviewPerson[] })
   | ({ kind: "source" } & Evidence)
-  | { kind: "empty" };
+  | { kind: "empty" });
 
 export type ResearchHandoff = {
   brief: string;
