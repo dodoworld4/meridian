@@ -150,3 +150,12 @@ test('company qualification requires both sourced size and recent hiring', async
   missing = true;
   assert.equal((await ai.verifyCompanyConstraints('Example India',brief,new Headers())).verified,false);
 });
+
+test('discovery uses short role and location searches for constrained briefs', () => {
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{}});
+  const queries = ai.discoveryQueries(brief);
+  assert.ok(queries.length >= 3);
+  assert.ok(queries.every(q => q.includes('India') && q.length < 120));
+  assert.ok(queries.some(q => /chief human resources officer/i.test(q)));
+  assert.ok(queries.some(q => /hiring careers/i.test(q)));
+});

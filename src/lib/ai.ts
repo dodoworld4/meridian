@@ -182,7 +182,7 @@ export async function verifyCompanyConstraints(company: string, brief: string, h
   const range = brief.match(/(\d[\d,]*)\s*(?:to|[-–])\s*(\d[\d,]*)\s*(?:employees?|staff|people)/i);
   const hiring = /\b(?:actively hiring|hiring|recruiting)\b/i.test(brief);
   if (!range && !hiring) return { verified: true, sources: [] as Array<{title:string;url:string;quote:string}> };
-  const queries = [company + " employees workforce headcount", company + " hiring jobs careers openings " + new Date().getUTCFullYear()];
+  const queries = [company + " total employees company workforce size", company + " hiring open positions jobs careers " + new Date().getUTCFullYear(), company + " employee count careers recruiting vacancies"];
   const results = await Promise.allSettled(queries.map(q => tavilySearch(q, 5, null, 6000)));
   const hits = results.flatMap(r => r.status === "fulfilled" ? r.value : []).filter(h => /^https:\/\//i.test(h.url));
   if (!hits.length) return { verified: false, sources: [] };
@@ -214,10 +214,29 @@ export async function verifyCompanyConstraints(company: string, brief: string, h
 
 export function discoveryQueries(brief: string) {
   const target = brief.match(/\b(?:to|for)\s+(?!\d)(.+)/i)?.[1] || brief;
-  const role = target.split(/\s+(?:at|who|with|that)\s+/i)[0].slice(0,90);
-  const region = /\bindian?\b/i.test(target) ? "India" : target.replace(role, "").replace(/\d[\d,]*\s*(?:to|[-–])\s*\d[\d,]*\s*employees?/gi, "").split(/\b(?:that|who|with)\b/i)[0].slice(0,90);
-  const title = /\b(?:HR heads?|heads? of HR|CHROs?)\b/i.test(role) ? "CHRO" : role;
-  return [region + " appoints " + title + " people matters leadership appointments", region + " " + title + " appointments roundup new appointments HRKatha".replace(" HRKatha", title === "CHRO" ? " HRKatha" : ""), target.slice(0,220) + " leadership profiles"];
+  const role = /\b(?:HR heads?|heads? of HR|CHROs?|chief human resources officers?)\b/i.test(brief) ? "CHRO"
+    : /\b(?:CTOs?|chief technology officers?)\b/i.test(brief) ? "CTO"
+    : /\b(?:CFOs?|chief financial officers?)\b/i.test(brief) ? "CFO"
+    : /\b(?:CEOs?|chief executive officers?)\b/i.test(brief) ? "CEO"
+    : target.split(/\s+(?:at|who|with|that|in|from)\s+/i)[0].slice(0,65);
+  const country = /\bindian?\b/i.test(brief) ? "India"
+    : /\b(?:United States|USA|US)\b/i.test(brief) ? "United States"
+    : /\b(?:United Kingdom|UK|Britain)\b/i.test(brief) ? "United Kingdom"
+    : /\bCanada\b/i.test(brief) ? "Canada"
+    : /\bAustralia\b/i.test(brief) ? "Australia" : "";
+  const sector = /\b(?:healthcare|health care)\b/i.test(brief) ? "healthcare"
+    : /\b(?:SaaS|software)\b/i.test(brief) ? "software"
+    : /\b(?:finance|financial services|banking)\b/i.test(brief) ? "financial services"
+    : /\bmanufacturing\b/i.test(brief) ? "manufacturing" : "companies";
+  const hiring = /\b(?:hiring|recruiting|open roles)\b/i.test(brief);
+  return [
+    [country, sector, role, "leadership executive name"].filter(Boolean).join(" "),
+    role === "CHRO"
+      ? [country, "chief human resources officer chief people officer", country === "India" ? "People Matters HRKatha" : "appointment interview"].filter(Boolean).join(" ")
+      : [country, role, sector, "appointed executive interview"].filter(Boolean).join(" "),
+    [country, sector, role, hiring ? "hiring careers leadership" : "leadership team biography"].filter(Boolean).join(" "),
+    [country, sector, role, "executive leadership team"].filter(Boolean).join(" "),
+  ];
 }
 
 export async function analyzeIcp(

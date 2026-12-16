@@ -111,7 +111,8 @@ export async function POST(req: NextRequest) {
       if (source && normalize(name).split(" ").length >= 2 && excerpt &&
           [name, role].every((detail) => (" " + proof + " ").includes(" " + normalize(detail) + " ")) &&
           (" " + proof + " " + normalize(source.title) + " ").includes(" " + normalize(company) + " ")) {
-        if (people.some(p => normalize(p.name).replace(/^(dr|mr|mrs|ms) /, "") === normalize(name).replace(/^(dr|mr|mrs|ms) /, "")) || source.url.length > 500) continue;
+        const canonicalName = (v: string) => normalize(v).replace(/^(dr|mr|mrs|ms) /, "");
+        if (people.some(p => canonicalName(p.name) === canonicalName(name)) || source.url.length > 500) continue;
         const qualification = qualifications[indexInList];
         if (!qualification.verified) continue;
         people.push({ kind: "prospect", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, opener: redactContactDetails(opener), excerpt: redactContactDetails(excerpt), source: { title: source.title, url: source.url } });
