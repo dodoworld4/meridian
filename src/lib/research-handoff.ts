@@ -1,8 +1,9 @@
 export type PreviewSource = { title: string; url: string };
 type Evidence = { excerpt: string; source: PreviewSource };
 
+export type PreviewPerson = ({ kind: "prospect"; name: string; role: string; company: string; fit: string; opener?: string } & Evidence);
 export type PreviewResult =
-  | ({ kind: "prospect"; name: string; role: string; company: string; fit: string; opener?: string } & Evidence)
+  | (PreviewPerson & { additional?: PreviewPerson[] })
   | ({ kind: "source" } & Evidence)
   | { kind: "empty" };
 

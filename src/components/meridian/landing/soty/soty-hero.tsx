@@ -68,26 +68,26 @@ export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | 
           className="soty-grotesk mt-10 max-w-[620px] text-balance text-[15px] leading-relaxed text-[var(--soty-mut)] md:text-[17px]"
           style={{ transitionDelay: "400ms" }}
         >
-          Get three manually reviewed prospects for your business, with sources you can check and a suggested first message. See the quality before creating an account.
+          Find up to three prospects automatically, with sources you can check and a suggested first message. See the quality before creating an account.
         </p>
 
         <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row">
           <Magnetic>
             <button
               type="button"
-              onClick={() => document.querySelector("#managed-research")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
+              onClick={() => document.querySelector("#hero-live-search")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
               className="soty-btn-royal group flex h-14 items-center gap-3 rounded-full px-8 text-[15px] font-medium tracking-[0.01em]"
             >
-              Get 3 reviewed prospects free
+              Find 3 prospects free
               <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" aria-hidden />
             </button>
           </Magnetic>
           <button
             type="button"
-            onClick={() => document.querySelector("#hero-live-search")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
+            onClick={() => document.querySelector("#managed-research")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
             className="group flex h-14 items-center gap-3 rounded-full border border-[var(--soty-line-d)] px-8 text-[14px] tracking-[0.02em] text-[var(--soty-mut)] transition-colors hover:border-[rgba(198,180,234,0.5)] hover:text-[var(--soty-paper)]"
           >
-            Explore live research
+            Request human review
             <ArrowDown className="size-3.5 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
           </button>
         </div>

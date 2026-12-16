@@ -22,7 +22,7 @@ const pages = {
     sections: [
       ["Who you will get", "Each row includes a named person, current role, company and a public contact route. A work email is included when the reviewer can verify it publicly."],
       ["Why they made the list", "The report explains the person’s fit and includes source links and evidence. The reviewer marks inferred buying signals separately from observed facts."],
-      ["How delivery works", "Send a brief below. The free sample covers three prospects. Meridian reviews the results and sends the CSV by email."],
+      ["How delivery works", "Send a brief below. For an automatic sample of up to three people, use the homepage. This form requests manual review. Meridian reviews the results and sends the CSV by email."],
     ],
   },
   method: {
@@ -105,7 +105,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
           </div>
         </div>
         <section className="mx-auto grid max-w-7xl gap-4 px-5 py-12 sm:px-8 lg:grid-cols-3">
-          {content.sections.map(([title, body]) => <article className="rounded-2xl border border-line bg-panel p-6" key={title}>
+          {content.sections.map(([title, body]: readonly [string, string]) => <article className="rounded-2xl border border-line bg-panel p-6" key={title}>
             <h2 className="font-serif text-2xl">{title}</h2><p className="mt-4 leading-relaxed text-inkmuted">{body}</p>
           </article>)}
         </section>

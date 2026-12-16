@@ -42,7 +42,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
       const response = await fetch("/api/research-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brief }),
+        body: JSON.stringify({ brief, single: !previewLayout }),
         signal: AbortSignal.timeout(25_000),
       });
       const data = await response.json();
@@ -78,7 +78,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
           </div>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : "Find a prospect"}</Button>
+          <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : previewLayout ? "Find up to 3 prospects" : "Find a prospect"}</Button>
           {!previewLayout && <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>}
         </div>
       </form>

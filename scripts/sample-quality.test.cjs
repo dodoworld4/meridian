@@ -107,9 +107,9 @@ test('signed-in campaign handoff stores person, evidence, source and suggested o
   }, { SESSION_SECRET: 'test-only' });
   assert.equal((await api.POST({ json: async () => ({ token: signed.token }) })).status, 200);
   assert.equal(stored.userId, 'test-owner');
-  assert.equal(stored.prospects.create.evidence, result.excerpt);
-  assert.equal(stored.prospects.create.sourceUrl, result.source.url);
-  assert.ok(stored.prospects.create.notes.includes(result.opener));
+  assert.equal(stored.prospects.create[0].evidence, result.excerpt);
+  assert.equal(stored.prospects.create[0].sourceUrl, result.source.url);
+  assert.ok(stored.prospects.create[0].notes.includes(result.opener));
   assert.equal(JSON.parse(stored.previewEvidenceJson).source.url, result.source.url);
 });
 
@@ -127,4 +127,11 @@ test('campaign keeps a sourced person when one query fails and drops invented na
   }});
   const people = await ai.generateProspects({searchQueries:['bad','good'],targetTitles:['HR Head'],targetIndustries:[],targetRegions:['India'],buyingSignals:[]},2,new Set(),{});
   assert.equal(people.length,1); assert.equal(people[0].name,person.name); assert.equal(people[0].sourceUrl,sourceUrl);
+});
+test('automatic sample returns three distinct people and signs all three', async () => {
+  const prospects = ['First','Second','Third','Fourth'].map((n,index) => ({index,name:n+' Person',role:'HR Head',company:'Example India',quote:n+' Person is HR Head at Example India, a company hiring 300 employees.',fit:'Matches HR role in India',opener:'How are benefits reviewed?'}));
+  const hits = prospects.map(p => ({url:'https://example.com/'+p.index,name:p.company,snippet:p.quote}));
+  const data = await (await preview(hits,{prospects:[prospects[0],...prospects]}).POST(request())).json();
+  const saved = load('src/lib/research-handoff-server.ts').verifyResearchHandoff(data.token,'local-test-only');
+  assert.deepEqual([saved.result,...saved.result.additional].map(p=>p.name),prospects.slice(0,3).map(p=>p.name));
 });
