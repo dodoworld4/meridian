@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { discoveryJson, discoveryQueries, verifyCompanyConstraints } from "@/lib/ai";
 import { getSessionUser } from "@/lib/auth";
+import { isPaidPlan } from "@/lib/plans";
 import { db } from "@/lib/db";
 import { tavilySearch } from "@/lib/llm";
 import { clientIp, guard } from "@/lib/rate-limit";
@@ -24,7 +25,7 @@ const match = z.object({
   opener: z.string().trim().min(10).max(360),
 });
 
-class PreviewLimit extends Error {}
+class PreviewLimit extends Error { constructor(readonly scope: "global" | "account") { super("Preview allowance reached"); } }
 
 async function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -40,14 +41,14 @@ async function reservePreview(identity: string, secret: string, signedIn: boolea
   const bucket = createHmac("sha256", secret).update("research-preview:" + day + ":" + identity).digest("hex");
   await db.$transaction(async (tx) => {
     await tx.$executeRaw`DELETE FROM "PublicResearchBudget" WHERE "day" < ${day}::date - 7`;
-    for (const [key, limit] of [["global", 150], [bucket, signedIn ? 4 : 6]] as const) {
+    for (const [key, limit] of [["global", 150], [bucket, 10]] as const) {
       const reserved = await tx.$executeRaw`
         INSERT INTO "PublicResearchBudget" ("day", "bucket", "used")
         VALUES (${day}::date, ${key}, 1)
         ON CONFLICT ("day", "bucket") DO UPDATE SET "used" = "PublicResearchBudget"."used" + 1
         WHERE "PublicResearchBudget"."used" < ${limit}
       `;
-      if (!reserved) throw new PreviewLimit();
+      if (!reserved) throw new PreviewLimit(key === "global" ? "global" : "account");
     }
   });
 }
@@ -69,7 +70,8 @@ function redactContactDetails(text: string) {
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser(req);
-  const blocked = guard(req, { name: "public-research-preview", max: 3, windowMs: 60_000, scope: user ? "user" : "ip", userId: user?.id });
+  const paid = Boolean(user && isPaidPlan(user.plan));
+  const blocked = paid ? null : guard(req, { name: "public-research-preview", max: 3, windowMs: 60_000, scope: user ? "user" : "ip", userId: user?.id });
   if (blocked) return blocked;
   const parsed = await parseBody(req, input);
   if (!parsed.ok) return NextResponse.json({ error: "Describe what you sell and who buys it in 20 to 360 characters." }, { status: 400 });
@@ -78,7 +80,7 @@ export async function POST(req: NextRequest) {
   if (!secret || !process.env.TAVILY_API_KEY) return NextResponse.json({ error: "Live research previews are temporarily unavailable." }, { status: 503 });
 
   try {
-    await reservePreview(user ? "user:" + user.id : clientIp(req), secret, Boolean(user));
+    if (!paid) await reservePreview(user ? "user:" + user.id : clientIp(req), secret, Boolean(user));
     const t = parsed.data.targeting;
     const brief = t ? [t.role + " at " + (t.industry || "") + " companies in " + t.location, t.size !== "any" ? "with " + t.size + " employees" : "", t.hiring ? "actively hiring" : ""].filter(Boolean).join(" ") : parsed.data.brief.replace(/\s+/g, " ");
     const batches = await withDeadline(Promise.allSettled(discoveryQueries(brief).map(q => tavilySearch(q, 6, null, 7000))), 8000);
@@ -145,7 +147,11 @@ export async function POST(req: NextRequest) {
     if (candidates.length) return NextResponse.json(issueResearchHandoff(brief, { ...candidates[0], additional: candidates.slice(1), explanation: [...rejectionReasons].join(" ") }, secret));
     return NextResponse.json(issueResearchHandoff(brief, { kind: "empty", explanation: [...rejectionReasons].join(" ") || "The sources did not confirm a named person, role and company together. Try a specific buyer role and location." }, secret));
   } catch (err) {
-    if (err instanceof PreviewLimit) return NextResponse.json({ error: user ? "You’ve reached today’s preview allowance. Start a campaign to continue researching." : "The preview allowance for today has been reached. Sign in to continue researching." }, { status: 429 });
+    if (err instanceof PreviewLimit) {
+      const resetAt = new Date(); resetAt.setUTCHours(24, 0, 0, 0);
+      const error = err.scope === "global" ? "Meridian’s research capacity for today is full. Please try again after 00:00 UTC." : user ? "You’ve used today’s 10 free previews. Upgrade or try again after 00:00 UTC." : "You’ve used today’s 10 public previews. Sign in for more searches or try again after 00:00 UTC.";
+      return NextResponse.json({ error, resetAt: resetAt.toISOString() }, { status: 429 });
+    }
     console.error("Public research preview failed", err instanceof Error ? err.name : "Unknown error");
     return NextResponse.json({ error: "The search provider could not complete this preview. Try again shortly." }, { status: 503 });
   }

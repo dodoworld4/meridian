@@ -35,10 +35,11 @@ test('evidence renders headings and links, blocks HTML, images and executable UR
   assert.ok(!html.includes('javascript:'));
 });
 
-function preview(hits, result, qualification = {verified:true,sources:[]}) {
+function preview(hits, result, qualification = {verified:true,sources:[]}, user = null) {
   return load('src/app/api/research-preview/route.ts', {
     '@/lib/ai': { verifyCompanyConstraints: async () => qualification, discoveryQueries: () => ["test"], discoveryJson: async () => result },
-    '@/lib/auth': { getSessionUser: async () => null },
+    '@/lib/auth': { getSessionUser: async () => user },
+    '@/lib/plans': { isPaidPlan: plan => plan === 'pro' || plan === 'scale' },
     '@/lib/db': { db: { $transaction: async fn => fn({ $executeRaw: async () => 1 }) } },
     '@/lib/llm': { tavilySearch: async () => hits },
     '@/lib/rate-limit': { guard: () => null, clientIp: () => 'test' },
@@ -181,4 +182,10 @@ test('editable targeting replaces original constraints in the signed handoff', a
 test('invalid targeting is rejected before research', async () => {
   const response = await preview([],null).POST({json:async()=>({brief,targeting:{role:'',location:'Canada',industry:'',size:'any',hiring:false}})});
   assert.equal(response.status,400);
+});
+
+test('paid preview bypasses the daily research budget', async () => {
+  const api = preview([], {prospects:[]}, {verified:true,sources:[]}, {id:'paid-test',plan:'pro'});
+  const data = await (await api.POST(request())).json();
+  assert.equal(data.kind,'empty');
 });
