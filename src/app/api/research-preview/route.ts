@@ -82,8 +82,13 @@ export async function POST(req: NextRequest) {
     const t = parsed.data.targeting;
     const brief = t ? [t.role + " at " + (t.industry || "") + " companies in " + t.location, t.size !== "any" ? "with " + t.size + " employees" : "", t.hiring ? "actively hiring" : ""].filter(Boolean).join(" ") : parsed.data.brief.replace(/\s+/g, " ");
     const batches = await withDeadline(Promise.allSettled(discoveryQueries(brief).map(q => tavilySearch(q, 6, null, 7000))), 8000);
-    if (batches?.every(batch => batch.status === "rejected")) throw new Error("Search unavailable");
-    const hits = batches?.flatMap(batch => batch.status === "fulfilled" ? batch.value : []).filter((hit, index, all) => all.findIndex(other => other.url === hit.url) === index);
+    let recoveredHits: Awaited<ReturnType<typeof tavilySearch>> = [];
+    if (batches?.every(batch => batch.status === "rejected")) {
+      const retry = await withDeadline(tavilySearch(discoveryQueries(brief)[0], 5, null, 6000), 6500);
+      if (!retry) throw new Error("Search unavailable");
+      recoveredHits = retry;
+    }
+    const hits = batches?.flatMap(batch => batch.status === "fulfilled" ? batch.value : []).concat(recoveredHits).filter((hit, index, all) => all.findIndex(other => other.url === hit.url) === index);
     if (!hits) return NextResponse.json({ error: "The search took too long. Try again with a more specific buyer." }, { status: 504 });
     const sources = hits.slice(0, 12).flatMap((hit) => {
       const url = safeSource(hit.url);
@@ -98,6 +103,7 @@ export async function POST(req: NextRequest) {
     );
     if (!raw) throw new Error("Preview extraction unavailable");
     const people: PreviewPerson[] = [];
+    const candidates: PreviewPerson[] = [];
     const rejectionReasons = new Set<string>();
     const list = z.object({ prospects: z.array(z.unknown()) }).safeParse(raw);
     const items = list.success ? list.data.prospects.slice(0, 6) : [raw];
@@ -125,7 +131,9 @@ export async function POST(req: NextRequest) {
         const qualification = qualifications[indexInList];
         if (!qualification.verified) {
           const reasons = "reasons" in qualification ? qualification.reasons : undefined;
-          for (const reason of reasons ?? ["Company size or recent hiring could not be verified."]) rejectionReasons.add(reason);
+          const missing = reasons ?? ["Company size or recent hiring could not be verified."];
+          for (const reason of missing) rejectionReasons.add(reason);
+          if (candidates.length < 3) candidates.push({ kind: "candidate", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, missing, opener: redactContactDetails(opener), excerpt: redactContactDetails(excerpt), source: { title: source.title, url: source.url } });
           continue;
         }
         people.push({ kind: "prospect", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, opener: redactContactDetails(opener), excerpt: redactContactDetails(excerpt), source: { title: source.title, url: source.url } });
@@ -133,7 +141,8 @@ export async function POST(req: NextRequest) {
       }
     }
     }
-    if (people.length) return NextResponse.json(issueResearchHandoff(brief, { ...people[0], additional: people.slice(1), explanation: people.length < 3 && !parsed.data.single ? [...rejectionReasons, "Only " + people.length + " prospects passed the evidence checks in this search."].join(" ") : undefined }, secret));
+    if (people.length) return NextResponse.json(issueResearchHandoff(brief, { ...people[0], additional: people.slice(1), candidates, explanation: people.length < 3 && !parsed.data.single ? [...rejectionReasons, "Only " + people.length + " prospects passed the evidence checks in this search."].join(" ") : undefined }, secret));
+    if (candidates.length) return NextResponse.json(issueResearchHandoff(brief, { ...candidates[0], additional: candidates.slice(1), explanation: [...rejectionReasons].join(" ") }, secret));
     return NextResponse.json(issueResearchHandoff(brief, { kind: "empty", explanation: [...rejectionReasons].join(" ") || "The sources did not confirm a named person, role and company together. Try a specific buyer role and location." }, secret));
   } catch (err) {
     if (err instanceof PreviewLimit) return NextResponse.json({ error: user ? "You’ve reached today’s preview allowance. Start a campaign to continue researching." : "The preview allowance for today has been reached. Sign in to continue researching." }, { status: 429 });

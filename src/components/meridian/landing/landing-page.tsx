@@ -40,7 +40,7 @@ export default function LandingPage({ onNavigate, signedIn }: {
                   {form}
                   {(result || busy || error) && (
                     <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
-                      {result?.kind === "prospect" && <p className="result-count">{1 + (result.additional?.length ?? 0)} of 3 prospects found</p>}
+                      {(result?.kind === "prospect" || result?.kind === "candidate") && <p className="result-count">{1 + (result.additional?.length ?? 0)} of 3 {result.kind === "candidate" ? "promising prospects · verification needed" : "verified prospects found"}</p>}
                       <LiveResultPanel result={result} busy={busy} error={error} action={action} />
                     </div>
                   )}

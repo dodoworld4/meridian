@@ -165,9 +165,10 @@ test('failed company checks explain empty results without returning an unverifie
   const person = {index:0,name:'Test Person',role:'HR Head',company:'Example India',quote,fit:'HR leader in India',opener:'How do you review employee benefits?'};
   const api = preview([{url:'https://example.com/team',name:'Team',snippet:quote}], {prospects:[person]}, {verified:false,sources:[],reasons:['Recent hiring could not be verified with dated evidence.']});
   const data = await (await api.POST(request())).json();
-  assert.equal(data.kind,'empty');
+  assert.equal(data.kind,'candidate');
   assert.match(data.explanation,/Recent hiring/);
-  assert.equal(data.name,undefined);
+  assert.equal(data.name,'Test Person');
+  assert.match(data.missing.join(' '),/Recent hiring/);
 });
 test('editable targeting replaces original constraints in the signed handoff', async () => {
   const api = preview([], {prospects:[]});

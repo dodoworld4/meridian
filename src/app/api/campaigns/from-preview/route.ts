@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
           previewEvidenceJson: result.kind === "empty" ? null : JSON.stringify({ excerpt: result.excerpt, source: result.source }),
           ...(prospect ? {
             sourceMix: "ai",
-            prospects: { create: [prospect, ...(prospect.additional ?? [])].map(prospect => ({
+            prospects: { create: [prospect, ...(prospect.additional ?? [])].filter(person => person.kind === "prospect").map(prospect => ({
               name: prospect.name,
               title: prospect.role,
               company: prospect.company,
