@@ -40,7 +40,8 @@ export default function LandingPage({ onNavigate, signedIn }: {
                   {form}
                   {(result || busy || error) && (
                     <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
-                      {result?.kind === "prospect" ? <><p className="p-4 font-semibold">{1 + (result.additional?.length ?? 0)} of 3 prospects found</p>{[result, ...(result.additional ?? [])].map(person => <LiveResultPanel key={person.name} result={person} busy={false} error="" action={null} />)}<div className="p-4">{action}</div></> : <LiveResultPanel result={result} busy={busy} error={error} action={action} />}
+                      {result?.kind === "prospect" && <p className="result-count">{1 + (result.additional?.length ?? 0)} of 3 prospects found</p>}
+                      <LiveResultPanel result={result} busy={busy} error={error} action={action} />
                     </div>
                   )}
                 </div>
