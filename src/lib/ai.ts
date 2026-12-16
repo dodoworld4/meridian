@@ -178,6 +178,14 @@ Produce a precise, INTENT-DRIVEN research plan. Every signal must be an observab
 }
 Be specific to the user's business. No markdown, no commentary.`;
 
+export function discoveryQueries(brief: string) {
+  const target = brief.match(/\b(?:to|for)\s+(?!\d)(.+)/i)?.[1] || brief;
+  const role = target.split(/\s+(?:at|who|with|that)\s+/i)[0].slice(0,90);
+  const region = /\bindian?\b/i.test(target) ? "India" : target.replace(role, "").replace(/\d[\d,]*\s*(?:to|[-–])\s*\d[\d,]*\s*employees?/gi, "").split(/\b(?:that|who|with)\b/i)[0].slice(0,90);
+  const title = /\b(?:HR heads?|heads? of HR|CHROs?)\b/i.test(role) ? "CHRO" : role;
+  return [region + " appoints " + title + " as new " + title + " people matters leadership appointments", region + " " + title + " interviews leaders at companies", target.slice(0,220) + " leadership profiles"];
+}
+
 export async function analyzeIcp(
   campaignName: string,
   brief: string,
@@ -196,7 +204,13 @@ export async function analyzeIcp(
     }
   }
   const user = `Campaign: "${campaignName}"\n\nThe user's business description:\n"""\n${brief.slice(0, 4000)}\n"""${filterBlock}`;
-  if (headers) return discoveryJson<IcpAnalysis>(ICP_SYSTEM, user, headers, 10500);
+  if (headers) {
+    const target = brief.split(/\b(?:to|for)\s+(?!\d)/i)[1] || brief;
+    const focus = target.split(/\s+(?:at|who|with|that)\s+/i)[0].slice(0,90);
+    const region = /\bindian?\b/i.test(target) ? "India" : "";
+    const queries = discoveryQueries(brief);
+    return {productSummary: brief, marketSummary: target, targetIndustries: [], targetTitles: [focus], targetRegions: region ? [region] : [], companySize: "", buyingSignals: [], painPoints: [], pitchAngle: "", discoveryQuestions: [], searchQueries: queries};
+  }
   return chatJson<IcpAnalysis>(ICP_SYSTEM, user);
 }
 
@@ -461,12 +475,12 @@ export async function generateProspects(
   // Queries WITHOUT search operators come first: site-restricted queries
   // (site:linkedin.com/jobs, site:crunchbase.com...) tend to return zero hits
   // upstream and rarely expose company websites/emails anyway.
-  const rawQueries = icp.searchQueries || [];
+  const rawQueries = [...(icp.searchQueries || []).slice(0, 2), ...discoveryQueries(icp.productSummary || "").slice(0, 2)];
   const hasOperator = (q: string) => /site:|inurl:|intitle:|related:/i.test(q);
   const queries = [...rawQueries.filter((q) => !hasOperator(q)), ...rawQueries.filter(hasOperator)].slice(0, 4);
   if (queries.length === 0) return [];
 
-  const results = await Promise.allSettled(queries.map(q => tavilySearch(q.slice(0, 350), 5, null, 7500)));
+  const results = await Promise.allSettled([...new Set(queries)].map(q => tavilySearch(q.slice(0, 350), 5, null, 7500)));
   if (results.every(r => r.status === "rejected")) throw new Error("Web search unavailable");
   const hits = results.flatMap(r => r.status === "fulfilled" ? r.value.map(h => ({
     name: h.name || "", snippet: h.snippet || "", url: h.url, host: h.host_name, date: h.date
@@ -506,7 +520,7 @@ Capture the company website and the exact sourceUrl from the supplied results fo
   // One compact structured extraction call; retrying the entire provider chain
   // several times can exceed Vercel's 60s function budget when providers are
   // rate-limited. The provider layer already tries configured fallbacks.
-  const parsed = await discoveryJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user, headers ?? new Headers(), 15000);
+  const parsed = await discoveryJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user, headers ?? new Headers(), 22000);
   if (!Array.isArray(parsed?.prospects)) throw new Error("Prospect extraction unavailable");
 
   // Build a global email index from ALL snippets so regex catches what the

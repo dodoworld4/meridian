@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (!icp) {
         return NextResponse.json({ error: "The research provider could not process your brief. Please retry shortly." }, { status: 502 });
       }
-      await db.campaign.update({ where: { id }, data: { icpJson: JSON.stringify(icp) } });
+      // Keep the lightweight web query plan separate from full campaign analysis.
     }
 
     // Dedupe against existing prospects (name+company, and email when present)

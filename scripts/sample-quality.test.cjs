@@ -37,7 +37,7 @@ test('evidence renders headings and links, blocks HTML, images and executable UR
 
 function preview(hits, result) {
   return load('src/app/api/research-preview/route.ts', {
-    '@/lib/ai': { discoveryJson: async () => result },
+    '@/lib/ai': { discoveryQueries: () => ["test"], discoveryJson: async () => result },
     '@/lib/auth': { getSessionUser: async () => null },
     '@/lib/db': { db: { $transaction: async fn => fn({ $executeRaw: async () => 1 }) } },
     '@/lib/llm': { tavilySearch: async () => hits },
