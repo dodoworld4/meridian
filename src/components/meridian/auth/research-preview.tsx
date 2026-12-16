@@ -119,7 +119,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
       {searchForm}
       {busy && <p role="status" className="mt-4 text-sm text-inkmuted">Looking for a named match and source evidence.</p>}
       {result && <div aria-live="polite" className="mt-4 rounded-xl border border-line bg-panel p-4">
-        {result.kind === "empty" ? <p className="text-sm text-inkmuted">No verified named match found. Try a narrower search or request a managed sample.</p> : (
+        {result.kind === "empty" ? <p className="text-sm text-inkmuted">{result.explanation || "No verified named match found. Try a narrower search or request a managed sample."}</p> : (
           <>
             {result.kind === "prospect" ? (
               <><h3 className="text-lg font-semibold text-ink">{result.name}</h3>
@@ -137,6 +137,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
             
           </>
         )}
+        {result.kind === "prospect" && result.explanation && <p className="mt-3 text-sm text-inkmuted">{result.explanation}</p>}
         {continueAction}
         {!signedIn && result.kind === "prospect" && <p className="mt-2 text-xs text-inkmuted">Sign in or create an account in this tab to pick up here.</p>}
       </div>}

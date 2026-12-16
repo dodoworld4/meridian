@@ -85,9 +85,9 @@ export async function POST(req: NextRequest) {
     if (batches?.every(batch => batch.status === "rejected")) throw new Error("Search unavailable");
     const hits = batches?.flatMap(batch => batch.status === "fulfilled" ? batch.value : []).filter((hit, index, all) => all.findIndex(other => other.url === hit.url) === index);
     if (!hits) return NextResponse.json({ error: "The search took too long. Try again with a more specific buyer." }, { status: 504 });
-    const sources = hits.flatMap((hit) => {
+    const sources = hits.slice(0, 12).flatMap((hit) => {
       const url = safeSource(hit.url);
-      const snippet = hit.snippet?.trim().slice(0, 1400);
+      const snippet = hit.snippet?.trim().slice(0, 1000);
       return url && snippet && snippet.length >= 55 ? [{ url, title: (hit.name || "").slice(0, 150), snippet }] : [];
     });
     if (!sources.length) return NextResponse.json(issueResearchHandoff(brief, { kind: "empty" }, secret));
