@@ -183,7 +183,7 @@ export function discoveryQueries(brief: string) {
   const role = target.split(/\s+(?:at|who|with|that)\s+/i)[0].slice(0,90);
   const region = /\bindian?\b/i.test(target) ? "India" : target.replace(role, "").replace(/\d[\d,]*\s*(?:to|[-–])\s*\d[\d,]*\s*employees?/gi, "").split(/\b(?:that|who|with)\b/i)[0].slice(0,90);
   const title = /\b(?:HR heads?|heads? of HR|CHROs?)\b/i.test(role) ? "CHRO" : role;
-  return [region + " appoints " + title + " as new " + title + " people matters leadership appointments", region + " " + title + " interviews leaders at companies", target.slice(0,220) + " leadership profiles"];
+  return [region + " appoints " + title + " people matters leadership appointments", region + " " + title + " appointments roundup new appointments HRKatha".replace(" HRKatha", title === "CHRO" ? " HRKatha" : ""), target.slice(0,220) + " leadership profiles"];
 }
 
 export async function analyzeIcp(
