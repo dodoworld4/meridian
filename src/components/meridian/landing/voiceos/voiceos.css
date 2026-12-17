@@ -1,0 +1,153 @@
+/* ============================================================
+   VoiceOS-style landing — scoped under .vos
+   Every class is vos- prefixed so app-wide styles are untouched.
+   Single accent blue, hairline borders, layered soft shadows.
+   ============================================================ */
+
+.vos {
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont,
+    "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  color: #0a0a0a;
+  background: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+.vos ::selection {
+  background: rgba(18, 111, 246, 0.18);
+}
+
+/* footer + micro labels use DM Mono */
+.vos .font-mono {
+  font-family: var(--font-dm-mono), ui-monospace, "SF Mono", monospace;
+}
+
+/* ---------- glass pill nav ---------- */
+.vos-glass-pill {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 8px 32px rgba(15, 23, 42, 0.1);
+}
+
+/* ---------- layered shadow recipes ---------- */
+.vos-shadow-soft {
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.05),
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.vos-shadow-lift {
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 16px 36px -12px rgba(15, 23, 42, 0.18);
+}
+
+.vos-shadow-window {
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.1),
+    0 3px 6px rgba(15, 23, 42, 0.08),
+    0 18px 40px -12px rgba(15, 23, 42, 0.22),
+    0 48px 120px -24px rgba(15, 23, 42, 0.28);
+}
+
+/* ---------- tinted section panels ---------- */
+.vos-panel-sky {
+  background: linear-gradient(160deg, #dcf0ff99 0%, #f5faff66 60%, #f7fbff4d 100%);
+}
+
+.vos-panel-chip {
+  background: linear-gradient(150deg, #f6f9ff 0%, #eaf3ff 100%);
+}
+
+/* ---------- keyframes ---------- */
+@keyframes vos-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.vos-marquee-track {
+  animation: vos-marquee 48s linear infinite;
+}
+
+.vos-marquee:hover .vos-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes vos-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes vos-drift-a {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(24px, 12px) scale(1.06);
+  }
+}
+
+.vos-cloud-a {
+  animation: vos-drift-a 14s ease-in-out infinite;
+}
+
+.vos-cloud-b {
+  animation: vos-drift-a 18s ease-in-out infinite reverse;
+}
+
+/* ---------- keycap ---------- */
+.vos-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(#ffffff, #f2f3f5);
+  border: 1px solid #e2e5ea;
+  border-radius: 18px;
+  box-shadow:
+    0 2px 0 #d5d9df,
+    0 3px 2px rgba(0, 0, 0, 0.04),
+    0 10px 24px rgba(15, 23, 42, 0.14);
+  vertical-align: middle;
+}
+
+/* ---------- iOS toggle ---------- */
+.vos-toggle-on {
+  background: #126ff6;
+}
+
+.vos-toggle-off {
+  background: #d6d9de;
+}
+
+/* ---------- watermark ---------- */
+.vos-watermark {
+  color: #e9eaec;
+  letter-spacing: -0.04em;
+  user-select: none;
+  line-height: 0.78;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vos-marquee-track,
+  .vos-cloud-a,
+  .vos-cloud-b {
+    animation: none;
+  }
+}
