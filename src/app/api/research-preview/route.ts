@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { discoveryJson, discoveryQueries, verifyCompanyConstraints } from "@/lib/ai";
 import { getSessionUser } from "@/lib/auth";
-import { isPaidPlan } from "@/lib/plans";
 import { db } from "@/lib/db";
 import { tavilySearch } from "@/lib/llm";
 import { clientIp, guard } from "@/lib/rate-limit";
@@ -70,7 +69,8 @@ function redactContactDetails(text: string) {
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser(req);
-  const paid = Boolean(user && isPaidPlan(user.plan));
+  const paid = Boolean(user?.account && user.account.plan !== "trial" &&
+    (user.account.plan === "unlimited" || !user.account.planExpiresAt || user.account.planExpiresAt > new Date()));
   const blocked = paid ? null : guard(req, { name: "public-research-preview", max: 3, windowMs: 60_000, scope: user ? "user" : "ip", userId: user?.id });
   if (blocked) return blocked;
   const parsed = await parseBody(req, input);
