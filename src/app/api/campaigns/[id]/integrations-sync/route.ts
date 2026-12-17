@@ -200,8 +200,9 @@ async function apolloSync(
     const prospects: Prisma.ProspectCreateManyInput[] = [];
     const industries = cleanValues(filters?.industries.length ? filters.industries : icp.targetIndustries, 12);
     let warning: string | undefined;
-    for (let offset = 0; offset < candidates.length && prospects.length < requested; offset += 10) {
-      const ids = candidates.slice(offset, offset + 10);
+    for (let offset = 0; offset < candidates.length && prospects.length < requested;) {
+      const ids = candidates.slice(offset, offset + Math.min(10, requested - prospects.length));
+      offset += ids.length;
       const response = await fetch("https://api.apollo.io/api/v1/people/bulk_match?reveal_personal_emails=false&reveal_phone_number=false", {
         method: "POST", headers, signal: deadline, body: JSON.stringify({ details: ids.map((id) => ({ id })) }),
       }).catch(() => null);
