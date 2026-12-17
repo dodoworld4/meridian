@@ -427,3 +427,42 @@
   .meridian-sky-home .motion-copy { font-size:16px; }
   .meridian-sky-home .tour { padding:6px; margin-top:26px; }
 }
+.meridian-sky-home > header > div { background:#ffffffef; border-bottom:1px solid #dce4ed; }
+.meridian-sky-home > header > div > div:first-child { min-height:70px; max-width:1240px; }
+.meridian-sky-home > header .meridian-primary-nav { gap:6px; }
+.meridian-primary-nav a { padding:10px 14px; border-radius:10px; font-size:14px; font-weight:550; color:#344354; }
+.meridian-primary-nav a:hover,.meridian-primary-nav a:focus-visible { background:#eaf2fc; color:#155bb5; }
+.meridian-sky-home > header .soty-btn-royal.hud { color:white; padding:12px 20px; }
+.sales-story { max-width:1200px; margin:0 auto; padding:clamp(58px,7vw,100px) 28px; color:#152030; scroll-margin-top:70px; }
+.sales-story-heading { max-width:760px; margin-bottom:32px; }
+.story-eyebrow { font-size:14px; font-weight:650; color:#175bb8; margin-bottom:12px; }
+.sales-story-heading h2 { font:650 clamp(34px,4vw,58px)/1.08 var(--font-sans),Arial,sans-serif; letter-spacing:-.045em; }
+.sales-story-heading > p:last-child { margin-top:14px; color:#435164; font-size:17px; line-height:1.55; }
+.story-layout { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:28px; align-items:stretch; }
+.story-steps { display:flex; flex-direction:column; gap:8px; }
+.story-steps button { display:flex; align-items:flex-start; gap:14px; padding:16px; text-align:left; border:1px solid #dce4ed; border-radius:14px; background:#fff; color:#253447; }
+.story-steps button[aria-pressed=true] { border-color:#79a8e5; background:#e9f2ff; box-shadow:inset 3px 0 #155ec5; }
+.story-step-icon,.story-check { display:grid; place-items:center; flex:none; color:#175bb8; background:#dceaff; border-radius:10px; width:36px; height:36px; }
+.story-steps strong { display:block; font-size:16px; font-weight:650; padding-top:7px; }
+.story-description { display:block; font-size:14px; line-height:1.55; color:#40536a; margin-top:8px; }
+.story-visual { background:radial-gradient(ellipse at 10% 10%,#dcecff,transparent 65%),linear-gradient(145deg,#b5d6ff,#e7f2ff 75%); border:1px solid #b9d0eb; border-radius:22px; padding:clamp(18px,3vw,38px); display:flex; flex-direction:column; justify-content:center; min-width:0; }
+.story-window { background:white; border:1px solid #b8cde5; box-shadow:0 16px 32px #245c9530; border-radius:14px; overflow:hidden; padding:20px; }
+.story-window-top,.story-window-top span:first-child,.story-visual-footer,.story-visual-footer button,.story-method { display:flex; align-items:center; gap:8px; }
+.story-window-top,.story-visual-footer { justify-content:space-between; font-size:13px; color:#465b73; }
+.story-window-top { border-bottom:1px solid #dce4ed; padding-bottom:14px; }
+.story-window-top span:last-child { padding:4px 8px; border-radius:20px; background:#e8f1ff; color:#175bb8; }
+.story-window h3 { font:650 22px/1.3 var(--font-sans),Arial,sans-serif; letter-spacing:-.03em; margin:18px 0; }
+.story-rows { display:grid; gap:8px; }
+.story-rows > div { display:flex; align-items:center; gap:10px; border:1px solid #dce4ed; background:#f7faff; border-radius:10px; padding:10px; font-size:14px; }
+.story-check { width:24px; height:24px; border-radius:50%; }
+.story-visual-footer { margin-top:16px; }
+.story-visual-footer button { background:#155ec5; color:white; border-radius:24px; padding:9px 14px; font-weight:550; }
+.story-method { width:fit-content; margin-top:22px; color:#175bb8; font-weight:600; }
+@media(prefers-reduced-motion:no-preference) { .story-window { animation:surface-in .3s ease-out both; } }
+@media(max-width:767px) { .story-layout { grid-template-columns:1fr; gap:14px; } .sales-story { padding:48px 16px; } }
+.story-diagram { display:flex; align-items:center; justify-content:space-between; position:relative; margin:0 6px 22px; isolation:isolate; }
+.story-diagram::before { content:""; position:absolute; left:0; right:0; height:2px; background:#8db6e8; z-index:-1; }
+.story-diagram span { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; border:1px solid #9fbde2; background:#f4f8ff; color:#42668e; }
+.story-diagram span[data-active=true] { background:#155ec5; color:#fff; border-color:#155ec5; box-shadow:0 0 0 5px #ffffff80; }
+@media(prefers-reduced-motion:no-preference) { .story-diagram span { transition:background .25s,color .25s,box-shadow .25s; } }
+.story-steps button:focus-visible,.story-visual-footer button:focus-visible { outline:2px solid #175bb8; outline-offset:3px; }
