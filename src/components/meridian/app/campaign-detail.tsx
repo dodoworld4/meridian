@@ -784,6 +784,7 @@ function AddLeadsDialog({
   const [intCount, setIntCount] = useState(10);
   const [provider, setProvider] = useState<"apollo" | "lusha">("apollo");
   const [busy, setBusy] = useState(false);
+  const [importProgress, setImportProgress] = useState("");
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [pasteMode, setPasteMode] = useState<"file" | "paste">("file");
@@ -865,16 +866,17 @@ function AddLeadsDialog({
     setBusy(true);
     try {
       const rows = rowsToImport(parsed.rows, parsed.mapping as Record<string, string | null>);
-      const res = await api.importRows(campaignId, rows);
+      const res = await api.importRows(campaignId, rows, (done, total) => setImportProgress(done + " / " + total));
       const targets = await onDone();
-      toast({ title: "Import complete", description: `${res.inserted} added · ${res.duplicates} duplicates skipped. Every imported lead now flows through AI research with all its mapped details.` });
+      toast({ title: "Import complete", description: `${res.inserted} added, ${res.duplicates} duplicates, ${res.skipped} invalid rows, ${res.truncated} over your plan limit.` });
       setParsed(null);
       setPasteText("");
       onOpenChange(false);
-      onStartResearch(targets);
+      if (res.inserted) onStartResearch(targets);
     } catch (err) {
       toast({ title: "Import failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
+      setImportProgress("");
       setBusy(false);
     }
   }
@@ -897,15 +899,15 @@ function AddLeadsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[560px] border-line bg-popover p-0">
-        <DialogHeader className="border-b border-line px-6 pb-4 pt-5">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[640px] flex-col gap-0 overflow-hidden border-line bg-popover p-0 sm:max-w-[640px]">
+        <DialogHeader className="shrink-0 border-b border-line px-4 pb-4 pr-12 pt-5 sm:px-6 sm:pr-12">
           <DialogTitle className="tracking-tight">Add leads to this campaign</DialogTitle>
           <DialogDescription className="text-inkmuted">
             Combine sources — everything is deduped and prioritized together.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap gap-1.5 border-b border-line px-6 py-3">
+        <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-line px-4 py-3 sm:px-6">
           {(
             [
               { key: "manual", label: "Manual", icon: <Plus className="h-3.5 w-3.5" /> },
@@ -929,7 +931,7 @@ function AddLeadsDialog({
           ))}
         </div>
 
-        <div className="px-6 py-5">
+        <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
           {tab === "manual" && (
             <form onSubmit={(event) => void addManually(event)} className="grid gap-3 sm:grid-cols-2">
               <label className="grid gap-1 text-xs">Prospect name <Input name="name" required maxLength={120} /></label>
@@ -970,7 +972,7 @@ function AddLeadsDialog({
           )}
 
           {tab === "csv" && (
-            <div>
+            <div className="min-w-0">
               <p className="text-sm leading-relaxed text-inkmuted">
                 Bring the list you already have — upload a file or paste data straight from a spreadsheet. Meridian maps every column it
                 recognizes, dedupes against existing leads, and runs everything through AI research.
@@ -1011,6 +1013,7 @@ function AddLeadsDialog({
                 className="sr-only"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
+                  e.target.value = "";
                   if (f) void handleFile(f);
                 }}
                 aria-label="Lead list file"
@@ -1066,7 +1069,7 @@ function AddLeadsDialog({
                   </div>
 
                   {/* Preview */}
-                  <div className="mt-3 max-h-[150px] overflow-auto rounded-md border border-line">
+                  <div className="mt-3 max-h-[150px] w-full min-w-0 overflow-auto rounded-md border border-line">
                     <table className="w-full min-w-[420px] text-left text-[11px]">
                       <thead className="sticky top-0 bg-ink/[0.06]">
                         <tr>
@@ -1163,10 +1166,6 @@ function AddLeadsDialog({
                     )}
                   </div>
 
-                  <Button className="mt-4 w-full" onClick={() => void runImport()} disabled={busy || !parsed.mapping.name}>
-                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 rotate-180" />}
-                    {busy ? "Importing…" : `Import ${parsed.rows.length} rows`}
-                  </Button>
                   {!parsed.mapping.name && <p className="mt-2 text-[11px] text-destructive">Map the prospect name column to continue.</p>}
                 </div>
               )}
@@ -1226,6 +1225,14 @@ function AddLeadsDialog({
             </div>
           )}
         </div>
+        {tab === "csv" && parsed && (
+          <div className="shrink-0 border-t border-line bg-popover px-4 py-3 sm:px-6">
+            <Button className="w-full" onClick={() => void runImport()} disabled={busy || !parsed.mapping.name}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 rotate-180" />}
+              {busy ? "Importing " + importProgress : `Import ${parsed.rows.length} rows`}
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
