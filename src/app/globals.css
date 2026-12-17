@@ -1956,3 +1956,38 @@
 .meridian-live-panel .meridian-live-arrival > h2 + p { margin-top:.5rem; }
 
 .result-count { color:#20334e; background:#edf3fc; padding:.7rem 1.25rem; font-size:.9rem; font-weight:650; }
+
+/* Shared workspace surfaces echo the public product palette. */
+.meridian-app {
+  --bgbg: #f4f1fa;
+  --bg2: #f8f5ff;
+  --panel: #ffffff;
+  --ink: #23153b;
+  --inkmuted: #514363;
+  --inkfaint: #625473;
+  --line: #ded5ed;
+  --line2: #c9b7e5;
+  --gold: #6232a5;
+  --goldsoft: #ede4fc;
+  --goldline: #cbb5ed;
+  background: radial-gradient(ellipse at 95% 0%, #e6d8fa 0%, transparent 38%), var(--bgbg);
+  color: var(--ink);
+}
+.meridian-app .tool-aurora { pointer-events:none; opacity:.3; }
+.workspace-guide {
+  position:relative; overflow:hidden; margin:1.5rem clamp(1rem,3vw,2.5rem) 0;
+  padding:clamp(1.25rem,3vw,2rem); border:1px solid #d1bdec; border-radius:1.5rem;
+  background:radial-gradient(ellipse at 95% 10%,#d6bdf7,transparent 43%),linear-gradient(115deg,#fff 5%,#f0e6ff 100%);
+  color:#23153b; box-shadow:0 12px 35px -24px #5c348d;
+}
+.workspace-guide-kicker { display:inline-flex; align-items:center; gap:.45rem; color:#63379a; font-size:.72rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+.workspace-guide-title { margin-top:.55rem; font-family:var(--font-serif,Georgia,serif); font-size:clamp(1.9rem,3vw,2.8rem); line-height:1.12; }
+.workspace-guide-description { margin-top:.6rem; max-width:48rem; color:#49385f; line-height:1.55; }
+.workspace-guide-next { margin-top:.85rem; display:table; padding:.45rem .8rem; border:1px solid #d3c0eb; border-radius:1rem; background:#ffffffb8; color:#503377; font-size:.85rem; }
+.meridian-readable-public .border-b.bg-goldsoft { background:radial-gradient(ellipse at 85% 10%,#dcc7fa,transparent 45%),linear-gradient(110deg,#fff,#f1e8ff); color:#23153b; }
+.meridian-readable-public article, .meridian-legal article { box-shadow:0 10px 32px -25px #563184; }
+.meridian-legal { background:radial-gradient(ellipse at 90% 0%,#e8d9fa,transparent 40%),#f7f3fc; color:#23153b; --ink:#23153b; --inkmuted:#514363; --panel:#fff; --line:#ded5ed; }
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-guide { animation: workspace-guide-in 380ms ease-out both; }
+  @keyframes workspace-guide-in { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+}

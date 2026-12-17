@@ -63,6 +63,31 @@ import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
 export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects";
 
+const workspaceGuides: Partial<Record<AppRoute, { title: string; description: string; next: string }>> = {
+  campaigns: { title: "Campaign workspace", description: "Organize your target audiences and pick up research where you left off.", next: "Open a campaign to review its prospects and research progress." },
+  new: { title: "Build a campaign", description: "Describe your buyer, refine your targeting and choose how to add prospects.", next: "Include roles, locations and buying signals for more useful results." },
+  campaign: { title: "Campaign research", description: "Review prospects, check source evidence and prepare outreach in one place.", next: "Open a prospect brief to verify claims before drafting a message." },
+  prospects: { title: "Prospect library", description: "Find people across your campaigns and follow their research and contact status.", next: "Search by name, role or company to find a saved lead." },
+  integrations: { title: "Connected tools", description: "Connect your data providers and email tools to your Meridian workspace.", next: "Use your own provider credentials and review connection status here." },
+  settings: { title: "Account center", description: "Manage your workspace, plan usage and team access.", next: "Review your active campaign and research allowances in Plan and billing." },
+  command: { title: "Command center", description: "Review the actions that need attention across your workspace.", next: "Open the relevant campaign to continue your work." },
+  playbooks: { title: "Sales playbooks", description: "Keep repeatable targeting and outreach guidance in your workspace.", next: "Review your playbooks before starting a new campaign." },
+  crm: { title: "CRM and analytics", description: "Track prospect status and campaign activity across your pipeline.", next: "Use the pipeline to identify leads that need a follow-up." },
+  memory: { title: "Sales memory", description: "Keep useful workspace context available for future research.", next: "Review saved context as your targeting changes." },
+  meeting: { title: "Meeting workspace", description: "Review meeting details and prepare for the next conversation.", next: "Check the prospect brief before your meeting." },
+};
+
+function WorkspaceGuide({ route }: { route: AppRoute }) {
+  const guide = workspaceGuides[route];
+  if (!guide) return null;
+  return <header className="workspace-guide" aria-label="Workspace guide">
+    <span className="workspace-guide-kicker"><Sparkles size={14} aria-hidden /> Meridian workspace</span>
+    <p className="workspace-guide-title">{guide.title}</p>
+    <p className="workspace-guide-description">{guide.description}</p>
+    <p className="workspace-guide-next">{guide.next}</p>
+  </header>;
+}
+
 interface AppViewProps {
   user: UserDto;
   onUserUpdated: (user: UserDto) => void;
@@ -192,7 +217,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   );
 
   return (
-    <div className="flex min-h-screen bg-bgbg">
+    <div className="meridian-app flex min-h-screen bg-bgbg">
       {/* Desktop sidebar */}
       <aside className="hidden w-[248px] flex-none border-r border-everline bg-everbg lg:block">
         {sidebar}
@@ -225,6 +250,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           {/* Royal atmosphere — the landing's silk, painted softly behind the tool */}
           <div className="tool-aurora" aria-hidden />
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
+            <WorkspaceGuide route={route} />
             {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
             {route === "command" && <CommandCenterView navigate={navigate} />}

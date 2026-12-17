@@ -6,7 +6,7 @@ export const legalContact = "dodoworld04@gmail.com";
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-bgbg text-ink">
+    <main className="meridian-legal min-h-screen bg-bgbg text-ink">
       <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
         <Link href="/" aria-label="Meridian home"><MeridianLogo /></Link>
         <article className="mt-9 rounded-2xl border border-line bg-panel p-5 sm:p-10">

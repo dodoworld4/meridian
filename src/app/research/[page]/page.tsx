@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { LogoMark } from "@/components/meridian/landing/soty/soty-nav";
 import { ManagedResearch } from "@/components/meridian/landing/managed-research";
 import { researchNavigation } from "@/lib/research-navigation";
-import { PLANS } from "@/lib/plans";
 
 const pages = {
   product: {
@@ -35,12 +34,12 @@ const pages = {
     ],
   },
   pricing: {
-    title: "One plan for Meridian",
-    description: "One workspace plan for sourcing, researching and reaching the right people.",
+    title: "Plans for your research workflow",
+    description: "Start with a seven day trial or choose a plan for your individual or shared workspace.",
     sections: [
-      ["USD " + PLANS.pro.price + " / month", "Paid activation is pending. Create a workspace without entering payment details."],
-      ["Prospect discovery and research", PLANS.pro.features.slice(0, 2).join(". ") + "."],
-      ["Integrations and outreach", PLANS.pro.features.slice(2).join(". ") + "."],
+      ["Research briefs", "One brief covers one lead. Researching the same lead again uses another brief. Imports and discovery do not consume briefs."],
+      ["Shared workspaces", "Team and Enterprise accounts can share campaigns and assign leads. Members can update their assigned leads and log activity."],
+      ["Plan activation", "Meridian activates paid plans after payment is confirmed. Existing campaigns remain viewable when a plan expires."],
     ],
   },
   faq: {
@@ -109,6 +108,12 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
             <h2 className="font-serif text-2xl">{title}</h2><p className="mt-4 leading-relaxed text-inkmuted">{body}</p>
           </article>)}
         </section>
+        {page === "pricing" && <section className="mx-auto grid max-w-7xl gap-4 px-5 pb-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-4" aria-label="Plan comparison">
+          {[["Trial", "Free for 7 days", "1 user · 1 active campaign · 20 briefs"], ["Solo", "$29 / month", "1 user · 3 active campaigns · 200 briefs per month"], ["Team", "$79 / month", "3 users · 10 active campaigns · 750 shared briefs per month"], ["Enterprise", "Custom", "Custom seats, campaigns and briefs"]].map(([name, price, detail]) => <article key={name} className="rounded-2xl border border-line bg-panel p-6">
+            <h2 className="font-serif text-2xl">{name}</h2><p className="mt-3 text-xl font-semibold text-gold">{price}</p><p className="mt-3 text-sm leading-6 text-inkmuted">{detail}</p>
+            <Link href={name === "Enterprise" ? "/research/managed#managed-research" : "/#/signup"} className="mt-5 inline-block rounded-full border border-line px-4 py-2 text-sm font-semibold">{name === "Enterprise" ? "Contact Meridian" : "Create workspace"}</Link>
+          </article>)}
+        </section>}
         {page === "managed" && <ManagedResearch />}
       </main>
       <footer className="mx-auto flex max-w-7xl flex-wrap gap-5 border-t border-line px-5 py-8 text-sm text-inkmuted sm:px-8">
