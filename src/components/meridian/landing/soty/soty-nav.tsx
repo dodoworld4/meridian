@@ -47,7 +47,7 @@ export function SotyNav({ onNavigate, signedIn = false }: { onNavigate: (v: "pri
 
 
   return (
-    <header className="fixed inset-x-0 top-0 z-[80]">
+    <header className="meridian-glass-header fixed inset-x-0 top-0 z-[80]">
       <div
         className={cn(
           "border-b transition-colors duration-500",
