@@ -103,10 +103,20 @@ export async function getSessionUser(req: NextRequest) {
   if (!token) return null;
   const payload = verifySessionToken(token);
   if (!payload) return null;
-  const user = await db.user.findUnique({ where: { id: payload.uid } });
+  const user = await db.user.findUnique({ where: { id: payload.uid }, include: { account: true } });
   if (!user || user.blockedAt) return null;
   // Session revocation: any token issued before the latest tokenVersion is dead.
   if (user.tokenVersion !== payload.tv) return null;
+  if (user.accountRole === "MEMBER") {
+    if (user.account?.plan !== "team" && user.account?.plan !== "enterprise") return null;
+    const path = req.nextUrl.pathname;
+    const method = req.method;
+    const allowed =
+      (method === "GET" && (path === "/api/auth/me" || path === "/api/campaigns" || /^\/api\/campaigns\/[^/]+$/.test(path) || path === "/api/prospects/workspace" || /^\/api\/prospects\/[^/]+$/.test(path))) ||
+      (method === "PATCH" && /^\/api\/prospects\/[^/]+$/.test(path)) ||
+      (method === "POST" && (path === "/api/auth/logout" || /^\/api\/prospects\/[^/]+\/activity$/.test(path)));
+    if (!allowed) return null;
+  }
   return user;
 }
 
@@ -131,6 +141,7 @@ export function publicUser(user: {
   name: string | null;
   company: string | null;
   plan: string;
+  accountRole?: string;
   apolloKey: string | null;
   lushaKey: string | null;
   isDemo: boolean;
@@ -142,6 +153,7 @@ export function publicUser(user: {
     name: user.name,
     company: user.company,
     plan: user.plan,
+    accountRole: user.accountRole ?? "ADMIN",
     hasApollo: Boolean(user.apolloKey),
     hasLusha: Boolean(user.lushaKey),
     isDemo: user.isDemo,

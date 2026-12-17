@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 type User = { id: string; email: string; name: string | null; company: string | null; plan: string; blockedAt: string | null; isDemo: boolean; createdAt: string;
   payments: { amount: number; provider: string; reference: string; createdAt: string }[] };
 type Lead = { id: string; firstName: string; lastName: string; email: string; company: string; jobTitle: string; salesTeamSize: string | null; status: string; createdAt: string };
+type Account = { id: string; plan: string; trialEndsAt: string; planExpiresAt: string | null; enterpriseBriefLimit: number | null; enterpriseCampaignLimit: number | null; enterpriseSeatLimit: number | null; users: { id: string; email: string; name: string | null }[]; usage: { briefs: number; month: string }[] };
+type SalesRequest = { id: string; name: string; email: string; company: string; teamSize: number; message: string; createdAt: string };
 
 const day = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const isNewUser = (user: User) => Date.now() - new Date(user.createdAt).getTime() < 7 * 864e5;
@@ -12,7 +14,9 @@ const box = { background: "var(--panel)", border: "1px solid var(--line)", borde
 export default function OwnerPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
-  const [tab, setTab] = useState<"users" | "waitlist">("users");
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [salesRequests, setSalesRequests] = useState<SalesRequest[]>([]);
+  const [tab, setTab] = useState<"users" | "waitlist" | "plans" | "sales">("users");
   const [q, setQ] = useState("");
   const [period, setPeriod] = useState<"all" | "new" | "existing">("all");
   const [state, setState] = useState<"loading" | "ok" | "denied" | "error">("loading");
@@ -21,28 +25,34 @@ export default function OwnerPage() {
   const [busy, setBusy] = useState<string | null>(null);
 
   async function load() {
-    const res = await fetch("/api/admin/users", { cache: "no-store" });
+    const [res, accountsRes, salesRes] = await Promise.all([
+      fetch("/api/admin/users", { cache: "no-store" }),
+      fetch("/api/admin/accounts", { cache: "no-store" }),
+      fetch("/api/sales-requests", { cache: "no-store" }),
+    ]);
     if (res.status === 401 || res.status === 404) return setState("denied");
     if (!res.ok) return setState("error");
     const data = await res.json();
     setAccess({ canManage: data.canManageAccess, ownerId: data.ownerId });
     setUsers(data.users); setLeads(data.waitlist); setState("ok");
+    if (accountsRes.ok) setAccounts((await accountsRes.json()).accounts);
+    if (salesRes.ok) setSalesRequests((await salesRes.json()).requests);
   }
   useEffect(() => { load(); }, []);
 
-  async function setPlan(u: User, plan: "free" | "pro" | "scale") {
-    let amountUsd: number | undefined; let reference: string | undefined;
-    if (plan !== "free") {
-      const amt = window.prompt(`Activate ${plan.toUpperCase()} for ${u.email}.\nAmount paid in USD (leave blank to skip the payment record):`, plan === "pro" ? "49" : "249");
-      if (amt === null) return;
-      amountUsd = amt.trim() ? Number(amt) : undefined;
-      reference = window.prompt("Payment reference (Razorpay / UPI ID), optional:", "") || undefined;
-    } else if (!window.confirm(`Move ${u.email} back to Free?`)) return;
-    setBusy(u.id);
-    const res = await fetch(`/api/admin/users/${u.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, amountUsd, reference }) });
+  async function setAccountPlan(account: Account, plan: "trial" | "solo" | "team" | "enterprise") {
+    const expiry = plan === "trial" ? null : window.prompt(`Expiry date for ${plan} (YYYY-MM-DD). Activate only after payment is confirmed.`, new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
+    if (plan !== "trial" && !expiry) return;
+    const enterpriseBriefLimit = plan === "enterprise" ? Number(window.prompt("Monthly brief limit:", "1000")) : null;
+    const enterpriseCampaignLimit = plan === "enterprise" ? Number(window.prompt("Active campaign limit:", "20")) : null;
+    const enterpriseSeatLimit = plan === "enterprise" ? Number(window.prompt("User limit including admin:", "5")) : null;
+    const expiresAt = expiry ? new Date(`${expiry}T23:59:59.000Z`).toISOString() : null;
+    setBusy(account.id);
+    const res = await fetch(`/api/admin/accounts/${account.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, expiresAt, enterpriseBriefLimit, enterpriseCampaignLimit, enterpriseSeatLimit }) });
     setBusy(null);
-    if (!res.ok) return window.alert("Could not update the plan. Try again.");
-    load();
+    if (!res.ok) return setNotice((await res.json().catch(() => ({}))).error || "Could not update plan.");
+    setNotice(`${plan} plan saved for ${account.users[0]?.email || account.id}.`);
+    await load();
   }
 
   async function setBlocked(user: User) {
@@ -91,13 +101,19 @@ export default function OwnerPage() {
           ))}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-          {(["users", "waitlist"] as const).map((t) => (
+          {(["users", "waitlist", "plans", "sales"] as const).map((t) => (
             <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setQ(""); }} style={{ padding: "8px 14px", borderRadius: 10, border: "1px solid var(--line2)", background: tab === t ? "var(--primary)" : "transparent", color: tab === t ? "#fff" : "var(--ink)" }}>
-              {t === "users" ? "All users" : "Waitlist"}
+              {t === "users" ? "All users" : t === "waitlist" ? "Waitlist" : t === "plans" ? "Account plans" : "Sales requests"}
             </button>
           ))}
         </div>
-        <h2 className="mt-5 text-xl font-semibold">{tab === "users" ? "Registered users" : "Waitlist applicants"}</h2>
+        {tab === "plans" && <section className="grid gap-3">{accounts.map((account) => <div key={account.id} style={{ ...box, padding: 18 }}>
+          <strong>{account.users.map((u) => u.email).join(", ")}</strong>
+          <p className="mt-1 text-sm text-inkmuted">{account.plan} · expires {day(account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt || account.trialEndsAt)} · recent briefs {account.usage[0]?.briefs ?? 0}</p>
+          <div className="mt-3 flex flex-wrap gap-2">{(["trial", "solo", "team", "enterprise"] as const).map((plan) => <button key={plan} type="button" disabled={busy === account.id} onClick={() => void setAccountPlan(account, plan)} className="rounded-lg border border-line2 px-3 py-1.5 text-sm disabled:opacity-50">Set {plan}</button>)}</div>
+        </div>)}</section>}
+        {tab === "sales" && <section className="grid gap-3">{salesRequests.map((request) => <div key={request.id} style={{ ...box, padding: 18 }}><strong>{request.name} · {request.company}</strong><p className="text-sm text-inkmuted">{request.email} · {request.teamSize} people · {day(request.createdAt)}</p><p className="mt-2 whitespace-pre-wrap">{request.message}</p></div>)}</section>}
+        {(tab === "users" || tab === "waitlist") && <><h2 className="mt-5 text-xl font-semibold">{tab === "users" ? "Registered users" : "Waitlist applicants"}</h2>
         <div className="mb-4 mt-3 flex flex-wrap items-end gap-3">
           <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1 text-sm font-medium">
             {tab === "users" ? "Search registered users" : "Search waitlist"}
@@ -134,11 +150,6 @@ export default function OwnerPage() {
                         {u.blockedAt ? "Unblock" : "Block user"}
                       </button>
                     )}
-                    {u.plan === "free" ? (
-                      <button disabled={busy === u.id} onClick={() => setPlan(u, "pro")} style={{ padding: "6px 12px", borderRadius: 8, background: "var(--primary)", color: "#fff", border: 0 }}>Activate Pro</button>
-                    ) : (
-                      <button disabled={busy === u.id} onClick={() => setPlan(u, "free")} style={{ padding: "6px 12px", borderRadius: 8, background: "transparent", color: "var(--inkmuted)", border: "1px solid var(--line2)" }}>Downgrade</button>
-                    )}
                   </td>
                 </tr>
               )) : shownLeads.map((l) => (
@@ -154,7 +165,7 @@ export default function OwnerPage() {
             </tbody>
           </table>
           {(tab === "users" ? shownUsers : shownLeads).length === 0 && <p style={{ padding: 20, color: "var(--inkfaint)" }}>No results.</p>}
-        </div>
+        </div></>}
       </div>
     </main>
   );

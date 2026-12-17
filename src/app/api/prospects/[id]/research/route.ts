@@ -6,8 +6,7 @@ import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/audit";
-import { getPlan } from "@/lib/plans";
-import { releaseResearchUsage, reserveWorkspaceUsage, usageMonth } from "@/lib/workspace-usage";
+import { accountForUser, reserveBrief, releaseBrief } from "@/lib/account";
 
 export const runtime = "nodejs";
 // Vercel serverless cap (all non-enterprise plans): 60s. AI helpers fail soft.
@@ -23,23 +22,28 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (limited) return limited;
 
   const prospect = await db.prospect.findUnique({ where: { id }, include: { campaign: true } });
-  if (!prospect || prospect.campaign.userId !== user.id) {
+  const membership = await accountForUser(user.id);
+  if (!prospect || !membership || membership.role !== "ADMIN" || prospect.campaign.accountId !== membership.account.id) {
     return NextResponse.json({ error: "Prospect not found." }, { status: 404 });
   }
-  const month = usageMonth();
   const previousStatus = prospect.status === "researching" ? (prospect.briefJson ? "researched" : "new") : prospect.status;
-  const reserved = await db.$transaction(async (tx) => {
-    const running = await tx.prospect.updateMany({
-      where: { id, OR: [{ status: { not: "researching" } }, { updatedAt: { lt: new Date(Date.now() - 120_000) } }] },
-      data: { status: "researching" },
-    });
-    if (!running.count) return "busy";
-    if (await reserveWorkspaceUsage(tx, user.id, month, "research", getPlan(user.plan).monthlyLeads)) return "ok";
-    await tx.prospect.update({ where: { id }, data: { status: previousStatus } });
-    return "limit";
+  const running = await db.prospect.updateMany({
+    where: { id, OR: [{ status: { not: "researching" } }, { updatedAt: { lt: new Date(Date.now() - 120_000) } }] },
+    data: { status: "researching" },
   });
-  if (reserved === "busy") return NextResponse.json({ error: "Research is already running for this prospect." }, { status: 409 });
-  if (reserved === "limit") return NextResponse.json({ error: "You’ve reached your prospect research limit for this month." }, { status: 429 });
+  if (!running.count) return NextResponse.json({ error: "Research is already running for this prospect." }, { status: 409 });
+  let reserved: Awaited<ReturnType<typeof reserveBrief>>;
+  try {
+    reserved = await reserveBrief(membership.account.id);
+  } catch (error) {
+    await db.prospect.updateMany({ where: { id, status: "researching" }, data: { status: previousStatus } });
+    console.error("research allowance check failed", error);
+    return NextResponse.json({ error: "Research allowance could not be checked. Try again." }, { status: 503 });
+  }
+  if (!reserved.ok) {
+    await db.prospect.updateMany({ where: { id, status: "researching" }, data: { status: previousStatus } });
+    return NextResponse.json({ error: reserved.reason, upgrade: true }, { status: 402 });
+  }
   try {
     let icp: IcpAnalysis | null = null;
     if (prospect.campaign.icpJson) {
@@ -67,7 +71,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     console.error("prospect research error", err);
     await Promise.allSettled([
       db.prospect.updateMany({ where: { id, status: "researching" }, data: { status: previousStatus } }),
-      releaseResearchUsage(user.id, month),
+      releaseBrief(membership.account.id, reserved.month!),
     ]);
     return NextResponse.json({ error: "AI research failed for this prospect. Please try again." }, { status: 500 });
   }

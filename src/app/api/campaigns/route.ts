@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { getPlan } from "@/lib/plans";
+import { accountForUser, activeCampaignCount, accountUsage } from "@/lib/account";
 import { campaignCreateSchema, parseBody } from "@/lib/validation";
 import { composeBrief, normalizeFilters, parseFiltersJson } from "@/lib/filters";
 import { guard } from "@/lib/rate-limit";
@@ -12,8 +12,10 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
+  const membership = await accountForUser(user.id);
+  if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
   const campaigns = await db.campaign.findMany({
-    where: { userId: user.id },
+    where: membership.role === "ADMIN" ? { accountId: membership.account.id } : { accountId: membership.account.id, shares: { some: { userId: user.id } } },
     orderBy: { updatedAt: "desc" },
     include: {
       _count: { select: { prospects: true } },
@@ -43,12 +45,15 @@ export async function GET(req: NextRequest) {
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
   }));
-  return NextResponse.json({ campaigns: data });
+  const [activeCampaigns, briefsUsed] = await Promise.all([activeCampaignCount(membership.account.id), accountUsage(membership.account.id, membership.plan)]);
+  return NextResponse.json({ campaigns: data, usage: { activeCampaigns, campaignLimit: membership.limits.campaigns, briefsUsed, briefLimit: membership.limits.briefs, plan: membership.plan, active: membership.active } });
 }
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
+  const membership = await accountForUser(user.id);
+  if (!membership || membership.role !== "ADMIN") return NextResponse.json({ error: "Only an account admin can create campaigns." }, { status: 403 });
   const limited = guard(req, { name: "campaign-create", max: 30, windowMs: 60 * 60 * 1000, userId: user.id, scope: "user" });
   if (limited) return limited;
 
@@ -60,26 +65,17 @@ export async function POST(req: NextRequest) {
   const cleanFilters = normalizeFilters(filters);
 
   try {
-    const plan = getPlan(user.plan);
-    const count = await db.campaign.count({ where: { userId: user.id, status: { not: "archived" } } });
-    if (count >= plan.campaigns) {
-      return NextResponse.json(
-        { error: `Your ${plan.name} plan allows ${plan.campaigns} active campaigns. Upgrade or archive one to continue.` },
-        { status: 402 }
-      );
-    }
     /* The composed brief (structured filters + optional free-form notes) is stored in
        Campaign.brief so every downstream consumer (ICP analysis, sourcing, research,
        Apollo/Lusha sync) keeps consuming the exact same field with zero changes. */
     const composedBrief = composeBrief(cleanFilters, brief) || brief.trim();
-    const campaign = await db.campaign.create({
-      data: {
-        userId: user.id,
-        name,
-        brief: composedBrief,
-        filtersJson: JSON.stringify(cleanFilters),
-      },
+    const campaign = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
+      const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
+      if (count >= membership.limits.campaigns) return null;
+      return tx.campaign.create({ data: { userId: user.id, accountId: membership.account.id, name, brief: composedBrief, filtersJson: JSON.stringify(cleanFilters) } });
     });
+    if (!campaign) return NextResponse.json({ error: `Your ${membership.plan} plan allows ${membership.limits.campaigns} active campaigns. Upgrade or archive one to continue.`, upgrade: true }, { status: 402 });
     await logAudit(user.id, AUDIT.CAMPAIGN_CREATED, campaign.name, req);
     return NextResponse.json({ campaign });
   } catch (err) {

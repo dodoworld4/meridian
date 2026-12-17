@@ -13,6 +13,7 @@ export interface UserDto {
   name: string | null;
   company: string | null;
   plan: string;
+  accountRole?: string;
   hasApollo: boolean;
   hasLusha: boolean;
   isDemo: boolean;

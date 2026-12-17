@@ -24,6 +24,17 @@ export async function accountForUser(userId: string) {
   };
 }
 
+export async function activeCampaignCount(accountId: string) {
+  return db.campaign.count({ where: { accountId, status: { not: "archived" } } });
+}
+
+export async function accountUsage(accountId: string, plan: AccountPlan) {
+  const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+  const where = plan === "trial" ? { accountId } : { accountId, month };
+  const result = await db.accountUsage.aggregate({ where, _sum: { briefs: true } });
+  return result._sum.briefs ?? 0;
+}
+
 export async function reserveBrief(accountId: string) {
   return db.$transaction(async tx => {
     const rows = await tx.$queryRaw<Array<{plan:string; trialEndsAt:Date; planExpiresAt:Date|null; enterpriseBriefLimit:number|null}>>

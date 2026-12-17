@@ -470,6 +470,19 @@ model Account {
   users User[]
   campaigns Campaign[]
   usage AccountUsage[]
+  invites AccountInvite[]
+}
+
+model AccountInvite {
+  id String @id @default(cuid())
+  accountId String
+  email String
+  tokenHash String @unique
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime @default(now())
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId, email])
 }
 
 model AccountUsage {
