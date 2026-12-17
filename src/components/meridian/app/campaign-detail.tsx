@@ -782,6 +782,7 @@ function AddLeadsDialog({
   const [tab, setTab] = useState<"ai" | "csv" | "integrations" | "manual">("ai");
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [intCount, setIntCount] = useState(10);
+  const [apolloHiring, setApolloHiring] = useState(false);
   const [provider, setProvider] = useState<"apollo" | "lusha">("apollo");
   const [busy, setBusy] = useState(false);
   const [importProgress, setImportProgress] = useState("");
@@ -884,9 +885,9 @@ function AddLeadsDialog({
   async function runSync() {
     setBusy(true);
     try {
-      const res = await api.syncIntegration(campaignId, provider, intCount);
+      const res = await api.syncIntegration(campaignId, provider, intCount, provider === "apollo" && apolloHiring);
       await onDone();
-      toast({ title: `${provider === "apollo" ? "Apollo" : "Lusha"} sync complete`, description: `${res.inserted} leads added` });
+      toast({ title: `${provider === "apollo" ? "Apollo" : "Lusha"} sync complete`, description: `${res.inserted} of ${intCount} requested leads added.${res.warning ? " " + res.warning : ""}` });
       onOpenChange(false);
     } catch (err) {
       toast({ title: "Sync failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
@@ -1205,7 +1206,7 @@ function AddLeadsDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {[5, 10, 25].map((n) => (
+                        {Array.from({ length: 25 }, (_, index) => index + 1).map((n) => (
                           <SelectItem key={n} value={String(n)}>
                             {n}
                           </SelectItem>
@@ -1213,6 +1214,15 @@ function AddLeadsDialog({
                       </SelectContent>
                     </Select>
                   </div>
+                  {provider === "apollo" && (
+                    <div className="mt-3 space-y-2">
+                      <label className="flex items-center gap-2 text-sm">
+                        <Checkbox checked={apolloHiring} onCheckedChange={(value) => setApolloHiring(value === true)} />
+                        Only companies with recent active job postings
+                      </label>
+                      <p className="text-xs text-inkmuted">Apollo uses enrichment credits to import named prospects.</p>
+                    </div>
+                  )}
                   <Button className="mt-5 w-full" onClick={() => void runSync()} disabled={busy || (provider === "apollo" ? !user.hasApollo : !user.hasLusha)}>
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                     {busy ? "Syncing…" : `Sync from ${provider === "apollo" ? "Apollo" : "Lusha"}`}

@@ -111,6 +111,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [sources, setSources] = useState<SourceKey[]>([]);
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [integrationCount, setIntegrationCount] = useState(10);
+  const [apolloHiring, setApolloHiring] = useState(false);
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -259,8 +260,8 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       for (const provider of ["apollo", "lusha"] as const) {
         if (sources.includes(provider)) {
           setLaunchLog((l) => [...l, `Syncing leads from ${provider === "apollo" ? "Apollo" : "Lusha"}…`]);
-          const res = await api.syncIntegration(campaignId, provider, integrationCount);
-          setLaunchLog((l) => [...l, `${provider === "apollo" ? "Apollo" : "Lusha"} sync done — ${res.inserted} leads added.`]);
+          const res = await api.syncIntegration(campaignId, provider, integrationCount, provider === "apollo" && apolloHiring);
+          setLaunchLog((l) => [...l, `${provider === "apollo" ? "Apollo" : "Lusha"} — ${res.inserted} of ${integrationCount} leads added.${res.warning ? " " + res.warning : ""}`]);
         }
       }
       setLaunchLog((l) => [...l, "Campaign ready. Opening it now…"]);
@@ -713,7 +714,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
               icon={<Database className="h-4 w-4" />}
               title="Apollo.io"
               badge={user.hasApollo ? "key connected" : "needs API key"}
-              description="Pull contacts with your Apollo credits (BYOK)."
+              description="Search current roles using your ICP. Importing named prospects uses Apollo enrichment credits."
               selected={sources.includes("apollo")}
               onToggle={() => toggleSource("apollo")}
               disabled={!plan.integrations}
@@ -749,13 +750,19 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {[5, 10, 25].map((n) => (
+                  {Array.from({ length: 25 }, (_, index) => index + 1).map((n) => (
                     <SelectItem key={n} value={String(n)}>
                       {n}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {sources.includes("apollo") && (
+                <label className="flex items-center gap-2 text-xs">
+                  <Checkbox checked={apolloHiring} onCheckedChange={(value) => setApolloHiring(value === true)} />
+                  Only companies with recent active job postings
+                </label>
+              )}
               {!plan.integrations && <p className="text-xs text-destructive">Apollo &amp; Lusha integrations are available on Pro and Scale — upgrade in one click.</p>}
             </div>
           )}

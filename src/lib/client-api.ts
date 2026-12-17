@@ -513,10 +513,10 @@ export const api = {
       `/api/campaigns/${id}/research-batch`,
       { method: "POST", body: JSON.stringify(prospectIds ? { prospectIds } : {}) }
     ),
-  syncIntegration: (id: string, provider: "apollo" | "lusha", count: number) =>
-    request<{ inserted: number; provider: string; found: number }>(`/api/campaigns/${id}/integrations-sync`, {
+  syncIntegration: (id: string, provider: "apollo" | "lusha", count: number, activeHiring = false) =>
+    request<{ inserted: number; provider: string; found: number; warning?: string }>(`/api/campaigns/${id}/integrations-sync`, {
       method: "POST",
-      body: JSON.stringify({ provider, count }),
+      body: JSON.stringify({ provider, count, activeHiring }),
     }),
 
   updateProspect: (id: string, patch: ProspectPatch) =>
