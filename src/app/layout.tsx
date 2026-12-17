@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Instrument_Sans, Instrument_Serif, IBM_Plex_Mono, Fraunces } from "next/font/google";
+import { DM_Sans, Instrument_Sans, Instrument_Serif, IBM_Plex_Mono, Fraunces, Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
 import "./motion.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -53,6 +53,22 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
+/*
+ * VoiceOS-style landing stack — Inter stands in for SF Pro on platforms
+ * without Apple system fonts; DM Mono carries the footer micro-labels.
+ * Both are consumed only inside the scoped .vos landing wrapper.
+ */
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const dmMono = DM_Mono({
+  variable: "--font-dm-mono",
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+});
+
 export const metadata: Metadata = {
   title: "Meridian — Know Which Prospects Deserve Your Attention | AI Sales Research",
   description:
@@ -93,7 +109,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${dmSans.variable} ${instrumentSans.variable} ${instrumentSerif.variable} ${plexMono.variable} ${fraunces.variable}`}
+      className={`${dmSans.variable} ${instrumentSans.variable} ${instrumentSerif.variable} ${plexMono.variable} ${fraunces.variable} ${inter.variable} ${dmMono.variable}`}
     >
       <body className="antialiased bg-background text-foreground">
         {children}
