@@ -152,13 +152,14 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               <option value="">All campaigns</option>
               {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            <select aria-label="Prospect filter" className={selectClass} value={filter} onChange={(event) => {
-              startListLoad(); setPage(1); setFilter(event.target.value);
-            }}>
-              <option value="all">All prospects</option>
-              <option value="watchlist">Watchlist</option>
-              <option value="needs-research">Needs research</option>
-            </select>
+            <div className="prospect-filters" role="group" aria-label="Prospect filter">
+              {[["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
+                <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
+                  if (key === filter) return;
+                  startListLoad(); setPage(1); setFilter(key);
+                }}>{label}</button>
+              )}
+            </div>
           </div>
           {listError && <p role="alert" className="p-4 text-sm text-inkmuted">{listError} <button type="button" className="underline" onClick={() => {
             startListLoad(); setRefresh((n) => n + 1);

@@ -24,7 +24,7 @@ export default function PricingPage({
   currentPlan?: string;
 }) {
   return (
-    <div id="top" className="soty relative min-h-screen bg-[var(--soty-black)]">
+    <div id="top" className="soty meridian-royal-home relative min-h-screen bg-[var(--soty-black)]">
       <ScrollProgress />
       <div className="soty-frame" aria-hidden />
       <ScrollSilk />
@@ -38,7 +38,7 @@ export default function PricingPage({
         }}
       />
 
-      <main className="relative z-10">
+      <main className="relative z-10 pt-16">
         <SotyPricing
           onNavigate={(v) => onNavigate(v === "signup" ? "signup" : "login")}
         />

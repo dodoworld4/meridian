@@ -1,118 +1,60 @@
 "use client";
 
-/*
- * Meridian hero — the product promise over royal silk.
- *
- * The first screen answers the only question that matters:
- * what does this product do? A serif headline set like a
- * magazine cover, one supporting paragraph, two quiet calls
- * to action. The silk flows behind it from the page-wide
- * ScrollSilk canvas and parts around the cursor — atmosphere,
- * not gimmick. As you scroll on, the headline drifts down and
- * fades like a cover lifting off the page.
- */
-
 import { type ReactNode } from "react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import { Magnetic, Ticker } from "./soty-fx";
+import { ArrowUpRight, Play } from "lucide-react";
 
-export function SotyHero({ onNavigate, children }: { onNavigate: (v: "signup" | "app") => void; children?: ReactNode }) {
-
-
+function SignalLines() {
   return (
-    <section
-      className={`soty relative flex min-h-[100svh] flex-col overflow-hidden text-[var(--soty-paper)]`}
-      aria-label="Meridian — know which prospects deserve your attention"
-    >
-      {/* deep royal pools — light breathing through the silk */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(46% 40% at 50% 42%, rgba(95,47,180,0.14), transparent 70%), radial-gradient(52% 40% at 50% 98%, rgba(69,33,126,0.16), transparent 72%)",
-        }}
-      />
-      {/* soft vignette keeps the edges cinematic */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(6,3,13,0.86) 100%)",
-        }}
-      />
+    <svg className="signal-lines" viewBox="0 0 1440 640" preserveAspectRatio="none" fill="none" aria-hidden>
+      <defs>
+        <linearGradient id="signal-ink">
+          <stop stopColor="#b79cff" />
+          <stop offset=".2" stopColor="#dbc2ff" />
+          <stop offset=".39" stopColor="#ab7bfc" stopOpacity="0" />
+          <stop offset=".6" stopColor="#ab7bfc" stopOpacity="0" />
+          <stop offset=".8" stopColor="#edcdff" />
+          <stop offset="1" stopColor="#bda4ff" />
+        </linearGradient>
+      </defs>
+      <g stroke="url(#signal-ink)">
+        {Array.from({ length: 38 }, (_, i) => {
+          const d = `M-25 ${178 + i * 7.8} C175 ${192 + i * 1.2} 250 ${535 - i * 4} 635 536 S1080 ${545 - i * 10} 1465 ${136 + i * 9}`;
+          return <g key={i}>
+            <path d={d} strokeWidth=".75" opacity={0.16 + i * .005} />
+            {i % 8 === 0 && <path className="signal-trail" d={d} pathLength="1" strokeWidth="2" strokeLinecap="round" style={{animationDelay: -i * .32 + "s"}} />}
+          </g>;
+        })}
+      </g>
+    </svg>
+  );
+}
 
-      {/* headline block */}
-      <div
-        className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-6 pt-28 text-center md:px-10"
-      >
-        <p className="hud mb-10 flex items-center gap-4 text-[var(--soty-mut)]">
-          <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
-          EVIDENCE-BACKED PROSPECT RESEARCH
-          <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
-        </p>
+function visit(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const focus = id === "hero-live-search" ? target.querySelector("textarea") : target;
+  focus?.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
 
-        <h1 className="soty-display text-[clamp(46px,7.6vw,132px)] text-[var(--soty-paper)]">
-          <span className="soty-mask" style={{ "--soty-delay": "80ms" } as React.CSSProperties}>
-            <span>Know who to contact,</span>
-          </span>
-          <span className="soty-mask" style={{ "--soty-delay": "220ms" } as React.CSSProperties}>
-            <span>
-              and <em className="text-[var(--soty-acid)]">why they fit.</em>
-            </span>
-          </span>
-        </h1>
-
-        <p
-          className="soty-grotesk mt-10 max-w-[620px] text-balance text-[15px] leading-relaxed text-[var(--soty-mut)] md:text-[17px]"
-          style={{ transitionDelay: "400ms" }}
-        >
-          Find up to three prospects automatically, with sources you can check and a suggested first message. See the quality before creating an account.
-        </p>
-
-        <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row">
-          <Magnetic>
-            <button
-              type="button"
-              onClick={() => document.querySelector("#hero-live-search")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
-              className="soty-btn-royal group flex h-14 items-center gap-3 rounded-full px-8 text-[15px] font-medium tracking-[0.01em]"
-            >
-              Find 3 prospects free
-              <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" aria-hidden />
-            </button>
-          </Magnetic>
-          <button
-            type="button"
-            onClick={() => document.querySelector("#managed-research")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
-            className="group flex h-14 items-center gap-3 rounded-full border border-[var(--soty-line-d)] px-8 text-[14px] tracking-[0.02em] text-[var(--soty-mut)] transition-colors hover:border-[rgba(198,180,234,0.5)] hover:text-[var(--soty-paper)]"
-          >
-            Request human review
-            <ArrowDown className="size-3.5 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
+export function SotyHero({ children }: { children: ReactNode }) {
+  return (
+    <section className="motion-hero" aria-labelledby="meridian-promise">
+      <SignalLines />
+      <div className="motion-intro">
+        <p className="motion-kicker">AI prospect research</p>
+        <h1 id="meridian-promise" className="soty-display">Know who to call. <em>And why.</em></h1>
+        <p className="motion-copy">Find the right buyers, check the sources behind each lead, and turn a real buying signal into a personal first email.</p>
+        <div className="motion-choices">
+          <button type="button" className="soty-btn-royal" onClick={() => visit("hero-live-search")}>
+            Find 3 prospects free <ArrowUpRight size={18} aria-hidden />
+          </button>
+          <button type="button" onClick={() => visit("inside-meridian")}>
+            <Play size={15} aria-hidden /> Explore the demo
           </button>
         </div>
       </div>
-
       {children}
-
-      {/* base strip — a quiet list of what ships inside */}
-      <div className="relative z-10 border-t border-[var(--soty-line-d)] py-4">
-        <Ticker
-          items={[
-            "AI research briefs",
-            "Apollo & Lusha imports",
-            "Intent-based emails",
-            "Priority ranking",
-            "Signals engine",
-            "Sales memory",
-          ]}
-          speed={44}
-          separator={
-            <span className="mx-6 inline-block size-1 rotate-45 bg-[rgba(198,180,234,0.55)]" aria-hidden />
-          }
-          itemClassName="hud text-[var(--soty-mut)]"
-        />
-      </div>
     </section>
   );
 }

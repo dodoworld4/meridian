@@ -89,21 +89,25 @@ export default function AuthView({
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<AuthTab>(initialTab);
+  const [error, setError] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const code = new URLSearchParams(window.location.search).get("google");
+    return code ? GOOGLE_ERROR_COPY[code] ?? GOOGLE_ERROR_COPY.failed : null;
+  });
+  const [localTab, setTab] = useState<AuthTab>(initialTab);
+  const tab = onSwitchTab ? initialTab : localTab;
 
   /* OAuth callback failure codes arrive as ?google=<code> before the hash. */
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("google");
     if (!code) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-    setError(GOOGLE_ERROR_COPY[code] ?? GOOGLE_ERROR_COPY.failed);
   }, []);
 
   function continueWithGoogle() {
     setError(null);
     // Full navigation — the server redirects to Google's consent screen.
-    window.location.assign("/api/auth/google");
+    window.location.assign(new URL("/api/auth/google", window.location.origin).href);
   }
 
   async function submitLogin(e: React.FormEvent) {
@@ -142,13 +146,13 @@ export default function AuthView({
   const isSignup = tab === "signup";
 
   return (
-    <div className="relative flex min-h-screen flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">
+    <div className="meridian-auth relative flex min-h-screen flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">
       <div className="bg-noise" aria-hidden />
 
       {showPreview ? (
-        <div className="relative flex flex-col justify-center border-b border-everline bg-everbg px-5 py-8 sm:px-10 lg:min-h-screen lg:border-b-0 lg:border-r lg:py-12">
-          <div className="mx-auto w-full max-w-[36rem]">
-            <MeridianLogo className="mb-7" />
+        <div className="auth-preview relative order-last flex min-w-0 flex-col justify-center overflow-hidden border-everline bg-everbg px-5 py-8 sm:px-10 lg:order-first lg:min-h-screen lg:border-r lg:py-12">
+          <div className="relative mx-auto w-full max-w-[36rem]">
+            <MeridianLogo className="mb-7 max-lg:hidden" />
             <ResearchPreview signedIn={Boolean(onContinuePreview)} onContinue={onContinuePreview ?? (() => document.getElementById(isSignup ? "signup-email" : "login-email")?.focus())} />
           </div>
         </div>
@@ -231,7 +235,7 @@ export default function AuthView({
       </>}
 
       {/* Account form */}
-      <div className="relative z-10 flex flex-1 flex-col bg-bgbg px-4 py-6 sm:px-10 sm:py-8">
+      <div className="auth-entry relative z-10 flex min-w-0 flex-1 flex-col bg-bgbg px-4 py-6 sm:px-10 sm:py-8">
         <button
           type="button"
           onClick={onBack}
@@ -356,7 +360,7 @@ export default function AuthView({
                             setTab("signup");
                             onSwitchTab?.("signup");
                           }}
-                          className="text-xs text-gold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          className="hidden text-xs text-gold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring sm:block"
                         >
                           New here? Sign up free
                         </button>

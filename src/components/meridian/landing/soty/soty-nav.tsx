@@ -34,7 +34,7 @@ export function LogoMark({ className }: { className?: string }) {
 }
 
 
-export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | "signup" | "app") => void }) {
+export function SotyNav({ onNavigate, signedIn = false }: { onNavigate: (v: "pricing" | "login" | "signup" | "app") => void; signedIn?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -62,7 +62,7 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
             type="button"
             onClick={() => {
               setOpen(false);
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
             }}
             aria-label="Meridian — back to top"
             className={cn(
@@ -98,16 +98,16 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
             <button
               type="button"
               onClick={() => onNavigate("login")}
-              className="hud hidden px-3 py-2 text-[var(--soty-mut)] transition-colors hover:text-[var(--soty-paper)] sm:block"
+              className={cn("hud hidden px-3 py-2 text-[var(--soty-mut)] transition-colors hover:text-[var(--soty-paper)]", !signedIn && "sm:block")}
             >
               Log in
             </button>
             <button
               type="button"
-              onClick={() => onNavigate("signup")}
+              onClick={() => onNavigate(signedIn ? "app" : "signup")}
               className="soty-btn-royal hud rounded-full px-5 py-2.5"
             >
-              Get access
+              {signedIn ? "Open workspace" : "Start free trial"}
             </button>
 
             {/* mobile menu toggle */}
@@ -154,7 +154,7 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
                   </span>
                 </Link>
               ))}
-              <div className="flex items-center gap-3 py-4">
+              {!signedIn && <div className="flex items-center gap-3 py-4">
                 <button
                   type="button"
                   onClick={() => {
@@ -175,7 +175,7 @@ export function SotyNav({ onNavigate }: { onNavigate: (v: "pricing" | "login" | 
                 >
                   Get access
                 </button>
-              </div>
+              </div>}
             </nav>
           </div>
         ) : null}

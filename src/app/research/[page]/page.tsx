@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { LogoMark } from "@/components/meridian/landing/soty/soty-nav";
 import { ManagedResearch } from "@/components/meridian/landing/managed-research";
 import { researchNavigation } from "@/lib/research-navigation";
+import { DashboardPreview } from "@/components/meridian/landing/dashboard-preview";
+import { WorkflowExplorer } from "@/components/meridian/landing/workflow-explorer";
+import { SotyPricing } from "@/components/meridian/landing/soty/soty-close";
 
 const pages = {
   product: {
@@ -79,7 +82,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
           <Link href="/" className="flex items-center gap-3">
             <LogoMark className="size-8" /><span className="soty-wordmark">Meridian</span>
           </Link>
-          <div className="flex gap-4 text-sm"><Link className="hover:underline" href="/#/login">Log in</Link><Link className="hover:underline" href="/#/signup">Sign up</Link></div>
+          <div className="flex items-center gap-4 text-sm lg:order-last"><Link className="hover:underline" href="/#/login">Log in</Link><Link className="rounded-full bg-primary px-4 py-2 text-primary-foreground" href="/#/signup">Sign up</Link></div>
           <nav aria-label="Primary" className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 text-sm md:order-none md:w-auto">
             {researchNavigation.map(({ slug, label }) => <Link key={slug} href={"/research/" + slug}
               aria-current={slug === page ? "page" : undefined}
@@ -89,8 +92,9 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
       </header>
 
       <main>
-        <div className="border-b border-line bg-goldsoft">
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="research-intro border-b border-line bg-goldsoft">
+          <div className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+            <div className="brand-orbit" aria-hidden="true"><i /><i /><i /><LogoMark className="size-20" /></div>
             <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] sm:text-7xl">{content.title}</h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-inkmuted">{content.description}</p>
             <div className="mt-8 flex flex-wrap gap-4">
@@ -103,17 +107,19 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
             </div>
           </div>
         </div>
-        <section className="mx-auto grid max-w-7xl gap-4 px-5 py-12 sm:px-8 lg:grid-cols-3">
-          {content.sections.map(([title, body]: readonly [string, string]) => <article className="rounded-2xl border border-line bg-panel p-6" key={title}>
+        {page === "product" && <div className="product-demo"><DashboardPreview /></div>}
+        {page === "method" && <WorkflowExplorer />}
+        {page === "pricing" && <SotyPricing />}
+        <section className={page === "faq" ? "research-faq" : "research-steps mx-auto grid max-w-7xl gap-4 px-5 py-12 sm:px-8 lg:grid-cols-3"}>
+          {content.sections.map(([title, body]: readonly [string, string]) => page === "faq" ? (
+            <details key={title}>
+              <summary>{title}</summary>
+              <p className="tour-scene">{body}</p>
+            </details>
+          ) : <article className="rounded-2xl border border-line bg-panel p-6" key={title}>
             <h2 className="font-serif text-2xl">{title}</h2><p className="mt-4 leading-relaxed text-inkmuted">{body}</p>
           </article>)}
         </section>
-        {page === "pricing" && <section className="mx-auto grid max-w-7xl gap-4 px-5 pb-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-4" aria-label="Plan comparison">
-          {[["Trial", "Free for 7 days", "1 user · 1 active campaign · 20 briefs"], ["Solo", "$29 / month", "1 user · 3 active campaigns · 200 briefs per month"], ["Team", "$79 / month", "3 users · 10 active campaigns · 750 shared briefs per month"], ["Enterprise", "Custom", "Custom seats, campaigns and briefs"]].map(([name, price, detail]) => <article key={name} className="rounded-2xl border border-line bg-panel p-6">
-            <h2 className="font-serif text-2xl">{name}</h2><p className="mt-3 text-xl font-semibold text-gold">{price}</p><p className="mt-3 text-sm leading-6 text-inkmuted">{detail}</p>
-            <Link href={name === "Enterprise" ? "/research/managed#managed-research" : "/#/signup"} className="mt-5 inline-block rounded-full border border-line px-4 py-2 text-sm font-semibold">{name === "Enterprise" ? "Contact Meridian" : "Create workspace"}</Link>
-          </article>)}
-        </section>}
         {page === "managed" && <ManagedResearch />}
       </main>
       <footer className="mx-auto flex max-w-7xl flex-wrap gap-5 border-t border-line px-5 py-8 text-sm text-inkmuted sm:px-8">
