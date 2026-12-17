@@ -182,7 +182,7 @@ async function apolloSync(
     }));
     const candidates: string[] = [];
     const limit = Math.min(100, Math.max(25, requested * 3));
-    for (let page = 1; page <= 3 && candidates.length < requested; page++) {
+    for (let page = 1; page <= 3 && candidates.length < requested * 3; page++) {
       params.set("page", String(page));
       params.set("per_page", String(limit));
       const response = await fetch(`https://api.apollo.io/api/v1/mixed_people/api_search?${params}`, { method: "POST", headers, signal: deadline });
@@ -192,7 +192,7 @@ async function apolloSync(
         if (!person.id || seenIds.has(person.id)) continue;
         seenIds.add(person.id);
         candidates.push(person.id);
-        if (candidates.length >= requested) break;
+        if (candidates.length >= requested * 3) break;
       }
       if (people.length < limit) break;
     }
@@ -200,7 +200,7 @@ async function apolloSync(
     const prospects: Prisma.ProspectCreateManyInput[] = [];
     const industries = cleanValues(filters?.industries.length ? filters.industries : icp.targetIndustries, 12);
     let warning: string | undefined;
-    for (let offset = 0; offset < candidates.length; offset += 10) {
+    for (let offset = 0; offset < candidates.length && prospects.length < requested; offset += 10) {
       const ids = candidates.slice(offset, offset + 10);
       const response = await fetch("https://api.apollo.io/api/v1/people/bulk_match?reveal_personal_emails=false&reveal_phone_number=false", {
         method: "POST", headers, signal: deadline, body: JSON.stringify({ details: ids.map((id) => ({ id })) }),
@@ -211,6 +211,7 @@ async function apolloSync(
       }
       const { matches = [] } = await response.json() as { matches?: Array<ApolloPerson | null> };
       for (const person of matches) {
+        if (prospects.length >= requested) break;
         if (!person?.id || !ids.includes(person.id) || !person.name?.trim() || !person.title?.trim() ||
             !person.organization?.name?.trim() || person.match_confidence === "low" || person.match_confidence === "none") continue;
         const key = `${person.name.trim()}|${person.organization.name.trim()}`.toLowerCase();
