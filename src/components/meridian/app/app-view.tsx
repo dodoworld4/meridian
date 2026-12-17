@@ -54,7 +54,8 @@ import { WorkspaceMetrics } from "./workspace-metrics";
 import ResearchHandoffCard from "./research-handoff-card";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
-import TeamTab from "@/components/meridian/app/team-tab";
+import TeamTab from "@/components/meridian/app/account-team-tab";
+import AccountPlanTab from "@/components/meridian/app/account-plan-tab";
 import DeveloperTab from "@/components/meridian/app/developer-tab";
 import { cn } from "@/lib/utils";
 import { PLANS } from "@/lib/plans";
@@ -74,6 +75,8 @@ interface AppViewProps {
 export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, navigate }: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
+  useEffect(() => { void fetch("/api/campaigns", { cache: "no-store" }).then(async (response) => { if (response.ok) setAccountUsage((await response.json()).usage); }); }, [route]);
 
   // Cmd+K / Ctrl+K opens the command palette
   useEffect(() => {
@@ -99,9 +102,10 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings" },
   ];
 
-  const plan = PLANS[(user.plan as keyof typeof PLANS) in PLANS ? (user.plan as keyof typeof PLANS) : "free"];
-  const isPaid = user.plan === "pro" || user.plan === "scale";
-  const upgradePlan = PLANS.pro;
+  const isMember = user.accountRole === "MEMBER";
+  useEffect(() => {
+    if (isMember && !["campaigns", "campaign", "prospects", "settings"].includes(route)) navigate("#/app/campaigns");
+  }, [isMember, route, navigate]);
 
   const sidebar = (
     <div className="flex h-full flex-col bg-everbg text-everink">
@@ -129,7 +133,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           <kbd className="ml-auto rounded-md border border-everline bg-[rgba(235,228,244,0.06)] px-1.5 py-0.5 font-mono text-[9px] text-evermuted">⌘K</kbd>
         </button>
         <div className="h-2" aria-hidden />
-        {navItems.map((item) => {
+        {navItems.filter((item) => !isMember || item.key === "campaigns" || item.key === "prospects" || item.key === "settings").map((item) => {
           const active =
             (route === "overview" && item.key === "overview") ||
             ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns") ||
@@ -170,24 +174,11 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
       <div className="px-3 pb-4">
         <div className="glass-ever rounded-2xl p-4">
           <p className="mono-label text-[9px] text-evermuted!">CURRENT PLAN</p>
-          <p className="mt-1.5 font-semibold tracking-tight text-everink">{plan.name}</p>
-          <div className="mt-3 space-y-3">
-            <UsageStat label="Campaigns" limit={plan.campaigns} />
-          </div>
-          {isPaid ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-3 w-full rounded-full border-everline bg-transparent text-everink hover:bg-[rgba(235,228,244,0.09)] hover:text-everink"
-              onClick={() => navigate("#/app/settings?tab=plan")}
-            >
-              Manage plan <ArrowUpRight className="h-3.5 w-3.5" />
-            </Button>
-          ) : (
-            <Button size="sm" className="btn-lime mt-3 w-full rounded-full" onClick={() => navigate(`#/checkout?plan=${upgradePlan.id}`)}>
-              Upgrade to {upgradePlan.name} <ArrowUpRight className="h-3.5 w-3.5" />
-            </Button>
-          )}
+          <p className="mt-1.5 font-semibold capitalize tracking-tight text-everink">{accountUsage?.plan || "Trial"}</p>
+          <p className="mt-2 text-xs text-evermuted">Campaigns {accountUsage?.activeCampaigns ?? 0}/{accountUsage?.campaignLimit ?? 1}</p>
+          <p className="mt-1 text-xs text-evermuted">Briefs {accountUsage?.briefsUsed ?? 0}/{accountUsage?.briefLimit ?? 20}</p>
+          {accountUsage && !accountUsage.active && <p className="mt-2 text-xs text-gold">Plan expired. Existing data is still available.</p>}
+          {!isMember && <Button size="sm" className="btn-lime mt-3 w-full rounded-full" onClick={() => navigate("#/pricing")}>View plans <ArrowUpRight className="h-3.5 w-3.5" /></Button>}
         </div>
         <button
           type="button"
@@ -223,7 +214,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </Sheet>
           <MeridianLogo markOnly />
         </div>
-        <Button size="sm" className="btn-lime rounded-full" onClick={() => navigate("#/app/new")}>
+        <Button size="sm" className="btn-lime rounded-full" onClick={() => navigate(isMember ? "#/app/campaigns" : "#/app/new")}>
           <Plus className="h-3.5 w-3.5" /> Campaign
         </Button>
       </div>
@@ -245,7 +236,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             {route === "waitlist" && user.isOwner !== true && <Overview user={user} navigate={navigate} />}
             {route === "memory" && <MemoryLazy />}
             {route === "integrations" && <IntegrationsView user={user} onUserUpdated={onUserUpdated} />}
-            {route === "settings" && <SettingsView user={user} onUserUpdated={onUserUpdated} navigate={navigate} onLogout={onLogout} />}
+            {route === "settings" && (isMember ? <div className="p-6"><TeamTab user={user} /></div> : <SettingsView user={user} onUserUpdated={onUserUpdated} navigate={navigate} onLogout={onLogout} />)}
             {route === "new" && (
               <WizardLazy navigate={navigate} user={user} />
             )}
@@ -859,7 +850,7 @@ function SettingsView({
           <ProfileTab user={user} onUserUpdated={onUserUpdated} />
         </TabsContent>
         <TabsContent value="plan">
-          <PlanTab user={user} onUserUpdated={onUserUpdated} navigate={navigate} />
+          <AccountPlanTab navigate={navigate} />
         </TabsContent>
         <TabsContent value="team">
           <TeamTab user={user} />

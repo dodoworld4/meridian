@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
         company: company?.trim() || null,
         /* Every new account lands on the Free plan — upgrades go through checkout. */
         plan: "free",
+            account: { create: { plan: "trial", trialEndsAt: new Date(Date.now() + 7 * 86400000) } },
         lastLoginAt: new Date(),
       },
     });

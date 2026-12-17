@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { decryptSecret } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { getPlan } from "@/lib/plans";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
 
@@ -28,14 +27,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!campaign || campaign.userId !== user.id) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
-  const plan = getPlan(user.plan);
-  if (!plan.integrations) {
-    return NextResponse.json(
-      { error: "Apollo & Lusha integrations are available on Pro and Scale. Upgrade from Settings → Plan & billing." },
-      { status: 402 }
-    );
-  }
-
   const { provider, count } = (await req.json().catch(() => ({}))) as { provider?: string; count?: number };
   const requested = Math.max(1, Math.min(count || 10, 25));
 

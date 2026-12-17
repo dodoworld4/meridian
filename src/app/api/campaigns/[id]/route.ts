@@ -5,17 +5,19 @@ import { campaignUpdateSchema, parseBody } from "@/lib/validation";
 import { composeBrief, hasAnyFilter, normalizeFilters, parseFiltersJson } from "@/lib/filters";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { accountForUser } from "@/lib/account";
 
 export const runtime = "nodejs";
 
 async function getOwnedCampaign(req: NextRequest, id: string) {
   const user = await getSessionUser(req);
   if (!user) return { error: unauthorized() as NextResponse, user: null };
-  const campaign = await db.campaign.findUnique({ where: { id } });
-  if (!campaign || campaign.userId !== user.id) {
+  const membership = await accountForUser(user.id);
+  const campaign = await db.campaign.findUnique({ where: { id }, include: { shares: true } });
+  if (!campaign || !membership || campaign.accountId !== membership.account.id || (membership.role !== "ADMIN" && !campaign.shares.some((share) => share.userId === user.id))) {
     return { error: NextResponse.json({ error: "Campaign not found." }, { status: 404 }), user: null };
   }
-  return { campaign, user };
+  return { campaign, user, membership };
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -34,8 +36,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { campaign, user, error } = await getOwnedCampaign(req, id);
+  const { campaign, user, membership, error } = await getOwnedCampaign(req, id);
   if (error) return error;
+  if (membership?.role !== "ADMIN") return NextResponse.json({ error: "Admin access required." }, { status: 403 });
 
   const limited = guard(req, { name: "campaign-update", max: 40, windowMs: 10 * 60 * 1000, userId: user.id, scope: "user" });
   if (limited) return limited;
@@ -77,7 +80,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     /* Re-analysis is only needed when the targeting actually changed — a
        rename must not destroy a good ICP analysis. */
     if (briefChanged || filtersChanged) data.icpJson = null;
-    const updated = await db.campaign.update({ where: { id: campaign.id }, data });
+    const updated = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
+      if (campaign.status === "archived" && data.status && data.status !== "archived") {
+        const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
+        if (count >= membership.limits.campaigns) return null;
+      }
+      return tx.campaign.update({ where: { id: campaign.id }, data });
+    });
+    if (!updated) return NextResponse.json({ error: "Active campaign limit reached. Archive one or upgrade to continue.", upgrade: true }, { status: 402 });
     await logAudit(user.id, AUDIT.CAMPAIGN_UPDATED, updated.name, req);
     return NextResponse.json({ campaign: updated });
   } catch (err) {
@@ -88,8 +99,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { campaign, user, error } = await getOwnedCampaign(req, id);
+  const { campaign, user, membership, error } = await getOwnedCampaign(req, id);
   if (error) return error;
+  if (membership?.role !== "ADMIN") return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   await db.campaign.delete({ where: { id: campaign.id } });
   await logAudit(user.id, AUDIT.CAMPAIGN_DELETED, `${campaign.name} (${campaign.id})`, req);
   return NextResponse.json({ ok: true });

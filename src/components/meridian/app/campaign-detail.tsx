@@ -51,7 +51,6 @@ import SignalsPanel from "@/components/meridian/app/signals-panel";
 import BookingTab from "@/components/meridian/app/booking-tab";
 import { useUiStore } from "@/components/meridian/app/store";
 import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type UserDto, type OutreachDto } from "@/lib/client-api";
-import { PLANS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 const CSV_FIELD_LABELS: Record<string, string> = {
@@ -779,7 +778,7 @@ function AddLeadsDialog({
   onStartResearch: (targets: ProspectDto[]) => void;
 }) {
   const { toast } = useToast();
-  const plan = PLANS[(user.plan as keyof typeof PLANS) in PLANS ? (user.plan as keyof typeof PLANS) : "free"];
+  const plan = { aiLeadsPerCampaign: 75, integrations: true };
   const [tab, setTab] = useState<"ai" | "csv" | "integrations" | "manual">("ai");
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [intCount, setIntCount] = useState(10);

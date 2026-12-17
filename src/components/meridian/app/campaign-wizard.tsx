@@ -44,7 +44,6 @@ import {
   type CampaignFilters,
 } from "@/lib/filters";
 import { useUiStore } from "@/components/meridian/app/store";
-import { PLANS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 interface WizardProps {
@@ -88,7 +87,7 @@ const EXAMPLES: { label: string; filters: CampaignFilters; notes: string }[] = [
 ];
 
 export default function CampaignWizard({ user, navigate }: WizardProps) {
-  const plan = PLANS[(user.plan as keyof typeof PLANS) in PLANS ? (user.plan as keyof typeof PLANS) : "free"];
+  const plan = { name: "Per search", aiLeadsPerCampaign: 75, csvLeadsPerCampaign: 5000, integrations: true };
   const setAutoResearch = useUiStore((s) => s.setAutoResearch);
 
   const [step, setStep] = useState(1);
@@ -331,8 +330,8 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             <AlertCircle className="h-4 w-4 flex-none" /> {error}
           </span>
           {error.toLowerCase().includes("upgrade") && (
-            <Button size="sm" className="ml-auto" onClick={() => navigate("#/checkout?plan=pro")}>
-              Upgrade to Pro <ArrowUpRight className="h-3.5 w-3.5" />
+            <Button size="sm" className="ml-auto" onClick={() => navigate("#/pricing")}>
+              View plans <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           )}
         </div>

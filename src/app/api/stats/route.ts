@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
+import { accountForUser, accountUsage } from "@/lib/account";
 import { getPlan } from "@/lib/plans";
 import { getWorkspaceUsage } from "@/lib/workspace-usage";
 
@@ -9,10 +10,11 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
-  const plan = getPlan(user.plan);
+  const membership = await accountForUser(user.id);
+  if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
   const [campaigns, meetingCount, usage] = await Promise.all([
     db.campaign.findMany({
-    where: { userId: user.id },
+    where: { accountId: membership.account.id },
     select: {
       id: true,
       name: true,
@@ -61,11 +63,11 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     stats: {
       campaigns: campaigns.length,
-      campaignLimit: plan.campaigns,
+      campaignLimit: membership.limits.campaigns,
       prospects: prospects.length,
-      monthlyLimit: plan.monthlyLeads,
+      monthlyLimit: membership.limits.briefs,
       researched: researchedCount,
-      researchRunsThisMonth: usage.research,
+      researchRunsThisMonth: await accountUsage(membership.account.id, membership.plan),
       webProspectsThisMonth: usage.webSourced,
       hot: prospects.filter((p) => p.tier === "hot").length,
       warm: prospects.filter((p) => p.tier === "warm").length,
@@ -92,6 +94,6 @@ export async function GET(req: NextRequest) {
       scoreDistribution: distribution,
       weekly,
     },
-    plan: plan,
+    plan: { ...getPlan(user.plan), id: membership.plan, name: membership.plan, price: membership.plan === "solo" ? 29 : membership.plan === "team" ? 79 : 0, campaigns: membership.limits.campaigns, monthlyLeads: membership.limits.briefs, seats: membership.limits.seats },
   });
 }

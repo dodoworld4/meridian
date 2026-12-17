@@ -12,7 +12,6 @@ import { CHATGPT_SETUP_PATH } from "@/lib/chatgpt-connector";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PLANS } from "@/lib/plans";
 import { LogoMark } from "./soty-nav";
 import { FooterWordmark } from "./soty-footer-wordmark";
 import { Magnetic, MaskReveal, Reveal, RotatingCircle } from "./soty-fx";
@@ -24,20 +23,46 @@ import { Magnetic, MaskReveal, Reveal, RotatingCircle } from "./soty-fx";
 export function SotyPricing({ onNavigate }: {
   onNavigate: (v: "signup" | "login") => void;
 }) {
-  const plan = PLANS.pro;
+  const [salesOpen, setSalesOpen] = useState(false);
+  const [salesState, setSalesState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const cards = [
+    { name: "Trial", price: "Free", detail: "7 days", features: ["1 user", "1 active campaign", "20 research briefs"] },
+    { name: "Solo", price: "$29", detail: "/ month", features: ["1 user", "3 active campaigns", "200 briefs per month"] },
+    { name: "Team", price: "$79", detail: "/ month", features: ["3 users including admin", "10 active campaigns", "750 shared briefs per month"] },
+    { name: "Enterprise", price: "Custom", detail: "", features: ["Custom users, campaigns and briefs", "Account level controls", "Contact sales for terms"] },
+  ];
+  async function submitSales(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSalesState("sending");
+    const form = new FormData(event.currentTarget);
+    const response = await fetch("/api/sales-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: form.get("name"), email: form.get("email"), company: form.get("company"), teamSize: Number(form.get("teamSize")), message: form.get("message") }) }).catch(() => null);
+    setSalesState(response?.ok ? "done" : "error");
+  }
   return (
     <section id="pricing" aria-label="Pricing" className="soty border-y border-line px-5 py-20 text-[var(--soty-paper)] sm:px-8">
-      <div className="mx-auto grid max-w-5xl gap-8 rounded-3xl border border-line bg-panel p-7 sm:grid-cols-2 sm:p-10">
-        <div>
-          <h2 className="soty-display text-5xl">One plan for Meridian</h2>
-          <p className="mt-5 text-4xl font-medium">USD ${plan.price}<span className="ml-2 text-base text-inkmuted">/ month</span></p>
-          <p className="mt-4 text-inkmuted">Find decision-makers, check the evidence, and write outreach from the same workspace.</p>
-          <button onClick={() => onNavigate("signup")} className="soty-btn-royal mt-6 rounded-full px-5 py-3">Create a workspace</button>
-          <p className="mt-4 text-sm text-inkmuted">Paid activation is pending. No payment is collected at signup.</p>
+      <div className="mx-auto max-w-6xl">
+        <h2 className="soty-display text-5xl">Plans that fit your workflow</h2>
+        <p className="mt-4 max-w-2xl text-inkmuted">A brief is one researched lead. Re-research uses another brief. Imports and lead discovery do not use briefs. Monthly briefs reset without rollover.</p>
+        <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {cards.map((card) => <div key={card.name} className="flex flex-col rounded-3xl border border-line bg-panel p-6">
+            <h3 className="text-xl font-semibold">{card.name}</h3>
+            <p className="mt-5 text-4xl font-semibold">{card.price}<span className="ml-1 text-base font-normal text-inkmuted">{card.detail}</span></p>
+            <ul className="mt-7 flex-1 space-y-3">{card.features.map((feature) => <li key={feature} className="flex gap-2 text-sm text-inkmuted"><Check className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />{feature}</li>)}</ul>
+            <button onClick={() => card.name === "Enterprise" ? setSalesOpen(true) : onNavigate("signup")} className="soty-btn-royal mt-8 rounded-full px-5 py-3">{card.name === "Enterprise" ? "Contact sales" : card.name === "Trial" ? "Start free trial" : "Get started"}</button>
+          </div>)}
         </div>
-        <ul className="grid content-center gap-4">
-          {plan.features.map((feature) => <li key={feature} className="flex gap-3 text-inkmuted"><Check className="mt-1 size-4 shrink-0 text-gold" aria-hidden />{feature}</li>)}
-        </ul>
+        <p className="mt-5 text-sm text-inkmuted">No payment is collected at signup. Paid plans are activated by Meridian after payment.</p>
+        {salesOpen && <form onSubmit={submitSales} className="mt-8 grid gap-3 rounded-3xl border border-line bg-panel p-6 sm:grid-cols-2">
+          <h3 className="sm:col-span-2 text-xl font-semibold">Contact sales</h3>
+          <input name="name" required minLength={2} maxLength={100} placeholder="Name" aria-label="Name" className="rounded-lg border border-line bg-bg2 p-3 text-ink" />
+          <input name="email" required type="email" placeholder="Work email" aria-label="Work email" className="rounded-lg border border-line bg-bg2 p-3 text-ink" />
+          <input name="company" required minLength={2} maxLength={150} placeholder="Company" aria-label="Company" className="rounded-lg border border-line bg-bg2 p-3 text-ink" />
+          <input name="teamSize" required type="number" min={1} placeholder="Team size" aria-label="Team size" className="rounded-lg border border-line bg-bg2 p-3 text-ink" />
+          <textarea name="message" required minLength={10} maxLength={2000} placeholder="What are you looking for?" aria-label="Message" className="rounded-lg border border-line bg-bg2 p-3 text-ink sm:col-span-2" />
+          <button type="submit" disabled={salesState === "sending"} className="soty-btn-royal rounded-full px-5 py-3">Send request</button>
+          {salesState === "done" && <p role="status">Thanks. We received your request.</p>}
+          {salesState === "error" && <p role="alert">Could not send your request. Please try again.</p>}
+        </form>}
       </div>
     </section>
   );

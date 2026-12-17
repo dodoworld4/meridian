@@ -11,6 +11,11 @@ datasource db {
 }
 
 model User {
+  accountId String?
+  accountRole String @default("ADMIN")
+  account Account? @relation(fields: [accountId], references: [id])
+  assignedProspects Prospect[] @relation("LeadOwner")
+  campaignAccess CampaignShare[]
   blockedAt DateTime?
   id           String     @id @default(cuid())
   email        String     @unique
@@ -44,6 +49,9 @@ model User {
 }
 
 model Campaign {
+  accountId String?
+  account Account? @relation(fields: [accountId], references: [id])
+  shares CampaignShare[]
   id        String     @id @default(cuid())
   userId    String
   name      String
@@ -68,6 +76,8 @@ model Campaign {
 }
 
 model Prospect {
+  ownerId String?
+  owner User? @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   id          String   @id @default(cuid())
   campaignId  String
   name        String
@@ -445,4 +455,58 @@ model PublicResearchBudget {
   used   Int      @default(0)
 
   @@id([day, bucket])
+}
+
+model Account {
+  id String @id @default(cuid())
+  plan String @default("trial")
+  trialEndsAt DateTime
+  planExpiresAt DateTime?
+  enterpriseBriefLimit Int?
+  enterpriseCampaignLimit Int?
+  enterpriseSeatLimit Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users User[]
+  campaigns Campaign[]
+  usage AccountUsage[]
+  invites AccountInvite[]
+}
+
+model AccountInvite {
+  id String @id @default(cuid())
+  accountId String
+  email String
+  tokenHash String @unique
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime @default(now())
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId, email])
+}
+
+model AccountUsage {
+  accountId String
+  month DateTime @db.Date
+  briefs Int @default(0)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@id([accountId, month])
+}
+
+model CampaignShare {
+  campaignId String
+  userId String
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([campaignId, userId])
+}
+
+model SalesRequest {
+  id String @id @default(cuid())
+  name String
+  email String
+  company String
+  teamSize Int
+  message String
+  createdAt DateTime @default(now())
 }
