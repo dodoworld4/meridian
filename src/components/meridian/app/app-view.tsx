@@ -21,7 +21,7 @@ import {
   Search,
   ShieldCheck,
   TrendingUp,
-  CalendarDays,
+  BookOpen,
   KeyRound,
   MonitorSmartphone,
   History,
@@ -51,6 +51,7 @@ import {
 import { MeridianLogo } from "@/components/meridian/landing/logo";
 import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
+import { WeeklyActivity } from "./weekly-activity";
 import ResearchHandoffCard from "./research-handoff-card";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
@@ -80,12 +81,13 @@ const workspaceGuides: Partial<Record<AppRoute, { title: string; description: st
 function WorkspaceGuide({ route }: { route: AppRoute }) {
   const guide = workspaceGuides[route];
   if (!guide) return null;
-  return <header className="workspace-guide" aria-label="Workspace guide">
-    <span className="workspace-guide-kicker"><Sparkles size={14} aria-hidden /> Meridian workspace</span>
-    <p className="workspace-guide-title">{guide.title}</p>
-    <p className="workspace-guide-description">{guide.description}</p>
-    <p className="workspace-guide-next">{guide.next}</p>
-  </header>;
+  return <details key={route} className="workspace-guide">
+    <summary><BookOpen size={15} aria-hidden />{guide.title}<ChevronRight size={15} aria-hidden /></summary>
+    <div>
+      <p className="workspace-guide-description">{guide.description}</p>
+      <p className="workspace-guide-next">{guide.next}</p>
+    </div>
+  </details>;
 }
 
 interface AppViewProps {
@@ -133,7 +135,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   }, [isMember, route, navigate]);
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-everbg text-everink">
+    <div className="flex min-h-full flex-col bg-everbg text-everink">
       <div className="px-5 pt-6">
         <button
           type="button"
@@ -232,7 +234,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[280px] border-everline bg-everbg p-0 [&>button]:hidden">
+            <SheetContent side="left" className="meridian-app w-[280px] overflow-y-auto border-everline bg-everbg p-0 [&>button]:hidden">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               {sidebar}
             </SheetContent>
@@ -368,6 +370,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const firstName = (user.name || user.email).split(" ")[0];
+  const current = campaigns?.find(campaign => campaign.status === "active");
 
   return (
     <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
@@ -378,6 +381,9 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         {greeting}, {firstName}.
       </h1>
       <p className="mt-1.5 text-sm text-inkmuted">Track your campaigns and pick up your prospect research.</p>
+      {current && <Button className="mt-4 max-w-full" onClick={() => navigate(`#/app/campaigns/${current.id}`)}>
+        <span className="truncate">Continue {current.name}</span><ChevronRight className="size-4" />
+      </Button>}
       </header>
 
       <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
@@ -508,7 +514,7 @@ function PipelineAnalytics({ stats }: { stats: StatsDto }) {
   const funnel = stats.funnel;
 
   return (
-    <div className="mt-6 grid gap-3 lg:grid-cols-3">
+    <div className="pipeline-overview mt-6 grid gap-3 lg:grid-cols-3">
       {/* Conversion funnel */}
       <div className="glass rounded-2xl p-5 lg:col-span-1">
         <div className="flex items-center justify-between">
@@ -519,7 +525,7 @@ function PipelineAnalytics({ stats }: { stats: StatsDto }) {
           {funnel.map((f, i) => {
             const prev = i === 0 ? null : funnel[i - 1].value;
             const conv = prev && prev > 0 ? Math.round((f.value / prev) * 100) : 100;
-            const width = total > 0 ? Math.max((f.value / total) * 100, 6) : 6;
+            const width = total > 0 ? Math.min((f.value / total) * 100, 100) : 0;
             return (
               <div key={f.stage}>
                 <div className="flex items-center justify-between text-xs">
@@ -550,7 +556,7 @@ function PipelineAnalytics({ stats }: { stats: StatsDto }) {
         <div className="mt-4 flex h-[120px] items-stretch gap-2.5">
           {stats.scoreDistribution.map((d) => {
             const max = Math.max(...stats.scoreDistribution.map((x) => x.count), 1);
-            const pct = Math.max((d.count / max) * 100, d.count > 0 ? 8 : 3);
+            const pct = (d.count / max) * 100;
             const isHot = d.bucket === "85-100";
             return (
               <div key={d.bucket} className="flex flex-1 flex-col items-center gap-1.5" title={`${d.label}: ${d.count}`}>
@@ -569,33 +575,7 @@ function PipelineAnalytics({ stats }: { stats: StatsDto }) {
         <p className="mt-2 text-[10px] text-inkfaint">85+ = call today. 75-84 = call this week.</p>
       </div>
 
-      {/* Weekly cadence */}
-      <div className="glass rounded-2xl p-5 lg:col-span-1">
-        <div className="flex items-center justify-between">
-          <p className="mono-label text-[9px]">LEADS ADDED · LAST 7 DAYS</p>
-          <CalendarDays className="h-3.5 w-3.5 text-inkfaint" />
-        </div>
-        <div className="mt-4 flex h-[120px] items-stretch gap-1.5">
-          {stats.weekly.map((d, i) => {
-            const max = Math.max(...stats.weekly.map((x) => x.count), 1);
-            const pct = Math.max((d.count / max) * 100, d.count > 0 ? 10 : 4);
-            const isToday = i === stats.weekly.length - 1;
-            return (
-              <div key={`${d.day}-${i}`} className="flex flex-1 flex-col items-center gap-1.5" title={`${d.count} leads`}>
-                <span className={cn("font-mono text-[10px] tabular-nums", isToday && d.count > 0 ? "text-gold" : "text-inkfaint")}>{d.count || ""}</span>
-                <div className="flex w-full flex-1 items-end">
-                  <div
-                    className={cn("w-full rounded-t-md transition-all", isToday && d.count > 0 ? "bg-gold/80" : "bg-ink/15")}
-                    style={{ height: `${pct}%` }}
-                  />
-                </div>
-                <span className="font-mono text-[8.5px] text-inkfaint">{d.day.slice(0, 2)}</span>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-[10px] text-inkfaint">Steady sourcing beats burst-and-stall.</p>
-      </div>
+      <WeeklyActivity days={stats.weekly} />
     </div>
   );
 }
@@ -609,17 +589,25 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<CampaignSummaryDto | null>(null);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("recent");
+  const query = search.trim().toLowerCase();
+  const matches = campaigns?.filter(c => `${c.name} ${c.brief}`.toLowerCase().includes(query)) ?? [];
+  if (sort === "hot") matches.sort((a, b) => b.hot - a.hot);
+  if (sort === "score") matches.sort((a, b) => (b.avgScore ?? 0) - (a.avgScore ?? 0));
 
-  const load = useCallback(async () => {
-    try {
-      const { campaigns } = await api.listCampaigns();
-      setCampaigns(campaigns);
-    } catch {
-      setCampaigns([]);
-    }
-  }, []);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const load = useCallback((stillHere: () => boolean = () => true) => api.listCampaigns().then(({ campaigns }) => {
+    if (!stillHere()) return;
+    setCampaigns(campaigns);
+    setLoadFailed(false);
+  }, () => {
+    if (stillHere()) setLoadFailed(true);
+  }), []);
   useEffect(() => {
-    void load();
+    let active = true;
+    void load(() => active);
+    return () => { active = false; };
   }, [load]);
 
   const confirmTarget = campaigns?.find((c) => c.id === confirmId) || null;
@@ -649,8 +637,28 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
         </Button>
       </div>
 
-      <div className="mt-7 space-y-3">
-        {campaigns === null ? (
+      {campaigns && campaigns.length > 0 && <div className="campaign-tools">
+        <label className="relative min-w-0 flex-1">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-inkmuted" />
+          <Input className="pl-9" type="search" placeholder="Search by name or brief" aria-label="Search campaigns"
+            value={search} onChange={event => setSearch(event.target.value)} />
+        </label>
+        <select className="rounded-lg border border-line2 bg-panel px-3 text-sm" aria-label="Sort campaigns"
+          value={sort} onChange={event => setSort(event.target.value)}>
+          <option value="recent">Most recent</option>
+          <option value="hot">Most hot leads</option>
+          <option value="score">Highest average score</option>
+        </select>
+        <span role="status" className="text-sm text-inkmuted">{matches.length} of {campaigns.length}</span>
+      </div>}
+
+      <div className="mt-5 space-y-3">
+        {loadFailed ? (
+          <div role="alert" className="py-10 text-center">
+            <p className="mb-3">Couldn’t load campaigns. Check your connection and try again.</p>
+            <Button variant="outline" onClick={() => void load()}>Retry</Button>
+          </div>
+        ) : campaigns === null ? (
           <div className="flex justify-center py-16">
             <Spinner className="text-gold" />
           </div>
@@ -666,8 +674,11 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
             }
           />
         ) : (
-          campaigns.map((c) => (
-            <div key={c.id} className="glass rounded-2xl p-4 transition-colors hover:border-line2 sm:p-5">
+          matches.length === 0 ? <div className="py-12 text-center">
+            <p className="mb-3">No campaigns match your search.</p>
+            <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>
+          </div> : matches.map((c) => (
+            <div key={c.id} className="campaign-row glass rounded-2xl p-4 transition-colors hover:border-line2 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <button
                   type="button"
@@ -718,6 +729,10 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                 <ListStat label="Contacted" value={c.contacted} />
                 <ListStat label="Avg score" value={c.avgScore || "—"} />
               </div>
+              {c.prospectCount > 0 && <div className="campaign-progress" role="progressbar"
+                aria-label={`Leads researched in ${c.name}`} aria-valuemin={0} aria-valuemax={c.prospectCount} aria-valuenow={c.researched}>
+                <span style={{width: Math.min(100, 100 * c.researched / c.prospectCount) + "%"}} />
+              </div>}
             </div>
           ))
         )}

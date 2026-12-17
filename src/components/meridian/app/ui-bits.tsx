@@ -93,7 +93,7 @@ export function ScoreRing({ score, size = 44 }: { score: number; size?: number }
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth="3" />
         {researched && (
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
+          <circle className="priority-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
         )}
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">

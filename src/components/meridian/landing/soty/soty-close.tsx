@@ -10,6 +10,7 @@ import { CHATGPT_SETUP_PATH } from "@/lib/chatgpt-connector";
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "./soty-nav";
@@ -21,9 +22,23 @@ import { Magnetic, MaskReveal, Reveal, RotatingCircle } from "./soty-fx";
 /* ------------------------------------------------------------------ */
 
 export function SotyPricing({ onNavigate }: {
-  onNavigate: (v: "signup" | "login") => void;
+  onNavigate?: (v: "signup" | "login") => void;
 }) {
+  const router = useRouter();
+  const [seats, setSeats] = useState(1);
+  const [briefs, setBriefs] = useState(150);
+  const [campaigns, setCampaigns] = useState(2);
+  const fit = seats > 3 || briefs > 750 || campaigns > 10 ? "Enterprise"
+    : seats > 1 || briefs > 200 || campaigns > 3 ? "Team" : "Solo";
   const [salesOpen, setSalesOpen] = useState(false);
+  const sales = useRef<HTMLFormElement>(null);
+  function showSales() {
+    setSalesOpen(true);
+    requestAnimationFrame(() => {
+      sales.current?.querySelector("input")?.focus({ preventScroll: true });
+      sales.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    });
+  }
   const [salesState, setSalesState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const cards = [
     { name: "Trial", price: "Free", detail: "7 days", features: ["1 user", "1 active campaign", "20 research briefs"] },
@@ -41,18 +56,35 @@ export function SotyPricing({ onNavigate }: {
   return (
     <section id="pricing" aria-label="Pricing" className="soty border-y border-line px-5 py-20 text-[var(--soty-paper)] sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <h2 className="soty-display text-5xl">Plans that fit your workflow</h2>
-        <p className="mt-4 max-w-2xl text-inkmuted">A brief is one researched lead. Re-research uses another brief. Imports and lead discovery do not use briefs. Monthly briefs reset without rollover.</p>
-        <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {cards.map((card) => <div key={card.name} className="flex flex-col rounded-3xl border border-line bg-panel p-6">
-            <h3 className="text-xl font-semibold">{card.name}</h3>
+        <h2 className="soty-display text-5xl">Which plan fits your team?</h2>
+        <p className="mt-4 max-w-2xl text-inkmuted">Researching a lead uses one brief each time. Imports and discovery are free. Unused monthly briefs expire at reset.</p>
+        <div className="plan-picker" role="group" aria-label="Estimate your monthly plan">
+          <label>Users
+            <select aria-label="Users" value={seats} onChange={event => setSeats(Number(event.target.value))}>
+              {[1, 2, 3, 4].map(value => <option key={value} value={value}>{value === 4 ? "4+" : value}</option>)}
+            </select>
+          </label>
+          <label>Active campaigns
+            <select aria-label="Active campaigns" value={campaigns} onChange={event => setCampaigns(Number(event.target.value))}>
+              <option value={2}>1 to 3</option><option value={10}>4 to 10</option><option value={11}>11+</option>
+            </select>
+          </label>
+          <label>Monthly briefs <strong>{briefs > 750 ? "750+" : briefs}</strong>
+            <input type="range" min={25} max={775} step={25} value={briefs} aria-label="Monthly briefs"
+              aria-valuetext={briefs > 750 ? "More than 750" : String(briefs)} onChange={event => setBriefs(Number(event.target.value))} />
+          </label>
+          <output aria-live="polite">Suggested paid plan<strong key={fit} className="tour-scene">{fit}</strong></output>
+        </div>
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {cards.map((card) => <div key={card.name} data-fit={fit === card.name} className="plan-card flex flex-col rounded-3xl border border-line bg-panel p-6">
+            <h3 className="flex items-center justify-between text-xl font-semibold">{card.name}{fit === card.name && <Check size={20} aria-hidden />}</h3>
             <p className="mt-5 text-4xl font-semibold">{card.price}<span className="ml-1 text-base font-normal text-inkmuted">{card.detail}</span></p>
             <ul className="mt-7 flex-1 space-y-3">{card.features.map((feature) => <li key={feature} className="flex gap-2 text-sm text-inkmuted"><Check className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />{feature}</li>)}</ul>
-            <button onClick={() => card.name === "Enterprise" ? setSalesOpen(true) : onNavigate("signup")} className="soty-btn-royal mt-8 rounded-full px-5 py-3">{card.name === "Enterprise" ? "Contact sales" : card.name === "Trial" ? "Start free trial" : "Get started"}</button>
+            <button onClick={() => card.name === "Enterprise" ? showSales() : onNavigate ? onNavigate("signup") : router.push("/#/signup")} className="soty-btn-royal mt-8 rounded-full px-5 py-3">{card.name === "Enterprise" ? "Contact sales" : card.name === "Trial" ? "Start free trial" : "Get started"}</button>
           </div>)}
         </div>
         <p className="mt-5 text-sm text-inkmuted">No payment is collected at signup. Paid plans are activated by Meridian after payment.</p>
-        {salesOpen && <form onSubmit={submitSales} className="mt-8 grid gap-3 rounded-3xl border border-line bg-panel p-6 sm:grid-cols-2">
+        {salesOpen && <form ref={sales} onSubmit={submitSales} className="tour-scene mt-8 grid gap-3 rounded-3xl border border-line bg-panel p-6 sm:grid-cols-2">
           <h3 className="sm:col-span-2 text-xl font-semibold">Contact sales</h3>
           <input name="name" required minLength={2} maxLength={100} placeholder="Name" aria-label="Name" className="rounded-lg border border-line bg-bg2 p-3 text-ink" />
           <input name="email" required type="email" placeholder="Work email" aria-label="Work email" className="rounded-lg border border-line bg-bg2 p-3 text-ink" />
@@ -75,7 +107,7 @@ export function SotyPricing({ onNavigate }: {
 const FAQS: Array<{ q: string; a: string }> = [
   {
     q: "How is this different from a data provider like Apollo or Lusha?",
-    a: "They sell you a firehose of contacts. Meridian is the research brain on top — it combines prospect discovery, public-source research, and tailored email drafts. You keep your providers via BYOK; Meridian makes them usable.",
+    a: "Bring contacts from Apollo, Lusha or a spreadsheet. Meridian helps you decide who to contact first, review public evidence and prepare a personal opener.",
   },
   {
     q: "What does \u201Cpublicly visible email\u201D actually mean?",
@@ -95,7 +127,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Can I use my existing lead lists?",
-    a: "Yes. Upload CSV or Excel and Meridian auto-maps the name and company columns, dedupes the list and runs an enrichment pass on every row before research starts.",
+    a: "Yes. Import CSV or Excel files into a campaign, check the mapped fields and choose who to research. Imports do not use research briefs.",
   },
   {
     q: "Can my whole team use it?",
@@ -155,7 +187,7 @@ export function SotyFaq() {
             <div className="lg:sticky lg:top-28">
               <p className="hud mb-8 flex items-center gap-4 text-[var(--soty-mut)]">
                 <span className="inline-block h-px w-10 bg-[rgba(198,180,234,0.5)]" aria-hidden />
-                06 — Questions
+                FAQ
               </p>
               <MaskReveal
                 className="soty-display text-[clamp(38px,4.4vw,64px)] text-[var(--soty-paper)]"
@@ -392,16 +424,16 @@ const FOOTER_COLS: Array<{ title: string; links: Array<{ label: string; target: 
     title: "Product",
     links: [
       { label: "The flow", target: { anchor: "#flow" } },
-      { label: "Command center", target: { anchor: "#command" } },
-      { label: "Sales memory", target: { anchor: "#command" } },
+      { label: "Workspace demo", target: { anchor: "#inside-meridian" } },
+      { label: "Product overview", target: { href: "/research/product" } },
       { label: "Pricing", target: "pricing" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "Careers", target: null },
-      { label: "Manifesto", target: null },
+      { label: "Research method", target: { href: "/research/method" } },
+      { label: "Help", target: { href: "/research/faq" } },
       { label: "Security", target: { href: "/security" } },
     ],
   },
@@ -450,10 +482,6 @@ export function SotyFooter({ onNavigate }: { onNavigate: (v: "pricing" | "signup
             <a href={CHATGPT_SETUP_PATH} className="soty-grotesk mt-5 inline-block text-[14px] text-[var(--soty-paper)]/85 underline-offset-4 hover:underline">
               Connect ChatGPT
             </a>
-            <p className="hud mt-8 flex items-center gap-2.5 text-[var(--soty-mut)]">
-              <span className="soty-blip inline-block size-1.5 rounded-full bg-[var(--soty-acid)]" aria-hidden />
-              All systems operational
-            </p>
           </div>
           {FOOTER_COLS.map((col) => (
             <nav key={col.title} aria-label={col.title}>

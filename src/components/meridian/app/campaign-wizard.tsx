@@ -300,7 +300,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       </header>
 
       {/* Stepper */}
-      <ol className="mt-7 flex items-center gap-2 sm:gap-3" aria-label="Wizard progress">
+      <ol className="wizard-progress mt-7 flex items-center gap-2 sm:gap-3" aria-label="Wizard progress">
         {steps.map((s, i) => (
           <li key={s.n} aria-current={step === s.n ? "step" : undefined} className="flex items-center gap-2 sm:gap-3">
             <div
@@ -315,7 +315,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
               )}
             >
               <span className="font-mono">{step > s.n ? <Check className="h-3 w-3" /> : `0${s.n}`}</span>
-              <span className="hidden sm:inline">{s.label}</span>
+              <span className={step === s.n ? "inline" : "sr-only sm:not-sr-only"}>{s.label}</span>
             </div>
             {i < steps.length - 1 && <div className={cn("h-px w-4 sm:w-8", step > s.n ? "bg-goldline" : "bg-line")} />}
           </li>
@@ -343,15 +343,15 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         <div className="workspace-enter glass mt-6 rounded-xl p-5 sm:p-6">
           <h2 className="font-semibold tracking-tight">Tell Meridian who to target</h2>
           <p className="mt-1 text-sm text-inkmuted">
-            Describe your business in plain words — no special format needed. The AI reads it, picks your targeting and builds the research
-            plan. Prefer clicking? Fine-tune with the filters underneath.
+            Describe what you sell and who buys it. Start with an example or write your own brief, then review the targeting filters.
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="wizard-examples mt-5 flex flex-wrap gap-2" role="group" aria-label="Example briefs">
             {EXAMPLES.map((ex) => (
               <button
                 key={ex.label}
                 type="button"
+                aria-pressed={notes === ex.notes}
                 onClick={() => {
                   if (!name.trim()) setName(`${ex.label} Outbound — ${new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" })}`);
                   setFilters({ ...EMPTY_FILTERS, ...ex.filters });
@@ -361,7 +361,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                 className="rounded-full border border-line2 px-3.5 py-1.5 text-xs text-inkmuted transition-colors hover:border-goldline hover:text-gold focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Sparkles className="mr-1.5 inline h-3 w-3 text-gold" />
-                Try an example: {ex.label}
+                {ex.label}
               </button>
             ))}
           </div>
@@ -386,7 +386,6 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="camp-notes" className="flex items-center gap-2 text-sm">
                   <Sparkles className="h-3.5 w-3.5 flex-none text-gold" /> Your business brief
-                  <span className="text-xs font-normal text-inkfaint">plain words, any format — the AI understands</span>
                 </Label>
                 <Button
                   type="button"
@@ -397,7 +396,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   disabled={briefParsing || notes.trim().length < 10}
                 >
                   {briefParsing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                  {briefParsing ? "Reading…" : understood ? "Re-read my brief" : "Let AI understand this"}
+                  {briefParsing ? "Reading…" : understood ? "Update targeting" : "Suggest targeting"}
                 </Button>
               </div>
               <Textarea
@@ -449,7 +448,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   <p className="text-[11px] text-inkfaint">{countFilters(filters)} selected — edit freely, they lock the AI to your picks.</p>
                 )}
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <FilterMultiSelect
                   label="Industries"
                   icon={<Building2 className="h-3.5 w-3.5" />}
@@ -526,7 +525,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             </p>
             <Button onClick={() => void goToStep2()} disabled={creating || briefParsing}>
               {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
-              {creating ? (hasAnyFilter(filters) ? "Saving…" : "AI is setting up targeting…") : "Continue — let AI understand your targeting"}
+              {creating ? (hasAnyFilter(filters) ? "Saving…" : "Preparing targeting…") : "Save and review targeting"}
             </Button>
           </div>
         </div>
@@ -609,7 +608,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {/* AI sourcing */}
             <SourceCard
               icon={<Globe className="h-4 w-4" />}

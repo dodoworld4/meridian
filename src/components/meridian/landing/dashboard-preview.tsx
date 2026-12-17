@@ -1,180 +1,179 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, LayoutDashboard, Mail, Pause, Play, RotateCcw, Target, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, ArrowUpRight, ChevronRight, LayoutDashboard, Mail, Pause, Play, RotateCcw, Target, Users, BookOpen, PencilLine } from "lucide-react";
 import { WorkspaceMetrics } from "../app/workspace-metrics";
+import { WeeklyActivity } from "../app/weekly-activity";
+import { ScoreRing } from "../app/ui-bits";
 import { MeridianLogo } from "./logo";
 
 const stages = [
-  { id: "overview", title: "Overview", icon: LayoutDashboard },
-  { id: "prospects", title: "Find a prospect", icon: Users },
-  { id: "campaign", title: "Build a campaign", icon: Target },
-  { id: "email", title: "Draft an email", icon: Mail },
-] as const;
-
-const sampleProspects = [
-  { name: "Avery Shah", role: "VP of Sales", company: "Example Studio", evidence: "The company lists three new sales roles on its careers page." },
-  { name: "Morgan Lee", role: "Head of Revenue", company: "Sample Works", evidence: "The company announced a sales team expansion." },
+  { title: "Overview", icon: LayoutDashboard, heading: "Campaign overview", action: "Find a prospect" },
+  { title: "Prospects", icon: Users, heading: "Prospect research", action: "Build a campaign" },
+  { title: "Campaigns", icon: Target, heading: "Sales onboarding", action: "Draft an email" },
+  { title: "Email drafts", icon: Mail, heading: "Your first email", action: "Try live search" },
 ];
 
-export function DashboardPreview({ onOpen }: { onOpen: () => void }) {
+const sample = [
+  { name: "Avery Shah", initials: "AS", role: "VP of Sales", company: "Northline", score: 94, source: "Careers page", signal: "Northline lists three open account executive roles.", question: "How are you getting new reps ready for their first customer calls?" },
+  { name: "Morgan Lee", initials: "ML", role: "Head of Revenue", company: "Fieldwork", score: 91, source: "Company newsroom", signal: "Fieldwork announced a new sales team in London.", question: "How will you share your best sales calls with the new London team?" },
+  { name: "Elena Park", initials: "EP", role: "Sales Director", company: "Daymark", score: 87, source: "Hiring announcement", signal: "Daymark is hiring its first sales enablement manager.", question: "What would you like your first enablement hire to change about onboarding?" },
+];
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, i) => ({day, count: [1, 4, 2, 5, 3, 3, 6][i]}));
+const interval = 6500;
+
+export function DashboardPreview({ onOpen, signedIn = false }: { onOpen?: () => void; signedIn?: boolean }) {
+  const router = useRouter();
   const [stage, setStage] = useState(0);
-  const [playback, setPlayback] = useState<"auto" | "playing" | "paused">("auto");
-  const [inView, setInView] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(true);
-  const preview = useRef<HTMLElement>(null);
-  const view = stages[stage].id;
   const [selected, setSelected] = useState(0);
-  const prospect = sampleProspects[selected];
-  const next = stages[stage + 1];
-  const playing = playback === "playing" || (playback === "auto" && !reducedMotion);
+  const [drafts, setDrafts] = useState(() => sample.map(p =>
+    `Hi ${p.name.split(" ")[0]},\n\nI saw that ${p.signal}\n\n${p.question}`));
+  const [playing, setPlaying] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const frame = useRef<HTMLElement>(null);
+  const person = sample[selected];
+  const current = stages[stage];
+  const finished = stage === stages.length - 1;
 
   useEffect(() => {
-    const figure = preview.current;
-    if (!figure) return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(preference.matches);
-    update();
-    preference.addEventListener("change", update);
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.3 });
-    observer.observe(figure);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const preference = () => setPlaying(!media.matches);
+    preference();
+    media.addEventListener("change", preference);
+    let intersecting = false;
+    const update = () => setVisible(intersecting && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      intersecting = entry.intersectionRatio >= .34;
+      update();
+    }, { threshold: [0, .34] });
+    observer.observe(frame.current!);
+    document.addEventListener("visibilitychange", update);
     return () => {
       observer.disconnect();
-      preference.removeEventListener("change", update);
+      media.removeEventListener("change", preference);
+      document.removeEventListener("visibilitychange", update);
     };
   }, []);
 
   useEffect(() => {
-    if (!playing || !inView || !next) return;
-    const timer = window.setTimeout(() => setStage(stage + 1), 4500);
+    if (!playing || !visible || finished) return;
+    const timer = window.setTimeout(() => setStage(stage + 1), interval);
     return () => window.clearTimeout(timer);
-  }, [inView, next, playing, stage]);
+  }, [playing, visible, stage, finished]);
 
-  function goToStep(index: number) {
-    setPlayback("paused");
+  function go(index: number) {
+    setPlaying(false);
     setStage(index);
   }
 
-  function togglePlayback() {
-    if (!next) {
-      setStage(0);
-      setPlayback("playing");
-    } else {
-      setPlayback(playing ? "paused" : "playing");
-    }
+  function choose(index: number) {
+    setSelected(index);
+    go(1);
   }
 
-  function tilt(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--preview-tilt-x", `${(0.5 - (event.clientY - box.top) / box.height) * 4}deg`);
-    event.currentTarget.style.setProperty("--preview-tilt-y", `${((event.clientX - box.left) / box.width - 0.5) * 5}deg`);
+  function advance() {
+    if (!finished) return go(stage + 1);
+    const search = document.getElementById("hero-live-search");
+    if (!search) return router.push("/#hero-live-search");
+    search.querySelector("textarea")?.focus({ preventScroll: true });
+    search.scrollIntoView({block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
   }
+
+  const people = <div className="tour-people">
+    {sample.map((row, index) => (
+      <button key={row.name} type="button" aria-pressed={stage === 1 ? selected === index : undefined} onClick={() => choose(index)}>
+        <span className="tour-avatar" aria-hidden>{row.initials}</span>
+        <span className="flex-1"><strong>{row.name}</strong><small>{row.role} · {row.company}</small></span>
+        <ScoreRing score={row.score} size={34} />
+        <ChevronRight size={14} aria-hidden />
+      </button>
+    ))}
+  </div>;
 
   return (
-    <figure ref={preview} className="meridian-dashboard-stage mx-auto mt-7 max-w-[74rem]" aria-labelledby="dashboard-preview-caption">
-      <div className="meridian-dashboard-depth" onPointerMove={tilt} onPointerLeave={({ currentTarget }) => {
-        currentTarget.style.removeProperty("--preview-tilt-x");
-        currentTarget.style.removeProperty("--preview-tilt-y");
-      }}>
-        <div className="meridian-dashboard-frame">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-6">
-            <MeridianLogo size={23} />
-            <span className="text-xs text-inkmuted">Sample workspace</span>
-          </header>
-          <div className="grid sm:grid-cols-[9rem_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)]">
-            <nav aria-label="Dashboard preview" className="grid grid-cols-2 gap-1.5 border-b border-line bg-everbg p-3 sm:flex sm:flex-col sm:border-e sm:border-b-0">
-              {stages.map(({ id, title, icon: Icon }, index) => (
-                <button key={id} type="button" aria-current={view === id ? "step" : undefined} aria-pressed={view === id} onClick={() => goToStep(index)} className="meridian-preview-nav text-left">
-                  <Icon size={15} className="shrink-0" aria-hidden /> {title}
-                </button>
-              ))}
-            </nav>
-            <div className="flex min-w-0 flex-col p-4 sm:p-6">
-              <div key={view} className="meridian-demo-step flex-1">
-              {view === "overview" ? (
-                <>
-                  <div className="workspace-banner rounded-xl border border-line p-4 sm:p-5">
-                    <div className="workspace-rings" aria-hidden><i /><i /><i /></div>
-                    <h2 className="font-serif text-3xl">Campaign overview</h2>
-                    <p className="mt-1 text-sm text-inkmuted">Track your campaigns and pick up your prospect research.</p>
-                  </div>
-                  <WorkspaceMetrics stats={{ campaigns: 2, prospects: 24, researched: 18, hot: 5 }} />
-                </>
-              ) : view === "prospects" ? (
-                <>
-                  <h2 className="font-serif text-3xl">Prospects</h2>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
-                    <div className="rounded-xl border border-line">
-                      {sampleProspects.map((row, index) => (
-                        <button key={row.name} type="button" aria-pressed={index === selected} onClick={() => { setPlayback("paused"); setSelected(index); }} className="meridian-preview-nav w-full text-left">
-                          <span><strong>{row.name}</strong><span className="block text-xs text-inkmuted">{row.role} · {row.company}</span></span>
-                        </button>
-                      ))}
-                    </div>
-                    <div key={prospect.name} className="workspace-enter rounded-xl border border-line bg-bg2 p-4">
-                      <p className="font-semibold">{prospect.name}</p>
-                      <h3 className="mt-3 text-xs font-semibold text-gold">Sample evidence</h3>
-                      <p className="mt-1 text-sm text-inkmuted">{prospect.evidence}</p>
-                    </div>
-                  </div>
-                </>
-              ) : view === "campaign" ? (
-                <>
-                  <h2 className="font-serif text-3xl">Build a campaign</h2>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
-                    <section className="rounded-xl border border-line bg-bg2 p-4">
-                      <h3 className="font-semibold">Sales onboarding pilot</h3>
-                      <p className="mt-1 text-sm text-inkmuted">Find sales leaders at companies expanding their teams.</p>
-                    </section>
-                    <section className="rounded-xl border border-line p-4">
-                      <h3 className="text-xs font-semibold text-gold">Prospect in campaign</h3>
-                      <p className="mt-2 font-semibold">{prospect.name}</p>
-                      <p className="text-sm text-inkmuted">{prospect.role} · {prospect.company}</p>
-                      <p className="mt-2 text-sm text-inkmuted">The source travels with the prospect.</p>
-                    </section>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h2 className="font-serif text-3xl">Draft an email</h2>
-                  <div className="mt-4 rounded-xl border border-line bg-bg2 p-4">
-                    <p className="text-xs text-inkmuted">To {prospect.name} · {prospect.company}</p>
-                    <p className="mt-2 font-semibold">Onboarding your next sales hires</p>
-                    <p className="mt-2 text-sm leading-relaxed text-inkmuted">Hi {prospect.name.split(" ")[0]}, I saw that {prospect.company} is growing its sales team. How are you thinking about getting new hires ready for their first calls?</p>
-                    <p className="mt-2 text-xs text-gold">Sample draft · Review before sending</p>
-                  </div>
-                </>
-              )}
-              </div>
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-xs text-inkmuted">Step {stage + 1} of {stages.length}</span>
-                  <button type="button" className="meridian-preview-nav border border-line" onClick={togglePlayback}>
-                    {!next ? <RotateCcw size={14} aria-hidden /> : playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
-                    {!next ? "Replay preview" : playing ? "Pause preview" : "Play preview"}
+    <figure ref={frame} id="inside-meridian" tabIndex={-1} className="tour" aria-label="Interactive Meridian demo with sample data">
+      <div className="tour-shell">
+        <header>
+          <MeridianLogo size={25} />
+          <span className="tour-label">Sample workspace</span>
+          <div className="tour-control">
+            <div className="tour-meter" aria-hidden>
+              {stages.map((item, i) => <span key={item.title} data-done={i < stage || finished}>
+                {i === stage && playing && visible && !finished && <i style={{animationDuration: interval + "ms"}} />}
+              </span>)}
+            </div>
+            <button type="button" onClick={() => {
+              if (finished) setStage(0);
+              setPlaying(finished || !playing);
+            }} aria-label={finished ? "Replay demo" : playing ? "Pause demo" : "Play demo"}>
+              {finished ? <RotateCcw size={15} /> : playing ? <Pause size={15} /> : <Play size={15} />}
+              <span>{finished ? "Replay" : playing ? "Pause" : "Play"}</span>
+            </button>
+          </div>
+        </header>
+        <div className="tour-body">
+          <nav aria-label="Demo steps">
+            {stages.map(({ title, icon: Icon }, i) => (
+              <button key={title} type="button" aria-current={i === stage ? "step" : undefined} onClick={() => go(i)}>
+                <Icon size={17} aria-hidden />{title}
+              </button>
+            ))}
+            <button className="tour-open" type="button" onClick={onOpen ?? (() => router.push("/#/signup"))}>
+              {signedIn ? "Open workspace" : "Start free trial"} <ArrowUpRight size={16} />
+            </button>
+          </nav>
+          <div className="tour-content" onFocusCapture={() => setPlaying(false)} onPointerDownCapture={() => setPlaying(false)}>
+            <div className="tour-head">
+              <h2 aria-live={playing ? "off" : "polite"}>{current.heading}</h2>
+              <button type="button" onClick={advance}>{current.action}<ArrowRight size={15} /></button>
+            </div>
+            <div key={stage} className="tour-scene">
+              {stage === 0 && <>
+                <WorkspaceMetrics stats={{campaigns: 2, prospects: 24, researched: 18, hot: 5}} />
+                <div className="tour-pair">
+                  <WeeklyActivity days={days} />
+                  <div className="tour-card"><h3>Top prospects</h3>{people}</div>
+                </div>
+              </>}
+              {stage === 1 && <div className="tour-pair">
+                <div className="tour-card"><h3>Select a prospect</h3>{people}</div>
+                <div key={selected} className="tour-card workspace-enter">
+                  <div className="flex items-center justify-between"><h3>{person.name}</h3><ScoreRing score={person.score} /></div>
+                  <p>{person.role} at {person.company}</p>
+                  <div className="tour-proof"><BookOpen size={16} />{person.source}</div>
+                  <p>{person.signal}</p>
+                  <small>Check the timing before you reach out.</small>
+                </div>
+              </div>}
+              {stage === 2 && <div className="tour-pair">
+                <div className="tour-card">
+                  <h3>Target audience</h3>
+                  <p>Sales leaders growing their teams who could use help training new hires.</p>
+                  <div className="tour-proof"><Target size={16} />Selected prospect</div>
+                  <button type="button" className="tour-person" onClick={() => go(1)}>
+                    <span className="tour-avatar">{person.initials}</span>
+                    <span className="flex-1"><strong>{person.name}</strong><small>{person.company}</small></span>
+                    Change
                   </button>
                 </div>
-                {next ? (
-                  <button type="button" className="meridian-short-link text-sm" onClick={() => goToStep(stage + 1)}>{next.title} <ArrowRight size={15} aria-hidden /></button>
-                ) : (
-                  <a className="meridian-short-link text-sm" href="#hero-live-search" onClick={(event) => {
-                    const brief = document.getElementById("preview-buyer-brief");
-                    if (!brief) return;
-                    event.preventDefault();
-                    brief.focus({ preventScroll: true });
-                    brief.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-                  }}>Try live prospect search <ArrowDown size={15} aria-hidden /></a>
-                )}
-              </div>
+                <div className="tour-card">
+                  <h3>Research brief</h3><p>{person.signal}</p>
+                  <small>Source · {person.source}</small>
+                  <div className="tour-proof"><PencilLine size={16} />Suggested opener</div>
+                  <p>{person.question}</p>
+                </div>
+              </div>}
+              {stage === 3 && <div className="tour-card tour-mail">
+                <p>To <strong>{person.name} · {person.company}</strong></p>
+                <h3>Onboarding new sales hires at {person.company}</h3>
+                <textarea aria-label="Edit sample email" value={drafts[selected]} onChange={e => setDrafts(drafts.map((draft, i) => i === selected ? e.target.value : draft))} />
+                <small>Try editing this sample. Changes stay in this demo and nothing is sent.</small>
+              </div>}
             </div>
           </div>
         </div>
       </div>
-      <figcaption id="dashboard-preview-caption" className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-inkmuted">
-        Meridian dashboard preview · Sample data
-        <button type="button" onClick={onOpen} className="meridian-short-link text-sm">Open workspace <ArrowUpRight size={14} aria-hidden /></button>
-      </figcaption>
     </figure>
   );
 }
