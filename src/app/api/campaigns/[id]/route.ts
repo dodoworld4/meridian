@@ -84,7 +84,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
       if (campaign.status === "archived" && data.status && data.status !== "archived") {
         const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
-        if (count >= membership.limits.campaigns) return null;
+        if (membership.plan !== "unlimited" && count >= membership.limits.campaigns) return null;
       }
       return tx.campaign.update({ where: { id: campaign.id }, data });
     });

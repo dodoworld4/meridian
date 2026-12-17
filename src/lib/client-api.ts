@@ -1,7 +1,7 @@
 "use client";
 
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
+export { parseLeadFile, parseLeadText, rowsToImport, type ParsedFile } from "./lead-import";
 import type { IcpAnalysis, ResearchBrief } from "@/lib/types";
 import type { CampaignFilters } from "@/lib/filters";
 
@@ -434,6 +434,29 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return data as T;
 }
 
+type ImportResult = { inserted: number; duplicates: number; skipped: number; truncated: number; errors: string[] };
+
+async function importLeadRows(id: string, rows: ImportRow[], onProgress?: (done: number, total: number) => void): Promise<ImportResult> {
+  const result: ImportResult = { inserted: 0, duplicates: 0, skipped: 0, truncated: 0, errors: [] };
+  for (let offset = 0; offset < rows.length; offset += 500) {
+    const batch = rows.slice(offset, offset + 500);
+    try {
+      const part = await request<ImportResult>(`/api/campaigns/${id}/import`, {
+        method: "POST", body: JSON.stringify({ rows: batch }),
+      });
+      result.inserted += part.inserted;
+      result.duplicates += part.duplicates;
+      result.skipped += part.skipped;
+      result.truncated += part.truncated;
+      result.errors.push(...part.errors.slice(0, Math.max(0, 5 - result.errors.length)));
+    } catch (err) {
+      throw new Error(`${result.inserted} leads saved before the import stopped. Retry the file to resume; existing leads will be skipped. ${err instanceof Error ? err.message : ""}`);
+    }
+    onProgress?.(offset + batch.length, rows.length);
+  }
+  return result;
+}
+
 export const api = {
   me: () => request<{ user: UserDto | null }>("/api/auth/me"),
   login: (email: string, password: string) =>
@@ -484,11 +507,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ count }),
     }),
-  importRows: (id: string, rows: ImportRow[]) =>
-    request<{ inserted: number; duplicates: number; skipped: number; truncated: number; errors: string[] }>(
-      `/api/campaigns/${id}/import`,
-      { method: "POST", body: JSON.stringify({ rows }) }
-    ),
+  importRows: importLeadRows,
   researchBatch: (id: string, prospectIds?: string[]) =>
     request<{ researched: number; results: { id: string; name: string; score: number; tier: string; ok: boolean; error?: string }[]; remaining: number }>(
       `/api/campaigns/${id}/research-batch`,
@@ -654,112 +673,6 @@ export const api = {
     request<{ lead: WaitlistLeadDto }>(`/api/waitlist/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   submitWaitlist: (payload: WaitlistSubmitPayload) => request<{ ok: boolean }>("/api/waitlist", { method: "POST", body: JSON.stringify(payload) }),
 };
-
-/* ---------------- parsing helpers ---------------- */
-
-const FIELD_ALIASES: Record<string, string[]> = {
-  name: ["name", "prospect name", "full name", "contact name", "lead name", "first name", "firstname", "contact", "person"],
-  company: ["company", "company name", "organization", "org", "account", "account name", "employer", "firm"],
-  title: ["title", "job title", "role", "position", "designation"],
-  email: ["email", "email address", "work email", "mail"],
-  phone: ["phone", "phone number", "mobile", "cell", "contact number"],
-  location: ["location", "city", "country", "region", "address", "state"],
-  industry: ["industry", "vertical", "sector"],
-  companySize: ["company size", "employees", "headcount", "size", "employee count"],
-  website: ["website", "url", "domain", "site", "company url"],
-  linkedinUrl: ["linkedin", "linkedin url", "linkedin profile", "profile"],
-};
-
-function normalizeKey(key: string): string {
-  return key.toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
-}
-
-export function mapColumn(field: string, headers: string[]): string | null {
-  const normalized = headers.map((h) => ({ raw: h, norm: normalizeKey(h) }));
-  const aliases = FIELD_ALIASES[field] || [field];
-  // exact alias match first
-  for (const alias of aliases) {
-    const hit = normalized.find((h) => h.norm === alias);
-    if (hit) return hit.raw;
-  }
-  // contains match second
-  for (const alias of aliases) {
-    const hit = normalized.find((h) => h.norm.includes(alias));
-    if (hit) return hit.raw;
-  }
-  return null;
-}
-
-export function rowsToImport(rows: Record<string, string>[], mapping: Record<string, string | null>): ImportRow[] {
-  return rows.map((row) => {
-    const out: ImportRow = {};
-    (Object.keys(mapping) as Array<keyof ImportRow>).forEach((field) => {
-      const col = mapping[field];
-      const value = col ? row[col]?.trim() : undefined;
-      if (value) out[field] = value;
-    });
-    return out;
-  });
-}
-
-export interface ParsedFile {
-  headers: string[];
-  rows: Record<string, string>[];
-  mapping: Record<string, string | null>;
-}
-
-export async function parseLeadFile(file: File): Promise<ParsedFile> {
-  const ext = file.name.toLowerCase().split(".").pop();
-  if (ext === "csv" || ext === "txt" || file.type === "text/csv") {
-    const text = await file.text();
-    return parseLeadText(text);
-  }
-  if (ext === "xlsx" || ext === "xls") {
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: "array" });
-    const sheet = wb.Sheets[wb.SheetNames[0]];
-    const json = XLSX.utils.sheet_to_json<Record<string, string>>(sheet, { defval: "", raw: false });
-    if (json.length === 0) throw new Error("The spreadsheet appears to be empty.");
-    const headers = Object.keys(json[0] || {});
-    const mapping: Record<string, string | null> = {};
-    for (const field of FIELD_LIST) {
-      mapping[field] = mapColumn(field, headers);
-    }
-    return { headers, rows: json, mapping };
-  }
-  throw new Error("Unsupported file type. Upload a .csv, .xlsx or .xls file.");
-}
-
-const FIELD_LIST = ["name", "company", "title", "email", "phone", "location", "industry", "companySize", "website", "linkedinUrl"] as const;
-
-/** Parse pasted CSV / TSV / pipe-separated text — delimiter is auto-detected. */
-export function parseLeadText(text: string): Promise<ParsedFile> {
-  return new Promise((resolve, reject) => {
-    Papa.parse<Record<string, string>>(text.trim(), {
-      header: true,
-      skipEmptyLines: "greedy",
-      transformHeader: (h) => h.trim(),
-      complete: (result) => {
-        const headers = (result.meta.fields || []).filter(Boolean) as string[];
-        if (headers.length === 0) {
-          reject(new Error("Could not detect headers. Make sure the first row contains column names like Prospect Name and Company Name."));
-          return;
-        }
-        const rows = result.data.filter((r) => Object.values(r).some((v) => (v || "").toString().trim() !== ""));
-        if (rows.length === 0) {
-          reject(new Error("No data rows found below the header row."));
-          return;
-        }
-        const mapping: Record<string, string | null> = {};
-        for (const field of FIELD_LIST) {
-          mapping[field] = mapColumn(field, headers);
-        }
-        resolve({ headers, rows, mapping });
-      },
-      error: (err: Error) => reject(new Error(`Parse error: ${err.message}`)),
-    });
-  });
-}
 
 /* ---------------- misc ---------------- */
 

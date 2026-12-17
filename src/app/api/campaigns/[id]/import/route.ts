@@ -1,98 +1,79 @@
+import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
+import { getPlan } from "@/lib/plans";
 import { importSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
-import { logAudit, logActivity, AUDIT } from "@/lib/audit";
+import { logAudit, AUDIT } from "@/lib/audit";
 
 export const runtime = "nodejs";
+
+const normalized = (value: string | null | undefined) => (value || "").trim().toLowerCase();
+const nameKey = (name: string, company: string | null | undefined) => JSON.stringify([normalized(name), normalized(company)]);
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
-
-  // 10 imports per 10 minutes per user
-  const limited = guard(req, { name: "campaign-import", max: 10, windowMs: 10 * 60 * 1000, userId: user.id, scope: "user" });
+  const limited = guard(req, { name: "campaign-import", max: 100, windowMs: 10 * 60 * 1000, userId: user.id, scope: "user" });
   if (limited) return limited;
 
-  const campaign = await db.campaign.findUnique({ where: { id } });
-  if (!campaign || campaign.userId !== user.id) {
-    return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
-  }
   try {
+    const campaign = await db.campaign.findUnique({ where: { id } });
+    if (!campaign || campaign.userId !== user.id) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
     const parsed = await parseBody(req, importSchema);
-    if (!parsed.ok) {
-      return NextResponse.json({ error: parsed.error }, { status: 400 });
-    }
-    const rows = parsed.data.rows;
-    const capped = rows.slice(0, 5000);
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const existing = await db.prospect.findMany({
       where: { campaignId: id },
-      select: { name: true, company: true, email: true },
+      select: { name: true, company: true, email: true, source: true },
     });
-    const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
-    const emails = new Set(existing.map((p) => (p.email || "").toLowerCase().trim()).filter(Boolean));
-
-    let inserted = 0;
-    let duplicates = 0;
-    let skipped = 0;
+    const keys = new Set(existing.map(p => nameKey(p.name, p.company)));
+    const emails = new Set(existing.map(p => normalized(p.email)).filter(Boolean));
+    const remaining = user.account?.plan === "unlimited" ? Number.MAX_SAFE_INTEGER : Math.max(0, getPlan(user.plan).csvLeadsPerCampaign - existing.filter(p => p.source === "csv").length);
+    let duplicates = 0, skipped = 0, truncated = 0;
     const errors: string[] = [];
-
-    for (const row of capped) {
-      const name = row.name;
-      const company = row.company || null;
-      if (!name && !company) {
+    const records: (Prisma.ProspectCreateManyInput & { id: string })[] = [];
+    for (const [index, row] of parsed.data.rows.entries()) {
+      if (!row.name) {
         skipped++;
+        if (errors.length < 5) errors.push("Data row " + (index + 1) + " has no prospect name.");
         continue;
       }
-      if (!name) {
-        errors.push(`Row without a prospect name (company: ${company || "unknown"}) was skipped.`);
-        skipped++;
-        continue;
-      }
-      const email = row.email || null;
-      // Dedupe by name+company OR by email when both sides have one
-      const key = `${name}|${company || ""}`.toLowerCase();
-      const emailKey = email ? email.toLowerCase() : "";
-      if (keys.has(key) || (emailKey && emails.has(emailKey))) {
-        duplicates++;
-        continue;
-      }
+      const key = nameKey(row.name, row.company);
+      const email = normalized(row.email);
+      if (keys.has(key) || (email && emails.has(email))) { duplicates++; continue; }
+      if (records.length >= remaining) { truncated++; continue; }
       keys.add(key);
-      if (emailKey) emails.add(emailKey);
-      const prospect = await db.prospect.create({
-        data: {
-          campaignId: id,
-          name: name.slice(0, 120),
-          company: company?.slice(0, 160) || null,
-          title: row.title?.slice(0, 160) || null,
-          email: email?.slice(0, 160) || null,
-          phone: row.phone?.slice(0, 60) || null,
-          location: row.location?.slice(0, 120) || null,
-          industry: row.industry?.slice(0, 120) || null,
-          companySize: row.companySize?.slice(0, 60) || null,
-          website: row.website?.slice(0, 200) || null,
-          linkedinUrl: row.linkedinUrl?.slice(0, 300) || null,
-          source: "csv",
-          status: "new",
-        },
+      if (email) emails.add(email);
+      records.push({
+        id: randomUUID(), campaignId: id, name: row.name, company: row.company || null,
+        title: row.title || null, email: row.email || null, phone: row.phone || null,
+        location: row.location || null, industry: row.industry || null, companySize: row.companySize || null,
+        website: row.website || null, linkedinUrl: row.linkedinUrl || null, source: "csv", status: "new",
       });
-      await logActivity(prospect.id, id, user.id, "created", `Imported from CSV/Excel`);
-      inserted++;
     }
-
-    const mix = campaign.sourceMix ? (campaign.sourceMix.includes("csv") ? campaign.sourceMix : `${campaign.sourceMix}, csv`) : "csv";
-    await db.campaign.update({
-      where: { id },
-      data: { sourceMix: mix, status: campaign.status === "draft" ? "active" : campaign.status },
-    });
-    await logAudit(user.id, AUDIT.CAMPAIGN_IMPORTED, `${campaign.name}: ${inserted} added, ${duplicates} duplicates`, req);
-
-    return NextResponse.json({ inserted, duplicates, skipped, truncated: Math.max(rows.length - capped.length, 0), errors: errors.slice(0, 5) });
+    // Bulk inserts avoid a database round trip for every lead and activity event.
+    // Keep chunks below database parameter limits, in one transaction for atomicity.
+    const operations: Prisma.PrismaPromise<unknown>[] = [];
+    for (let i = 0; i < records.length; i += 500) {
+      const chunk = records.slice(i, i + 500);
+      operations.push(db.prospect.createMany({ data: chunk }));
+      operations.push(db.activityEvent.createMany({ data: chunk.map(p => ({
+        prospectId: p.id, campaignId: id, userId: user.id, type: "created", message: "Imported from CSV/Excel",
+      })) }));
+    }
+    if (records.length) {
+      const mix = campaign.sourceMix ? (campaign.sourceMix.includes("csv") ? campaign.sourceMix : campaign.sourceMix + ", csv") : "csv";
+      operations.push(db.campaign.update({ where: { id }, data: { sourceMix: mix, status: campaign.status === "draft" ? "active" : campaign.status } }));
+      await db.$transaction(operations);
+    }
+    await logAudit(user.id, AUDIT.CAMPAIGN_IMPORTED, campaign.name + ": " + records.length + " added, " + duplicates + " duplicates", req);
+    return NextResponse.json({ inserted: records.length, duplicates, skipped, truncated, errors });
   } catch (err) {
     console.error("import error", err);
-    return NextResponse.json({ error: "Import failed. Please check the file format." }, { status: 500 });
+    return NextResponse.json({ error: "Import could not be saved. Please try again." }, { status: 500 });
   }
 }

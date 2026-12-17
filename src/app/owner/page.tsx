@@ -40,9 +40,9 @@ export default function OwnerPage() {
   }
   useEffect(() => { load(); }, []);
 
-  async function setAccountPlan(account: Account, plan: "trial" | "solo" | "team" | "enterprise") {
-    const expiry = plan === "trial" ? null : window.prompt(`Expiry date for ${plan} (YYYY-MM-DD). Activate only after payment is confirmed.`, new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
-    if (plan !== "trial" && !expiry) return;
+  async function setAccountPlan(account: Account, plan: "trial" | "solo" | "team" | "enterprise" | "unlimited") {
+    const expiry = plan === "trial" || plan === "unlimited" ? null : window.prompt(`Expiry date for ${plan} (YYYY-MM-DD). Activate only after payment is confirmed.`, new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
+    if (plan !== "trial" && plan !== "unlimited" && !expiry) return;
     const enterpriseBriefLimit = plan === "enterprise" ? Number(window.prompt("Monthly brief limit:", "1000")) : null;
     const enterpriseCampaignLimit = plan === "enterprise" ? Number(window.prompt("Active campaign limit:", "20")) : null;
     const enterpriseSeatLimit = plan === "enterprise" ? Number(window.prompt("User limit including admin:", "5")) : null;
@@ -109,8 +109,8 @@ export default function OwnerPage() {
         </div>
         {tab === "plans" && <section className="grid gap-3">{accounts.map((account) => <div key={account.id} style={{ ...box, padding: 18 }}>
           <strong>{account.users.map((u) => u.email).join(", ")}</strong>
-          <p className="mt-1 text-sm text-inkmuted">{account.plan} · expires {day(account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt || account.trialEndsAt)} · recent briefs {account.usage[0]?.briefs ?? 0}</p>
-          <div className="mt-3 flex flex-wrap gap-2">{(["trial", "solo", "team", "enterprise"] as const).map((plan) => <button key={plan} type="button" disabled={busy === account.id} onClick={() => void setAccountPlan(account, plan)} className="rounded-lg border border-line2 px-3 py-1.5 text-sm disabled:opacity-50">Set {plan}</button>)}</div>
+          <p className="mt-1 text-sm text-inkmuted">{account.plan} · {account.plan === "unlimited" ? "No expiry" : `expires ${day(account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt || account.trialEndsAt)}`} · recent briefs {account.usage[0]?.briefs ?? 0}</p>
+          <div className="mt-3 flex flex-wrap gap-2">{(["trial", "solo", "team", "enterprise", "unlimited"] as const).map((plan) => <button key={plan} type="button" disabled={busy === account.id} onClick={() => void setAccountPlan(account, plan)} className="rounded-lg border border-line2 px-3 py-1.5 text-sm disabled:opacity-50">Set {plan}</button>)}</div>
         </div>)}</section>}
         {tab === "sales" && <section className="grid gap-3">{salesRequests.map((request) => <div key={request.id} style={{ ...box, padding: 18 }}><strong>{request.name} · {request.company}</strong><p className="text-sm text-inkmuted">{request.email} · {request.teamSize} people · {day(request.createdAt)}</p><p className="mt-2 whitespace-pre-wrap">{request.message}</p></div>)}</section>}
         {(tab === "users" || tab === "waitlist") && <><h2 className="mt-5 text-xl font-semibold">{tab === "users" ? "Registered users" : "Waitlist applicants"}</h2>

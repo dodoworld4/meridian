@@ -1,11 +1,12 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
-export type AccountPlan = "trial" | "solo" | "team" | "enterprise";
+export type AccountPlan = "trial" | "solo" | "team" | "enterprise" | "unlimited";
 export const PLAN_LIMITS = {
   trial: { campaigns: 1, briefs: 20, seats: 1 },
   solo: { campaigns: 3, briefs: 200, seats: 1 },
   team: { campaigns: 10, briefs: 750, seats: 3 },
+  unlimited: { campaigns: Number.MAX_SAFE_INTEGER, briefs: Number.MAX_SAFE_INTEGER, seats: 1 },
 } as const;
 
 export async function accountForUser(userId: string) {
@@ -14,7 +15,7 @@ export async function accountForUser(userId: string) {
   const account = user.account;
   const plan = account.plan as AccountPlan;
   const defaults = plan === "enterprise" ? null : PLAN_LIMITS[plan as keyof typeof PLAN_LIMITS] ?? PLAN_LIMITS.trial;
-  const expiresAt = plan === "trial" ? account.trialEndsAt : account.planExpiresAt;
+  const expiresAt = plan === "unlimited" ? null : plan === "trial" ? account.trialEndsAt : account.planExpiresAt;
   return {
     user, account, plan, role: user.accountRole,
     active: !expiresAt || expiresAt > new Date(),
@@ -41,13 +42,13 @@ export async function reserveBrief(accountId: string) {
       `SELECT "plan", "trialEndsAt", "planExpiresAt", "enterpriseBriefLimit" FROM "Account" WHERE "id" = ${accountId} FOR UPDATE`;
     const account = rows[0];
     if (!account) return { ok: false, reason: "Account not found." };
-    const expiry = account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt;
+    const expiry = account.plan === "unlimited" ? null : account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt;
     if (expiry && expiry <= new Date()) return { ok: false, reason: "Your plan has expired. Choose a plan to continue researching." };
     const limit = account.plan === "enterprise" ? account.enterpriseBriefLimit ?? 0 : PLAN_LIMITS[account.plan as keyof typeof PLAN_LIMITS]?.briefs ?? 0;
     const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
     const usage = account.plan === "trial" ? await tx.accountUsage.aggregate({where:{accountId},_sum:{briefs:true}}) : null;
     const used = usage?._sum.briefs ?? (await tx.accountUsage.findUnique({where:{accountId_month:{accountId,month}}}))?.briefs ?? 0;
-    if (used >= limit) return { ok: false, reason: "Research brief limit reached. Choose a plan to continue." };
+    if (account.plan !== "unlimited" && used >= limit) return { ok: false, reason: "Research brief limit reached. Choose a plan to continue." };
     await tx.accountUsage.upsert({where:{accountId_month:{accountId,month}},create:{accountId,month,briefs:1},update:{briefs:{increment:1}}});
     return {ok:true,month};
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
