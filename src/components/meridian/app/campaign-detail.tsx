@@ -1,5 +1,6 @@
 "use client";
 
+import { EvidenceText } from "@/components/meridian/evidence-text";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -50,7 +51,6 @@ import SignalsPanel from "@/components/meridian/app/signals-panel";
 import BookingTab from "@/components/meridian/app/booking-tab";
 import { useUiStore } from "@/components/meridian/app/store";
 import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type UserDto, type OutreachDto } from "@/lib/client-api";
-import { PLANS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 const CSV_FIELD_LABELS: Record<string, string> = {
@@ -778,7 +778,7 @@ function AddLeadsDialog({
   onStartResearch: (targets: ProspectDto[]) => void;
 }) {
   const { toast } = useToast();
-  const plan = PLANS[(user.plan as keyof typeof PLANS) in PLANS ? (user.plan as keyof typeof PLANS) : "free"];
+  const plan = { aiLeadsPerCampaign: 75, integrations: true };
   const [tab, setTab] = useState<"ai" | "csv" | "integrations" | "manual">("ai");
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [intCount, setIntCount] = useState(10);
@@ -1253,7 +1253,7 @@ function CampaignPreviewEvidence({ value, brief }: { value: string; brief: strin
     <details className="mb-4 rounded-xl border border-line bg-panel p-4">
       <summary className="cursor-pointer text-sm font-medium">Original research brief and source</summary>
       <p className="mt-3 text-sm">{brief}</p>
-      <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm text-inkmuted">{evidence.excerpt}</blockquote>
+      <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm text-inkmuted"><EvidenceText>{evidence.excerpt}</EvidenceText></blockquote>
       <a className="mt-3 inline-block text-sm text-gold underline" href={evidence.source.url} target="_blank" rel="noreferrer">
         {evidence.source.title || "Open research source"}
       </a>

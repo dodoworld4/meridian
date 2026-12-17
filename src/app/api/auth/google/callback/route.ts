@@ -106,6 +106,7 @@ export async function GET(req: NextRequest) {
             /* Random unusable hash — the password path stays inert for Google-only accounts. */
             passwordHash: `google:${randomBytes(32).toString("hex")}`,
             plan: "free",
+            account: { create: { plan: "trial", trialEndsAt: new Date(Date.now() + 7 * 86400000) } },
             lastLoginAt: new Date(),
           },
         });

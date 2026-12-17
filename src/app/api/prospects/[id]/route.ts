@@ -4,6 +4,7 @@ import { getSessionUser, unauthorized } from "@/lib/auth";
 import { prospectUpdateSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
+import { accountForUser } from "@/lib/account";
 
 export const runtime = "nodejs";
 
@@ -19,11 +20,13 @@ const STATUS_LABELS: Record<string, string> = {
 async function getOwnedProspect(req: NextRequest, id: string) {
   const user = await getSessionUser(req);
   if (!user) return { error: unauthorized() as NextResponse, user: null };
-  const prospect = await db.prospect.findUnique({ where: { id }, include: { campaign: true } });
-  if (!prospect || prospect.campaign.userId !== user.id) {
+  const membership = await accountForUser(user.id);
+  const prospect = await db.prospect.findUnique({ where: { id }, include: { campaign: { include: { shares: true } } } });
+  if (!prospect || !membership || prospect.campaign.accountId !== membership.account.id ||
+    (membership.role !== "ADMIN" && prospect.ownerId !== user.id && !prospect.campaign.shares.some((share) => share.userId === user.id))) {
     return { error: NextResponse.json({ error: "Prospect not found." }, { status: 404 }), user: null };
   }
-  return { prospect, user };
+  return { prospect, user, membership };
 }
 
 /** Prospect detail + pipeline timeline (activity events). */
@@ -43,8 +46,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { prospect, user, error } = await getOwnedProspect(req, id);
+  const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
+  if (membership?.role !== "ADMIN" && prospect.ownerId !== user.id) return NextResponse.json({ error: "This lead is view only." }, { status: 403 });
 
   const limited = guard(req, { name: "prospect-update", max: 60, windowMs: 10 * 60 * 1000, userId: user.id, scope: "user" });
   if (limited) return limited;
@@ -54,6 +58,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
   const body = parsed.data;
+  if (membership?.role !== "ADMIN" && (body.email !== undefined || body.phone !== undefined || body.watched !== undefined)) {
+    return NextResponse.json({ error: "Members can update only status and notes." }, { status: 403 });
+  }
 
   try {
     const data: { status?: string; notes?: string; contactedAt?: Date; watchedAt?: Date | null; email?: string | null; phone?: string | null } = {};
@@ -80,8 +87,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { prospect, user, error } = await getOwnedProspect(req, id);
+  const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
+  if (membership?.role !== "ADMIN") return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   await db.prospect.delete({ where: { id: prospect.id } });
   await logAudit(user.id, AUDIT.PROSPECT_DELETED, `${prospect.name} (${prospect.company || "unknown"})`, req);
   return NextResponse.json({ ok: true });

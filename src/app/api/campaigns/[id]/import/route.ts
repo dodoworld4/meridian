@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { getPlan } from "@/lib/plans";
 import { importSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
@@ -27,8 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
     const rows = parsed.data.rows;
-    const plan = getPlan(user.plan);
-    const capped = rows.slice(0, plan.csvLeadsPerCampaign);
+    const capped = rows.slice(0, 5000);
 
     const existing = await db.prospect.findMany({
       where: { campaignId: id },

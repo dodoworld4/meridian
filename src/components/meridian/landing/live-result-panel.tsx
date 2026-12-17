@@ -1,77 +1,70 @@
-import type { ReactNode } from "react";
-import { ArrowUpRight, FileText, Link2, Search, UserRound } from "lucide-react";
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { ArrowUpRight, Check, ChevronDown, FileText, Search, UserRound } from "lucide-react";
 import type { PreviewResult } from "@/lib/research-handoff";
 import { MeridianLogo } from "./logo";
 
 export default function LiveResultPanel({ result, busy, error, action }: {
-  result: PreviewResult | null;
-  busy: boolean;
-  error: string;
-  action: ReactNode;
+  result: PreviewResult | null; busy: boolean; error: string; action: ReactNode;
 }) {
+  const [selection, setSelection] = useState<{ result: PreviewResult | null; index: number }>({ result: null, index: 0 });
+  const selected = selection.result === result ? selection.index : 0;
+  const people = result?.kind === "prospect" || result?.kind === "candidate" ? [result, ...(result.additional ?? []), ...(result.candidates ?? [])] : [];
+  const active = people[selected] ?? people[0];
   const sample = !busy && !result && !error;
-
   return (
     <section className="meridian-live-panel" aria-label="Prospect research workspace">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+      <div className="result-panel-header">
         <MeridianLogo size={22} />
-        <span className="meridian-result-label">{sample ? "Sample prospect" : "Live research"}</span>
+        <span className="meridian-result-label">{sample ? "Example result" : "Live research"}</span>
       </div>
-      <div className="flex items-center gap-2 border-b border-line bg-bg2 px-4 py-3 text-sm font-semibold sm:px-6">
-        <Search size={16} aria-hidden /> Prospect research
-      </div>
-      <div aria-live="polite" aria-busy={busy} className="p-4 sm:p-6">
-        {busy ? (
-          <div className="meridian-live-arrival">
-            <h2 className="text-xl font-semibold">Searching public sources</h2>
-            <p className="mt-2 text-sm text-inkmuted">Looking for a named prospect and evidence of a fit.</p>
-            <div className="workspace-scan mt-4" aria-hidden="true" />
-            <div className="meridian-result-skeleton mt-5" aria-hidden="true"><i /><i /><i /></div>
+      <div className="result-panel-title"><Search size={16} aria-hidden /> Prospect research</div>
+      <div aria-live="polite" aria-busy={busy} className="result-panel-body">
+        {busy ? <div className="meridian-live-arrival">
+          <h2>Searching public sources</h2>
+          <p>Looking for named prospects and supporting evidence.</p>
+          <div className="workspace-scan mt-4" aria-hidden="true" />
+          <div className="meridian-result-skeleton mt-5" aria-hidden="true"><i /><i /><i /></div>
+        </div> : error && !result ? <div className="meridian-live-arrival">
+          <h2>Search could not complete</h2><p>{error}</p>
+        </div> : result?.kind === "empty" ? <div className="meridian-live-arrival">
+          <h2>No verified named match found</h2>
+          <p>{result.explanation || "Try a narrower search or request a manually reviewed sample."}</p>{action}
+        </div> : result?.kind === "source" ? <div>
+          <h2>Relevant public source</h2><p>No named prospect was confirmed.</p>
+          <a href={result.source.url} target="_blank" rel="noreferrer">{result.source.title || "Open source"} <ArrowUpRight size={14} /></a>
+        </div> : <div className="meridian-live-arrival">
+          {people.length > 1 && <div className="result-person-tabs" role="group" aria-label="Choose a prospect">
+            {people.map((p, i) => <button key={p.name + p.company} type="button" aria-pressed={active === p} onClick={() => setSelection({ result, index: i })}>Prospect {i + 1}</button>)}
+          </div>}
+          <div className="result-person">
+            <span className="meridian-result-avatar"><UserRound size={22} aria-hidden /></span>
+            <div><h2>{active?.name ?? "Avery Shah"}</h2><p>{active?.role ?? "VP of Sales"} · {active?.company ?? "Example Studio"}</p></div>
           </div>
-        ) : error && !result ? (
-          <div className="meridian-live-arrival">
-            <h2 className="text-xl font-semibold">Search could not complete</h2>
-            <p className="mt-2 text-base text-inkmuted">{error}</p>
+          {active?.kind === "candidate" && <p className="result-note"><strong>Promising prospect · needs verification</strong></p>}
+          <div className="result-summary">
+            <span className="result-section-label"><Check size={15} aria-hidden /> {sample ? "Example fit" : "Why this prospect"}</span>
+            {active ? <ul>{active.fit.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}</ul> : <p>Sales leader at a team expanding its account executive function.</p>}
           </div>
-        ) : result?.kind === "empty" ? (
-          <div className="meridian-live-arrival">
-            <h2 className="text-xl font-semibold">No usable sources found</h2>
-            <p className="mt-2 text-sm text-inkmuted">Try a more specific role, industry, or company.</p>
-            {action}
+          <div className="result-summary">
+            <span className="result-section-label"><FileText size={15} aria-hidden /> Suggested opener</span>
+            <p>{active?.opener ?? (sample ? "How are you helping your new reps get ready for their first calls?" : "No opener available yet.")}</p>
           </div>
-        ) : (
-          <div key={result?.kind === "prospect" ? result.name : result?.kind ?? "sample"} className="meridian-live-arrival">
-            {result?.kind === "source" ? (
-              <>
-                <h2 className="text-xl font-semibold">Relevant public source</h2>
-                <p className="mt-1 text-sm text-inkmuted">The search found evidence but did not confirm a named match.</p>
-              </>
-            ) : (
-              <div className="flex items-center gap-3">
-                <span className="meridian-result-avatar"><UserRound size={22} aria-hidden /></span>
-                <div className="min-w-0">
-                  <h2 className="break-words text-2xl font-semibold tracking-tight">{result?.name ?? "Avery Shah"}</h2>
-                  <p className="mt-1 break-words text-sm text-inkmuted">{result ? result.role + " · " + result.company : "VP of Sales · Example Studio"}</p>
-                </div>
-              </div>
-            )}
-            <div className="meridian-result-block mt-5">
-              <h3 className="flex items-center gap-2 text-sm font-semibold"><Link2 size={16} aria-hidden /> {sample ? "Sample source excerpt" : "Public evidence"}</h3>
-              <blockquote className="mt-2 break-words border-l-2 pl-3 text-base leading-relaxed text-inkmuted">{result?.excerpt ?? "We're hiring three account executives to expand our sales team."}</blockquote>
-              {result && <a className="meridian-result-source mt-3 inline-flex items-center gap-1.5 break-words text-sm font-semibold underline underline-offset-4" href={result.source.url} target="_blank" rel="noreferrer">{result.source.title || "Open source"} <ArrowUpRight size={14} className="shrink-0" aria-hidden /></a>}
-              {sample && <p className="mt-2 text-xs text-inkmuted">Example Studio careers page · Illustrative</p>}
+          <div className="result-summary"><span className="result-section-label">Evidence checklist</span><ul><li>Named person, role and company · source available</li>{active?.missing?.map((reason, i) => <li key={i}>Needs verification · {reason}</li>)}{active?.evidence?.map((e, i) => <li key={i}>Verified · <a href={e.url} target="_blank" rel="noreferrer">{e.quote}</a></li>)}</ul></div>
+          <details className="result-evidence">
+            <summary>Sources and evidence <ChevronDown size={16} aria-hidden /></summary>
+            <div>
+              <p>{active?.excerpt ?? "We’re hiring three account executives to expand our sales team."}</p>
+              {active && <a href={active.source.url} target="_blank" rel="noreferrer">{active.source.title || "Open source"} <ArrowUpRight size={14} /></a>}
+              {active?.evidence?.map((e, i) => <div key={e.url + i}><p>{e.quote}</p><a href={e.url} target="_blank" rel="noreferrer">{e.title || "Open source"} <ArrowUpRight size={14} /></a></div>)}
+              {sample && <small>Illustrative example</small>}
             </div>
-            {result?.kind === "prospect" && <div className="meridian-result-block mt-3">
-              <h3 className="text-sm font-semibold">Possible fit</h3>
-              <p className="mt-2 break-words text-base leading-relaxed text-inkmuted">{result.fit}</p>
-            </div>}
-            {sample && <div className="meridian-result-block mt-3">
-              <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText size={16} aria-hidden /> Sample draft opener</h3>
-              <p className="mt-2 text-base leading-relaxed text-inkmuted">Hi Avery, I saw you’re hiring three account executives. How are you helping new reps get ready for their first calls?</p>
-            </div>}
-            {action}
-          </div>
-        )}
+          </details>
+          {active && <p className="result-note">Review sources and confirm the current role before outreach.</p>}
+          {result?.explanation && <p className="result-note">{result.explanation}</p>}
+          {action}
+        </div>}
       </div>
     </section>
   );

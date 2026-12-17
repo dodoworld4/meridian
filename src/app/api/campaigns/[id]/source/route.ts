@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { analyzeIcp, generateProspects } from "@/lib/ai";
-import { getPlan } from "@/lib/plans";
-import { getWorkspaceUsage, reserveWorkspaceUsage, usageMonth } from "@/lib/workspace-usage";
 import type { IcpAnalysis } from "@/lib/types";
 import { sourceCountSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
@@ -27,18 +25,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!campaign || campaign.userId !== user.id) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
+  if (campaign.status === "archived") return NextResponse.json({ error: "Unarchive this campaign before sourcing leads." }, { status: 409 });
   try {
     const parsed = await parseBody(req, sourceCountSchema);
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
-    const plan = getPlan(user.plan);
-    const month = usageMonth();
-    const monthlyLimit = plan.monthlyWebProspects;
-    const remaining = monthlyLimit === undefined ? plan.aiLeadsPerCampaign :
-      monthlyLimit - (await getWorkspaceUsage(user.id, month)).webSourced;
-    if (remaining <= 0) return NextResponse.json({ error: "You’ve reached your web-sourced prospect limit for this month." }, { status: 429 });
-    const requested = Math.min(parsed.data.count || plan.aiLeadsPerCampaign, plan.aiLeadsPerCampaign, remaining);
+    const requested = Math.min(parsed.data.count || 10, 75);
 
     // Parse or (re)build ICP
     let icp: IcpAnalysis | null = null;
@@ -50,11 +43,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
     }
     if (!icp || !icp.searchQueries?.length) {
-      icp = await analyzeIcp(campaign.name, campaign.brief);
+      icp = await analyzeIcp(campaign.name, campaign.brief, null, req.headers);
       if (!icp) {
-        return NextResponse.json({ error: "AI could not understand the brief. Edit the campaign brief and try again." }, { status: 502 });
+        return NextResponse.json({ error: "The research provider could not process your brief. Please retry shortly." }, { status: 502 });
       }
-      await db.campaign.update({ where: { id }, data: { icpJson: JSON.stringify(icp) } });
+      // Keep the lightweight web query plan separate from full campaign analysis.
     }
 
     // Dedupe against existing prospects (name+company, and email when present)
@@ -65,19 +58,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
     const emails = new Set(existing.map((p) => (p.email || "").toLowerCase().trim()).filter(Boolean));
 
-    const candidates = await generateProspects(icp, requested, keys);
-    let finalCandidates = candidates;
-    if (finalCandidates.length === 0 && campaign.icpJson) {
-      // The cached ICP was built under an older prompt — its search queries are
-      // often over-strict (site:-locked) and surface pages that never expose
-      // public emails. Re-analyze once with the current prompt and try again
-      // inside the same request budget.
-      const rebuilt = await analyzeIcp(campaign.name, campaign.brief);
-      if (rebuilt?.searchQueries?.length) {
-        await db.campaign.update({ where: { id }, data: { icpJson: JSON.stringify(rebuilt) } });
-        finalCandidates = await generateProspects(rebuilt, requested, keys);
-      }
-    }
+    const finalCandidates = await generateProspects(icp, requested, keys, req.headers);
     if (finalCandidates.length === 0) {
       return NextResponse.json(
         { error: "No matching prospects surfaced from the web results. Try broadening the industries, job titles or target region." },
@@ -107,7 +88,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           select: { id: true },
         });
         if (existingProspect) return "duplicate" as const;
-        if (monthlyLimit !== undefined && !await reserveWorkspaceUsage(tx, user.id, month, "webSourced", monthlyLimit)) return null;
         return tx.prospect.create({
         data: {
           campaignId: id,
@@ -130,7 +110,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         });
       });
       if (prospect === "duplicate") continue;
-      if (!prospect) break;
       await logActivity(
         prospect.id,
         id,
@@ -141,9 +120,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       created.push(prospect);
     }
 
-    if (!created.length && monthlyLimit !== undefined && (await getWorkspaceUsage(user.id, month)).webSourced >= monthlyLimit) {
-      return NextResponse.json({ error: "You’ve reached your web-sourced prospect limit for this month." }, { status: 429 });
-    }
     const mix = campaign.sourceMix ? `${campaign.sourceMix}, ai` : "ai";
     await db.campaign.update({ where: { id }, data: { sourceMix: mix, status: "active" } });
     await logAudit(user.id, AUDIT.CAMPAIGN_AI_SOURCED, `${campaign.name}: ${created.length} leads`, req);
@@ -151,7 +127,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       prospects: created,
       found: created.length,
       requested,
-      planLimit: plan.aiLeadsPerCampaign,
+      planLimit: 75,
       emailOnly: false,
     });
   } catch (err) {

@@ -109,16 +109,16 @@ void main() {
 
   /* --- scrolling pushes a travelling wave through the silk --- */
   if (sv > 0.002) {
-    float travel = t * (1.4 + sv * 6.5) * (sd >= 0.0 ? 1.0 : -1.0);
+    float travel = t * 1.4;
     float w1 = sin(ps.y * 5.2 - travel + ps.x * 2.3);
     float w2 = sin(ps.y * 9.4 + travel * 1.35 - ps.x * 3.1);
     float wave = w1 * 0.62 + w2 * 0.38;
-    ps += vec2(wave * sv * 0.11, wave * sv * 0.05);
+    ps += vec2(wave * sv * 0.075, wave * sv * 0.035) * sd;
   }
 
   /* --- the cursor pushes the fluid: bend the sampling domain --- */
   vec2 m = (uMouse - 0.5 * res) / res.y;
-  vec2 dm = ps - m;
+  vec2 dm = p - m;
   float md = length(dm);
   float reach = exp(-md * md * 14.0);
   vec2 radial = dm / max(md, 1e-4);
@@ -126,7 +126,7 @@ void main() {
   vec2 pw = ps - warp;
 
   /* --- slow flow: the whole sky drifts like deep water; scroll accelerates it --- */
-  float ft = t * 0.05 + sv * 0.9;
+  float ft = t * 0.05;
   vec2 q = vec2(fbm(pw * 1.4 + vec2(0.0, ft)), fbm(pw * 1.4 + vec2(5.2, 1.3 - ft)));
   float flow = fbm(pw * 1.6 + 2.4 * q + vec2(ft * 0.8, -ft * 0.5));
 
@@ -153,7 +153,7 @@ void main() {
   /* --- cinematic vignette + fine grain --- */
   float vig = 1.0 - 0.34 * length(p * vec2(0.70, 1.05));
   col *= vig;
-  col += (hash21(gl_FragCoord.xy + fract(t) * 7.0) - 0.5) * 0.020;
+  col += (hash21(gl_FragCoord.xy) - 0.5) * 0.020;
 
   col = pow(max(col, vec3(0.0)), vec3(0.94));
   gl_FragColor = vec4(col, 1.0);
@@ -273,7 +273,7 @@ export function ScrollSilk() {
       last = now;
 
       /* --- smoothed cursor follow --- */
-      const kf = 1 - Math.exp(-dt * 9);
+      const kf = 1 - Math.exp(-dt * 6);
       if (mouse.tx > -9000) {
         if (mouse.sx < -9000) {
           mouse.sx = mouse.tx;
@@ -319,8 +319,8 @@ export function ScrollSilk() {
 
       /* ~0.22 viewport per frame reads as a firm scroll */
       const instVel = Math.min(1.6, Math.abs(dyS) / (window.innerHeight * 0.22));
-      const kUp = 1 - Math.exp(-dt * 13);
-      const kDown = 1 - Math.exp(-dt * 3.4);
+      const kUp = 1 - Math.exp(-dt * 5);
+      const kDown = 1 - Math.exp(-dt * 2.2);
       scroll.svel += (instVel - scroll.svel) * (instVel > scroll.svel ? kUp : kDown);
       if (Math.abs(dyS) > 0.5) {
         const tdir = dyS > 0 ? 1 : -1;

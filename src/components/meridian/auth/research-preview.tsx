@@ -1,5 +1,6 @@
 "use client";
 
+import { EvidenceText } from "@/components/meridian/evidence-text";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,8 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
   examples?: ReadonlyArray<{ label: string; brief: string }>;
 }) {
   const [brief, setBrief] = useState("");
+  const [useTargeting, setUseTargeting] = useState(false);
+  const [targeting, setTargeting] = useState({ role: "", location: "", industry: "", size: "any", hiring: false });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Preview | null>(null);
   const [error, setError] = useState("");
@@ -41,8 +44,8 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
       const response = await fetch("/api/research-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brief }),
-        signal: AbortSignal.timeout(25_000),
+        body: JSON.stringify({ brief, single: !previewLayout, targeting: useTargeting ? targeting : undefined }),
+        signal: AbortSignal.timeout(54_000),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not run the preview.");
@@ -76,15 +79,25 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
             ))}
           </div>
         )}
+        <fieldset disabled={busy} className="mt-4 rounded-lg border border-line p-3">
+          <legend className="text-sm font-semibold">Targeting</legend>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={useTargeting} onChange={e => { setUseTargeting(e.target.checked); setResult(null); }} />Set buyer filters</label>
+          {useTargeting && <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <p className="col-span-full text-xs text-inkmuted">These filters replace the targeting in your description. Leave hiring unchecked to search regardless of hiring activity.</p>
+            {(["role", "location", "industry"] as const).map(key => <label key={key} className="text-sm capitalize">{key}{key === "industry" ? " (optional)" : ""}<input className="mt-1 block w-full rounded border border-line bg-bg2 p-2 text-ink" required={key !== "industry"} maxLength={80} value={targeting[key]} onChange={e => { setTargeting({ ...targeting, [key]: e.target.value }); setResult(null); }} /></label>)}
+            <label className="text-sm">Employees<select className="mt-1 block w-full rounded border border-line bg-bg2 p-2 text-ink" value={targeting.size} onChange={e => { setTargeting({ ...targeting, size: e.target.value }); setResult(null); }}><option value="any">Any size</option><option value="50-200">50–200</option><option value="200-1000">200–1,000</option><option value="1000-5000">1,000–5,000</option></select></label>
+            <label className="col-span-full flex items-center gap-2 text-sm"><input type="checkbox" checked={targeting.hiring} onChange={e => { setTargeting({ ...targeting, hiring: e.target.checked }); setResult(null); }} />Require recent hiring evidence</label>
+          </div>}
+        </fieldset>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : "Find a prospect"}</Button>
+          <Button type="submit" disabled={busy}><Search size={16} aria-hidden="true" /> {busy ? "Searching public sources…" : previewLayout ? "Find up to 3 prospects" : "Find a prospect"}</Button>
           {!previewLayout && <button type="button" className="inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4 lg:hidden" onClick={onContinue}>Skip to account form <ArrowDown size={13} aria-hidden="true" /></button>}
         </div>
       </form>
       {error && <p role="alert" className="mt-4 text-sm text-ink">{error}</p>}
     </>
   );
-  const continueAction = result ? (
+  const continueAction = result?.kind === "prospect" ? (
     <Button type="button" className="mt-4" onClick={() => {
           try {
             if (!result) return;
@@ -95,7 +108,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
             setError("Allow session storage in this browser to carry your preview into the workspace.");
           }
         }}>{signedIn ? "Continue in workspace" : "Keep this search and continue"}</Button>
-  ) : null;
+  ) : result ? <a href="/research/managed#managed-research" className="mt-4 inline-block text-gold underline">Request three manually reviewed prospects</a> : null;
 
   if (previewLayout) return previewLayout({ form: searchForm, result, busy, error, action: continueAction });
 
@@ -106,7 +119,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
       {searchForm}
       {busy && <p role="status" className="mt-4 text-sm text-inkmuted">Looking for a named match and source evidence.</p>}
       {result && <div aria-live="polite" className="mt-4 rounded-xl border border-line bg-panel p-4">
-        {result.kind === "empty" ? <p className="text-sm text-inkmuted">No usable sources turned up. Try a more specific buyer role or industry.</p> : (
+        {result.kind === "empty" ? <p className="text-sm text-inkmuted">{result.explanation || "No verified named match found. Try a narrower search or request a managed sample."}</p> : (
           <>
             {result.kind === "prospect" ? (
               <><h3 className="text-lg font-semibold text-ink">{result.name}</h3>
@@ -116,15 +129,17 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
               <><h3 className="font-semibold text-ink">Relevant public source</h3>
               <p className="mt-1 text-xs text-inkmuted">The search surfaced evidence but did not confirm a named match.</p></>
             )}
-            <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted">{result.excerpt}</blockquote>
+            {result.kind === "prospect" && result.opener && <p className="mt-3 text-sm text-ink">Suggested opener: {result.opener}</p>}
+            <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted"><EvidenceText>{result.excerpt}</EvidenceText></blockquote>
             <a href={result.source.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4">
               {result.source.title || "Open source"} <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
             </a>
             
           </>
         )}
+        {result.kind === "prospect" && result.explanation && <p className="mt-3 text-sm text-inkmuted">{result.explanation}</p>}
         {continueAction}
-        {!signedIn && <p className="mt-2 text-xs text-inkmuted">Sign in or create an account in this tab to pick up here.</p>}
+        {!signedIn && result.kind === "prospect" && <p className="mt-2 text-xs text-inkmuted">Sign in or create an account in this tab to pick up here.</p>}
       </div>}
     </section>
   );

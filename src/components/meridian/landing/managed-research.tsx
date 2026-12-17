@@ -38,10 +38,12 @@ export function ManagedResearch() {
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2">
         <div>
           <p className="mb-3 text-sm font-medium text-gold">Meridian Intelligence</p>
-          <h2 className="font-serif text-4xl sm:text-5xl">Managed B2B prospect research</h2>
+          <h2 className="font-serif text-4xl sm:text-5xl">Three prospects. Reviewed for your brief.</h2>
           <p className="mt-5 max-w-lg text-inkmuted">
             Tell us what you sell and who you want to reach. Get a manually reviewed list of named decision-makers with their role, company, a public contact route and sourced evidence for why they fit.
           </p>
+          <ul className="mt-5 space-y-2 text-inkmuted"><li>Named person, role, and company</li><li>Match explanation with source links</li><li>Suggested opener, with assumptions marked</li></ul>
+          <p className="mt-4 text-sm text-inkmuted">A managed service, not an instant result. We review your brief and confirm scope and delivery timing by email. No account or payment required.</p>
           <p className="mt-6 text-lg text-gold">{researchOffers.sample.prospects} manually reviewed prospects free</p>
         </div>
         {reference ? (
@@ -57,6 +59,7 @@ export function ManagedResearch() {
             <label>What do you sell?<textarea className={inputClass} name="product" required minLength={10} maxLength={1500} rows={2} /></label>
             <label>Which people should we research?<textarea className={inputClass} name="audience" placeholder="Target job titles, seniority, industries, regions and exclusions" required minLength={10} maxLength={1500} rows={3} /></label>
             <div hidden aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>
+            <p className="text-xs text-inkmuted">We use these details to review and respond to your request. <a href="/privacy" className="underline">Privacy Policy</a></p>
             {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
             <button disabled={busy} className="rounded-full bg-primary px-5 py-3 font-medium text-primary-foreground disabled:opacity-60">
               {busy ? "Submitting…" : "Request the free sample"}

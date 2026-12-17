@@ -28,7 +28,10 @@ export default function LandingPage({ onNavigate, signedIn }: {
       <SotyNav onNavigate={onNavigate} />
 
       <main className="relative z-10">
-        <SotyHero onNavigate={onNavigate}>
+        <SotyHero onNavigate={onNavigate} />
+        <section aria-label="Optional live research preview">
+          <h2 className="pt-10 text-center text-2xl font-semibold text-white">Find up to 3 prospects free</h2>
+          <p className="mx-auto mt-3 max-w-xl px-5 text-center text-white/80">Describe your buyer. We’ll show up to three people with sources and suggested openers. Check any unverified criteria before outreach.</p>
           <div id="hero-live-search" className="relative z-10 mx-auto w-full max-w-2xl scroll-mt-24 px-5 pb-10 sm:px-8">
             <ResearchPreview examples={buyerExamples} signedIn={signedIn}
               onContinue={() => onNavigate(signedIn ? "app" : "signup")}
@@ -37,6 +40,7 @@ export default function LandingPage({ onNavigate, signedIn }: {
                   {form}
                   {(result || busy || error) && (
                     <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
+                      {(result?.kind === "prospect" || result?.kind === "candidate") && <p className="result-count">{1 + (result.additional?.length ?? 0)} of 3 {result.kind === "candidate" ? "promising prospects · verification needed" : "verified prospects found"}</p>}
                       <LiveResultPanel result={result} busy={busy} error={error} action={action} />
                     </div>
                   )}
@@ -44,13 +48,13 @@ export default function LandingPage({ onNavigate, signedIn }: {
               )}
             />
           </div>
-        </SotyHero>
+        </section>
+        <ManagedResearch />
         <VelocitySkew>
           <RoyalTicker />
           <ProductBand onNavigate={onNavigate} />
           <FlowBand />
           <CommandBand />
-          <ManagedResearch />
           <SotyPricing onNavigate={onNavigate} />
           <SotyFaq />
         </VelocitySkew>

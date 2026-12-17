@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { researchExportFields } from "@/lib/research-export";
 import { csvEscape } from "@/lib/csv";
 
 export const runtime = "nodejs";
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     "Prospect Name", "Company Name", "Title", "Email", "Phone", "Location", "Industry",
     "Company Size", "Website", "LinkedIn", "Priority Score", "Tier", "Status",
     "Why Call Now", "Source", "Added",
+    "Evidence", "Source URLs", "Email Subject", "Email Body", "Call Openers", "Notes",
   ];
 
   const lines = [header.map(csvEscape).join(",")];
@@ -62,6 +64,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       whyCallNow.replace(/[\r\n]+/g, " "),
       p.source || "",
       p.createdAt ? p.createdAt.toISOString().slice(0, 10) : "",
+      ...researchExportFields(p),
     ];
     lines.push(row.map(csvEscape).join(","));
   }

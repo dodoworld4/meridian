@@ -369,37 +369,10 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
         </div>
       ) : (
         <>
-          {/* CRM sync */}
-          <section className="mt-12" aria-label="CRM sync">
-            <p className="mono-label">CRM SYNC</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight">Push researched leads into your CRM</h2>
-            <p className="mt-1.5 text-sm text-inkmuted">
-              Connect a CRM and push scored contacts with a consistent field mapping — or flip on auto-sync and let researched leads flow
-              in nightly.
-            </p>
-
-            <div className="mt-5 space-y-4">
-              {CRM_PROVIDERS.map((meta) => {
-                const sync = syncs.find((s) => s.provider === meta.key);
-                return (
-                  <CrmProviderCard
-                    key={meta.key}
-                    meta={meta}
-                    sync={sync}
-                    busyAction={crmBusy[meta.key] || null}
-                    onConnect={() => void connectCrm(meta.key)}
-                    onDisconnect={() => void disconnectCrm(meta.key)}
-                    onPush={() => void pushCrm(meta.key)}
-                    onAutoSync={(on) => void toggleAutoSync(meta.key, on)}
-                  />
-                );
-              })}
-            </div>
-
-            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-line bg-ink/[0.03] p-4 text-xs text-inkfaint">
-              <ShieldCheck className="h-4 w-4 flex-none text-gold" />
-              OAuth + field mapping are simulated in this demo environment; production ships real HubSpot/Salesforce OAuth apps.
-            </div>
+          <section className="mt-12 rounded-xl border border-line p-6" aria-label="CRM export">
+            <h2 className="text-xl font-semibold">Take your research into your CRM</h2>
+            <p className="mt-2 text-sm text-inkmuted">Open a campaign and select Export CSV. The file includes contact details, source links, research, and available email drafts for manual import into your CRM or sequencer.</p>
+            <p className="mt-3 text-sm text-inkmuted">Direct CRM sync and Outlook sending are not available in this release. Exporting or drafting does not send an email.</p>
           </section>
 
           {/* Email deliverability */}

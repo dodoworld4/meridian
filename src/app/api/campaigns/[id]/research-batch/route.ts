@@ -6,6 +6,7 @@ import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
+import { accountForUser, reserveBrief, releaseBrief } from "@/lib/account";
 
 export const runtime = "nodejs";
 // Vercel serverless cap (all non-enterprise plans): 60s. AI helpers fail soft.
@@ -23,7 +24,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (limited) return limited;
 
   const campaign = await db.campaign.findUnique({ where: { id } });
-  if (!campaign || campaign.userId !== user.id) {
+  const membership = await accountForUser(user.id);
+  if (!campaign || !membership || membership.role !== "ADMIN" || campaign.accountId !== membership.account.id) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
   try {
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const pending = await db.prospect.findMany({
       where: {
         campaignId: id,
-        status: { in: ["new", "researching"] },
+        OR: [{ status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }],
         ...(ids?.length ? { id: { in: ids } } : {}),
       },
       orderBy: [{ createdAt: "asc" }],
@@ -54,11 +56,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const results: { id: string; name: string; score: number; tier: string; ok: boolean; error?: string }[] = [];
 
+    const reserved: typeof pending = [];
+    const months = new Map<string, Date>();
+    let limitReason: string | undefined;
+    for (const prospect of pending) {
+      const claimed = await db.prospect.updateMany({ where: { id: prospect.id, OR: [{ status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }] }, data: { status: "researching" } });
+      if (!claimed.count) continue;
+      let result: Awaited<ReturnType<typeof reserveBrief>>;
+      try { result = await reserveBrief(membership.account.id); }
+      catch { await db.prospect.update({ where: { id: prospect.id }, data: { status: "new" } }); limitReason = "Research allowance could not be checked. Try again."; break; }
+      if (!result.ok) { await db.prospect.update({ where: { id: prospect.id }, data: { status: "new" } }); limitReason = result.reason; break; }
+      reserved.push(prospect);
+      months.set(prospect.id, result.month!);
+    }
+    if (!reserved.length && limitReason) return NextResponse.json({ error: limitReason, upgrade: true }, { status: 402 });
+
     // Research the batch in parallel so 3 prospects cost ~1 prospect of wall time,
     // keeping each request well inside the 60s serverless cap.
-    await db.prospect.updateMany({ where: { id: { in: pending.map((p) => p.id) } }, data: { status: "researching" } });
     const settled = await Promise.all(
-      pending.map(async (p) => {
+      reserved.map(async (p) => {
         try {
           const brief = await researchProspect(p, icp, campaign.brief, (system, prompt) =>
             completeResearchWithGateway(system, prompt, req.headers)
@@ -77,6 +93,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         } catch (err) {
           console.error(`research failed for ${p.name}:`, err);
           await db.prospect.update({ where: { id: p.id }, data: { status: "new" } }).catch(() => undefined);
+          await releaseBrief(membership.account.id, months.get(p.id)!).catch(() => undefined);
           /* Distinguish rate limiting so the client research loop can show its
              friendlier "give it a minute" message instead of a generic failure. */
           const msg = err instanceof Error ? err.message : String(err ?? "");
@@ -96,7 +113,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       where: { campaignId: id, status: { in: ["new", "researching"] } },
     });
 
-    return NextResponse.json({ researched: okCount, results, remaining });
+    return NextResponse.json({ researched: okCount, results, remaining, limitReason });
   } catch (err) {
     console.error("research-batch error", err);
     return NextResponse.json({ error: "Research batch failed." }, { status: 500 });

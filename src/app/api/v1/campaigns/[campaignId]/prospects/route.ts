@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { authenticateApiKey, apiUnauthorized, ownedCampaign } from "@/lib/api-key-auth";
-import { getPlan } from "@/lib/plans";
+import { accountForUser } from "@/lib/account";
 export const runtime = "nodejs";
 export async function GET(req:NextRequest,{params}:{params:Promise<{campaignId:string}>}) {
  const auth=await authenticateApiKey(req); if(!auth)return apiUnauthorized();
@@ -16,11 +16,10 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{campaignId:
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
  let body:any;try{body=await req.json()}catch{return NextResponse.json({error:"Invalid JSON."},{status:400})}
  if(!Array.isArray(body.leads)||body.leads.length<1||body.leads.length>25)return NextResponse.json({error:"Submit between 1 and 25 leads per request."},{status:400});
- const plan=getPlan(auth.user.plan);
- const existing=await db.prospect.count({where:{campaignId}});
- const monthStart=new Date();monthStart.setUTCDate(1);monthStart.setUTCHours(0,0,0,0);
- const monthly=await db.prospect.count({where:{campaign:{userId:auth.user.id},createdAt:{gte:monthStart}}});
- const cap=Math.min(plan.aiLeadsPerCampaign-existing,plan.monthlyLeads-monthly);
+ const membership=await accountForUser(auth.user.id);
+ if(!membership||membership.role!=="ADMIN"||campaign.accountId!==membership.account.id)return NextResponse.json({error:"Campaign not found."},{status:404});
+ // Imports do not consume research briefs. Bound each import to the validated request size.
+ const cap=Math.min(25,body.leads.length);
  let accepted=0;const rejected:{index:number;reason:string}[]=[];
  for(let i=0;i<body.leads.length;i++){
   const lead=body.leads[i];

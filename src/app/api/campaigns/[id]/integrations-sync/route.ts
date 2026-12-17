@@ -4,7 +4,7 @@ import { parseFiltersJson, type CampaignFilters } from "@/lib/filters";
 import { decryptSecret } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { getPlan } from "@/lib/plans";
+import { accountForUser } from "@/lib/account";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
 
@@ -26,14 +26,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const limited = guard(req, { name: "integration-sync", max: 20, windowMs: 10 * 60 * 1000, userId: user.id, scope: "user" });
   if (limited) return limited;
 
+  const membership = await accountForUser(user.id);
+  if (!membership || membership.role !== "ADMIN") {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  }
   const campaign = await db.campaign.findUnique({ where: { id } });
-  if (!campaign || campaign.userId !== user.id) {
+  if (!campaign || campaign.accountId !== membership.account.id) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
-  const plan = getPlan(user.plan);
-  if (!plan.integrations) {
+  if (!membership.active || membership.plan === "trial") {
     return NextResponse.json(
-      { error: "Apollo & Lusha integrations are available on Pro and Scale. Upgrade from Settings → Plan & billing." },
+      { error: "Apollo & Lusha integrations require an active paid plan. Upgrade from Settings → Plan & billing." },
       { status: 402 }
     );
   }
