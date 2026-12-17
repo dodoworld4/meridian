@@ -466,3 +466,29 @@
 .story-diagram span[data-active=true] { background:#155ec5; color:#fff; border-color:#155ec5; box-shadow:0 0 0 5px #ffffff80; }
 @media(prefers-reduced-motion:no-preference) { .story-diagram span { transition:background .25s,color .25s,box-shadow .25s; } }
 .story-steps button:focus-visible,.story-visual-footer button:focus-visible { outline:2px solid #175bb8; outline-offset:3px; }
+.meridian-glass-header { top:12px; padding:0 20px; pointer-events:none; }
+.soty .meridian-glass-header > div { background:linear-gradient(120deg,#ffffffdc,#f4f9ffb8) !important; border:1px solid #cbd8e8b3 !important; }
+.soty.meridian-sky-home > .meridian-glass-header > div { background:linear-gradient(120deg,#ffffffdc,#f4f9ffb8) !important; border:1px solid #cbd8e8b3 !important; }
+
+.meridian-glass-header > div { pointer-events:auto; margin:auto; max-width:1220px; background:linear-gradient(120deg,#ffffffdc,#f4f9ffb8) !important; border:1px solid #cbd8e8b3 !important; border-radius:22px; box-shadow:0 8px 30px #23446715,inset 0 1px 0 #ffffffed; backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%); }
+.meridian-glass-header > div > div:first-child { min-height:60px !important; }
+.meridian-glass-header > div > div:first-child > button { padding-block:10px; }
+.meridian-glass-header .meridian-primary-nav a { color:#26384b; }
+.meridian-glass-header .meridian-primary-nav a:hover { background:#deebfb; color:#1456ad; }
+.meridian-glass-header #soty-mobile-menu { background:#f8fbffed; border-radius:0 0 22px 22px; overflow:hidden; }
+@media(prefers-reduced-motion:no-preference) {
+  .meridian-glass-header > div { transition:box-shadow .25s,background-color .25s; }
+}
+@media(max-width:767px) {
+  .meridian-glass-header { top:8px; padding:0 10px; }
+  .meridian-glass-header > div { border-radius:18px; }
+  .meridian-glass-header > div > div:first-child { min-height:54px !important; padding-inline:10px; gap:6px; }
+  .meridian-glass-header .soty-btn-royal { padding:9px 12px !important; }
+  .meridian-glass-header .soty-wordmark { font-size:19px !important; }
+}
+.meridian-sky-home .motion-choices .soty-btn-royal { color:#152438; background:linear-gradient(180deg,#fff 10%,#eaf3ff 100%); border:1px solid #b7cce5; box-shadow:inset 0 2px 4px #fff,0 4px 10px #234c7a26; }
+.meridian-sky-home .motion-choices .soty-btn-royal:hover { background:#e0edff; }
+.meridian-sky-home .motion-choices button:last-child { background:#ffffffc9; }
+.meridian-sky-home .motion-hero { padding-top:clamp(125px,12vw,176px); }
+@media(max-width:767px) { .meridian-sky-home .motion-hero { padding-top:106px; } }
+.meridian-glass-header a:focus-visible { outline:2px solid #175bb8; outline-offset:2px; }
