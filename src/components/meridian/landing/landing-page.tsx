@@ -24,7 +24,7 @@ export default function LandingPage({ onNavigate, signedIn }: {
   useEffect(() => {
     // The product page can link here before the client-rendered search form exists.
     const anchor = window.location.hash.slice(1);
-    if (!["hero-live-search", "inside-meridian", "managed-research", "flow", "faq"].includes(anchor)) return;
+    if (!["hero-live-search", "inside-meridian", "managed-research", "flow", "faq", "sales-process"].includes(anchor)) return;
     const frame = requestAnimationFrame(() => {
       const section = document.getElementById(anchor);
       section?.scrollIntoView({ block: "start", behavior: "instant" });

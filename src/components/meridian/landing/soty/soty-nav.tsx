@@ -76,23 +76,12 @@ export function SotyNav({ onNavigate, signedIn = false }: { onNavigate: (v: "pri
             </span>
           </button>
 
-          {/* center links */}
-          <nav aria-label="Primary" className="hidden items-center gap-8 lg:flex">
-            {researchNavigation.map((l) => (
-              <Link
-                key={l.slug}
-                href={"/research/" + l.slug}
-                className="hud group relative py-2 text-[var(--soty-mut)] transition-colors hover:text-[var(--soty-paper)]"
-              >
-                {l.label}
-                <span
-                  className="absolute inset-x-0 -bottom-px h-px origin-left scale-x-0 bg-[rgba(198,180,234,0.7)] transition-transform duration-300 group-hover:scale-x-100"
-                  aria-hidden
-                />
-              </Link>
-            ))}
+          <nav aria-label="Primary" className="meridian-primary-nav hidden items-center lg:flex">
+            <Link href="/research/product">Product</Link>
+            <Link href="/#sales-process">Sales workflow</Link>
+            <Link href="/research/managed">Managed research</Link>
+            <Link href="/research/pricing">Pricing</Link>
           </nav>
-
           {/* actions */}
           <div className={cn("flex items-center gap-3 transition-[padding] duration-500", scrolled ? "py-2" : "py-3")}>
             <button
@@ -142,6 +131,9 @@ export function SotyNav({ onNavigate, signedIn = false }: { onNavigate: (v: "pri
             className="soty-pop border-t border-[var(--soty-line-d)] bg-panel backdrop-blur-xl lg:hidden"
           >
             <nav aria-label="Mobile" className="mx-auto flex max-w-[1600px] flex-col px-5 md:px-10">
+              <Link href="/#sales-process" onClick={() => setOpen(false)} className="py-4 text-sm font-medium text-[var(--soty-paper)]">
+                Sales workflow
+              </Link>
               {researchNavigation.map((l) => (
                 <Link
                   key={l.slug}
