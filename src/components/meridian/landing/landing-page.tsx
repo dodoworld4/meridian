@@ -6,7 +6,6 @@ import { ManagedResearch } from "./managed-research";
 import LiveResultPanel from "./live-result-panel";
 import { ScrollProgress } from "./soty/soty-fx";
 import { DashboardPreview } from "./dashboard-preview";
-import { ScrollSilk } from "./soty/soty-scroll-silk";
 import { SotyNav } from "./soty/soty-nav";
 import { SotyHero } from "./soty/soty-hero";
 import { WorkflowExplorer } from "./workflow-explorer";
@@ -35,9 +34,8 @@ export default function LandingPage({ onNavigate, signedIn }: {
   }, []);
 
   return (
-    <div id="top" className="soty meridian-royal-home relative min-h-screen bg-[var(--soty-black)]">
+    <div id="top" className="soty meridian-royal-home meridian-sky-home relative min-h-screen">
       <ScrollProgress />
-      <ScrollSilk />
       <SotyNav onNavigate={onNavigate} signedIn={signedIn} />
 
       <main className="relative z-10">
