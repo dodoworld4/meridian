@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     const campaign = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
       const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
-      if (count >= membership.limits.campaigns) return null;
+      if (membership.plan !== "unlimited" && count >= membership.limits.campaigns) return null;
       return tx.campaign.create({ data: { userId: user.id, accountId: membership.account.id, name, brief: composedBrief, filtersJson: JSON.stringify(cleanFilters) } });
     });
     if (!campaign) return NextResponse.json({ error: `Your ${membership.plan} plan allows ${membership.limits.campaigns} active campaigns. Upgrade or archive one to continue.`, upgrade: true }, { status: 402 });

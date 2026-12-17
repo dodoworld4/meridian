@@ -200,8 +200,8 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
         <div className="glass-ever rounded-2xl p-4">
           <p className="mono-label text-[9px] text-evermuted!">CURRENT PLAN</p>
           <p className="mt-1.5 font-semibold capitalize tracking-tight text-everink">{accountUsage?.plan || "Trial"}</p>
-          <p className="mt-2 text-xs text-evermuted">Campaigns {accountUsage?.activeCampaigns ?? 0}/{accountUsage?.campaignLimit ?? 1}</p>
-          <p className="mt-1 text-xs text-evermuted">Briefs {accountUsage?.briefsUsed ?? 0}/{accountUsage?.briefLimit ?? 20}</p>
+          <p className="mt-2 text-xs text-evermuted">Campaigns {accountUsage?.activeCampaigns ?? 0}/{accountUsage?.plan === "unlimited" ? "Unlimited" : accountUsage?.campaignLimit ?? 1}</p>
+          <p className="mt-1 text-xs text-evermuted">Briefs {accountUsage?.briefsUsed ?? 0}/{accountUsage?.plan === "unlimited" ? "Unlimited" : accountUsage?.briefLimit ?? 20}</p>
           {accountUsage && !accountUsage.active && <p className="mt-2 text-xs text-gold">Plan expired. Existing data is still available.</p>}
           {!isMember && <Button size="sm" className="btn-lime mt-3 w-full rounded-full" onClick={() => navigate("#/pricing")}>View plans <ArrowUpRight className="h-3.5 w-3.5" /></Button>}
         </div>

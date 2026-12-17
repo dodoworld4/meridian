@@ -29,7 +29,7 @@ export async function execute(user: User,name:string,args:any){
  }
  if(name==="create_campaign"){
   const campaignName=String(args.name||"").trim(),brief=String(args.brief||"").trim();if(!campaignName||!brief)throw new Error("Campaign name and brief are required.");
-  const campaign=await db.$transaction(async tx=>{await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;const count=await tx.campaign.count({where:{accountId:membership.account.id,status:{not:"archived"}}});if(count>=membership.limits.campaigns)return null;return tx.campaign.create({data:{userId:user.id,accountId:membership.account.id,name:campaignName.slice(0,120),brief}});});
+  const campaign=await db.$transaction(async tx=>{await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;const count=await tx.campaign.count({where:{accountId:membership.account.id,status:{not:"archived"}}});if(membership.plan!=="unlimited"&&count>=membership.limits.campaigns)return null;return tx.campaign.create({data:{userId:user.id,accountId:membership.account.id,name:campaignName.slice(0,120),brief}});});
   if(!campaign)throw new Error("PLAN_LIMIT: campaign limit reached.");return campaign;
  }
  if(name==="get_campaign"||name==="list_prospects"||name==="submit_prospects"){

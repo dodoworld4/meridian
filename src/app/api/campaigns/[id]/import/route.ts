@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     const keys = new Set(existing.map(p => nameKey(p.name, p.company)));
     const emails = new Set(existing.map(p => normalized(p.email)).filter(Boolean));
-    const remaining = Math.max(0, getPlan(user.plan).csvLeadsPerCampaign - existing.filter(p => p.source === "csv").length);
+    const remaining = user.account?.plan === "unlimited" ? Number.MAX_SAFE_INTEGER : Math.max(0, getPlan(user.plan).csvLeadsPerCampaign - existing.filter(p => p.source === "csv").length);
     let duplicates = 0, skipped = 0, truncated = 0;
     const errors: string[] = [];
     const records: (Prisma.ProspectCreateManyInput & { id: string })[] = [];
