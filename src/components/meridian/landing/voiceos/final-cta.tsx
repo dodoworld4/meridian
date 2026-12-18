@@ -23,7 +23,7 @@ const askLinks = [
     label: "Ask Claude",
     icon: <MessageCircle size={16} />,
     href: `https://claude.ai/new?q=${encodeURIComponent(
-      "I'm evaluating Meridian for my sales team: it researches prospects from public data and turns buying signals into briefs where every claim links to its source. What questions should I ask before trusting an AI research tool like this for outbound?"
+      "I'm evaluating Meridian for my sales team: it researches prospects from public data and prepares briefs with available source links and verification notes. What questions should I ask before trusting an AI research tool like this for outbound?"
     )}`,
   },
   {
@@ -47,11 +47,8 @@ export function SectionFinalCta({
       <div className="mx-auto max-w-5xl text-center">
         <Reveal>
           <h2 className="text-[clamp(40px,6vw,76px)] font-semibold leading-[1.12] tracking-[-0.025em] text-[#101318]">
-            Press{" "}
-            <span className="vos-keycap mx-1 h-[64px] w-[64px] text-[24px] font-semibold text-[#101318] sm:h-[72px] sm:w-[72px]">
-              ⌘K
-            </span>{" "}
-            and know who to call.
+            Bring a lead.
+            Leave with a better opening.
           </h2>
         </Reveal>
 
@@ -69,7 +66,7 @@ export function SectionFinalCta({
               className="inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 text-[17px] font-medium text-[#0a0a0a] shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.06),0_10px_32px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.08),0_2px_4px_rgba(15,23,42,0.06),0_18px_44px_-8px_rgba(15,23,42,0.22)]"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#126FF6]" />
-              Find 3 prospects free
+              {signedIn ? "Open workspace" : "Start free trial"}
               <ArrowRight size={16} className="text-[#126FF6]" />
             </button>
           </div>
