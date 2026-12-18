@@ -159,6 +159,10 @@
   --line2: #d5d9df;
   --ink: #0a0a0a;
   --inkmuted: #4b5563;
+  --primary: #126ff6;
+  --primary-foreground: #ffffff;
+  --ring: #126ff6;
+  --lime: #126ff6;
 }
 
 /* Readable article typography for legal pages */
@@ -168,16 +172,12 @@
   color: #4b5563;
 }
 
-.vos-article p {
-  margin-top: 0;
+.vos-article > * + * {
+  margin-top: 1.25rem;
 }
 
 .vos-article section {
   margin-top: 2rem;
-}
-
-.vos-article section:first-of-type {
-  margin-top: 0;
 }
 
 .vos-article h2 {
