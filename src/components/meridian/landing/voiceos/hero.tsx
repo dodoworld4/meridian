@@ -318,9 +318,9 @@ export default function Hero({
           <div className="flex items-center gap-2 text-[13px] text-[#6b7280]">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e2e6ec] bg-white px-2.5 py-1 text-[12px] font-medium text-[#374151]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#126FF6]" />
-              Private beta
+              AI prospect research
             </span>
-            Free while in beta
+            Source-backed briefs
           </div>
         </Reveal>
 
@@ -335,11 +335,16 @@ export default function Hero({
         <Reveal delay={0.16}>
           <div className="mt-9">
             <button
-              onClick={() => onNavigate(signedIn ? "app" : "signup")}
+              onClick={() => {
+                if (signedIn) return onNavigate("app");
+                const panel = document.getElementById("live-research");
+                panel?.querySelector("textarea")?.focus({ preventScroll: true });
+                panel?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+              }}
               className="inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 text-[17px] font-medium text-[#0a0a0a] shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.06),0_10px_32px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.08),0_2px_4px_rgba(15,23,42,0.06),0_18px_44px_-8px_rgba(15,23,42,0.22)]"
             >
               <Target size={18} className="text-[#126FF6]" />
-              Find 3 prospects free
+              {signedIn ? "Open workspace" : "Find 3 prospects free"}
             </button>
           </div>
         </Reveal>
