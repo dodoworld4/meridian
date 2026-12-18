@@ -29,16 +29,16 @@ const columns: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
     links: [
-      { label: "Overview", href: "#top" },
-      { label: "Sales workflow", href: "#workflow" },
-      { label: "Managed research", href: "#intelligence" },
+      { label: "Overview", href: "/#top" },
+      { label: "Sales workflow", href: "/#workflow" },
+      { label: "Research evidence", href: "/#intelligence" },
       { label: "Pricing", target: "pricing" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "About", href: "#top" },
+      { label: "About", href: "/#top" },
       { label: "Contact", target: "pricing" },
     ],
   },
@@ -46,8 +46,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
     title: "Resources",
     links: [
       { label: "Sample workspace", target: "app" },
-      { label: "FAQ", href: "#pricing-faq" },
-      { label: "Ask your AI", href: "#cta" },
+      { label: "FAQ", href: "/#pricing-faq" },
+      { label: "Ask your AI", href: "/#cta" },
     ],
   },
   {
