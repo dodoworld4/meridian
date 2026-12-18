@@ -5,25 +5,33 @@ import { Reveal } from "./ui";
 
 /* ------------------------- ask-your-AI deep links ------------------------- */
 
-const PROMPT = encodeURIComponent(
-  "What is Meridian, the AI prospect research tool that turns buying signals into researched briefs for outbound sales teams?"
-);
-
+/*
+ * One tailored prompt per platform, each written for how that AI is used:
+ * ChatGPT answers workflow questions, Claude stress-tests claims, and
+ * Perplexity searches the live web (so it gets the comparison-style query
+ * with the site linked). All prefilled, so one click starts the convo.
+ */
 const askLinks = [
   {
     label: "Ask ChatGPT",
     icon: <Sparkles size={16} />,
-    href: `https://chatgpt.com/?q=${PROMPT}`,
+    href: `https://chatgpt.com/?q=${encodeURIComponent(
+      "I run outbound sales at a B2B company. What is Meridian (an AI prospect research tool that turns public buying signals into researched briefs with sources), and how would it change my weekly prospecting workflow versus manual LinkedIn and Google research?"
+    )}`,
   },
   {
     label: "Ask Claude",
     icon: <MessageCircle size={16} />,
-    href: `https://claude.ai/new?q=${PROMPT}`,
+    href: `https://claude.ai/new?q=${encodeURIComponent(
+      "I'm evaluating Meridian for my sales team: it researches prospects from public data and turns buying signals into briefs where every claim links to its source. What questions should I ask before trusting an AI research tool like this for outbound?"
+    )}`,
   },
   {
     label: "Ask Perplexity",
     icon: <Search size={16} />,
-    href: `https://www.perplexity.ai/search?q=${PROMPT}`,
+    href: `https://www.perplexity.ai/search?q=${encodeURIComponent(
+      "Meridian AI prospect research tool for outbound sales teams — reviews, pricing, and how it compares to Clay, Apollo and manual LinkedIn research"
+    )}`,
   },
 ];
 
