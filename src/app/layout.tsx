@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Instrument_Sans, Instrument_Serif, IBM_Plex_Mono, Fraunces, Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
 import "./motion.css";
+import "@/components/meridian/landing/voiceos/voiceos.css";
 import { Toaster } from "@/components/ui/toaster";
 
 /*

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LogoMark } from "@/components/meridian/landing/soty/soty-nav";
-import { ManagedResearch } from "@/components/meridian/landing/managed-research";
 import { researchNavigation } from "@/lib/research-navigation";
 import { DashboardPreview } from "@/components/meridian/landing/dashboard-preview";
-import { WorkflowExplorer } from "@/components/meridian/landing/workflow-explorer";
+import { VosSiteNav, VosSiteFooter, VosPageHero } from "@/components/meridian/landing/voiceos/site-chrome";
+import { MethodExplorer } from "@/components/meridian/landing/voiceos/method-explorer";
+import { SalesForm } from "@/components/meridian/landing/voiceos/sales-form";
+import { ManagedForm } from "@/components/meridian/landing/voiceos/managed-form";
 
 const pages = {
   product: {
@@ -56,6 +57,13 @@ const pages = {
   },
 } as const;
 
+const plans = [
+  { name: "Trial", price: "Free", detail: "7 days", features: ["1 user", "1 active campaign", "20 research briefs"], featured: false },
+  { name: "Solo", price: "$29", detail: "/ month", features: ["1 user", "3 active campaigns", "200 briefs per month"], featured: false },
+  { name: "Team", price: "$79", detail: "/ month", features: ["3 users including admin", "10 active campaigns", "750 shared briefs per month"], featured: true },
+  { name: "Enterprise", price: "Custom", detail: "", features: ["Custom users, campaigns and briefs", "Account level controls", "Contact sales for terms"], featured: false },
+];
+
 type PageKey = keyof typeof pages;
 function isPageKey(value: string): value is PageKey {
   return Object.hasOwn(pages, value);
@@ -73,59 +81,172 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
   const { page } = await params;
   if (!isPageKey(page)) notFound();
   const content = pages[page];
+  const label = researchNavigation.find(({ slug }) => slug === page)?.label ?? "Meridian";
+  const primaryCta = page === "managed" ? { label: "Request the free sample", href: "#managed-form" } : { label: "Start free trial", href: "/#/signup" };
+  const secondaryCta =
+    page === "product"
+      ? { label: "Open workspace", href: "/#/app/prospects" }
+      : page === "managed"
+        ? { label: "See how it works", href: "/research/method" }
+        : page === "pricing"
+          ? { label: "Contact sales", href: "#sales-form" }
+          : { label: "Read the method", href: "/research/method" };
 
   return (
-    <div className="soty meridian-readable-public min-h-screen bg-panel text-ink">
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
-            <LogoMark className="size-8" /><span className="soty-wordmark">Meridian</span>
-          </Link>
-          <div className="flex items-center gap-4 text-sm lg:order-last"><Link className="hover:underline" href="/#/login">Log in</Link><Link className="rounded-full bg-primary px-4 py-2 text-primary-foreground" href="/#/signup">Sign up</Link></div>
-          <nav aria-label="Primary" className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 text-sm md:order-none md:w-auto">
-            {researchNavigation.map(({ slug, label }) => <Link key={slug} href={"/research/" + slug}
-              aria-current={slug === page ? "page" : undefined}
-              className={slug === page ? "text-gold underline underline-offset-4" : "text-inkmuted hover:text-white"}>{label}</Link>)}
-          </nav>
-        </div>
-      </header>
+    <div className="vos min-h-screen bg-white">
+      <VosSiteNav active={"/research/" + page} />
 
       <main>
-        <div className="research-intro border-b border-line bg-goldsoft">
-          <div className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-            <div className="brand-orbit" aria-hidden="true"><i /><i /><i /><LogoMark className="size-20" /></div>
-            <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] sm:text-7xl">{content.title}</h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-inkmuted">{content.description}</p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href={page === "product" || page === "pricing" ? "/#/signup" : "/research/managed#managed-research"}
-                className="rounded-full bg-primary px-5 py-3 font-medium text-primary-foreground">
-                {page === "product" || page === "pricing" ? "Create a workspace" : "Request research"}
-              </Link>
-              {page === "product" && <Link href="/#/app/prospects" className="rounded-full border border-line px-5 py-3">Open workspace</Link>}
-              {page === "product" && <Link href="/connect/chatgpt" className="rounded-full border border-line px-5 py-3">Connect ChatGPT</Link>}
+        <VosPageHero eyebrow={label} title={content.title} description={content.description}>
+          <Link
+            href={primaryCta.href}
+            className="inline-flex h-[52px] items-center rounded-full bg-[#0a0a0a] px-7 text-[16px] font-medium text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(0,0,0,0.28)]"
+          >
+            {primaryCta.label}
+          </Link>
+          <Link
+            href={secondaryCta.href}
+            className="inline-flex h-[52px] items-center rounded-full bg-white px-7 text-[16px] font-medium text-[#0a0a0a] vos-shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_2px_4px_rgba(15,23,42,0.05),0_16px_36px_-12px_rgba(15,23,42,0.18)]"
+          >
+            {secondaryCta.label}
+          </Link>
+        </VosPageHero>
+
+        {page === "product" && (
+          <section className="vos-tour-wrap vos-panel-sky px-4 py-16 sm:px-6 sm:py-20" aria-label="Interactive product demo">
+            <div className="mx-auto max-w-5xl">
+              <DashboardPreview />
             </div>
-          </div>
-        </div>
-        {page === "product" && <div className="product-demo"><DashboardPreview /></div>}
-        {page === "method" && <WorkflowExplorer />}
-        {page === "pricing" && <div className="mx-auto max-w-7xl px-5 pb-12 sm:px-8">
-          <Link href="/#/pricing" className="inline-block rounded-full bg-[#101820] px-5 py-3 font-medium text-white">Compare Meridian plans</Link>
-        </div>}
-        <section className={page === "faq" ? "research-faq" : "research-steps mx-auto grid max-w-7xl gap-4 px-5 py-12 sm:px-8 lg:grid-cols-3"}>
-          {content.sections.map(([title, body]: readonly [string, string]) => page === "faq" ? (
-            <details key={title}>
-              <summary>{title}</summary>
-              <p className="tour-scene">{body}</p>
-            </details>
-          ) : <article className="rounded-2xl border border-line bg-panel p-6" key={title}>
-            <h2 className="font-serif text-2xl">{title}</h2><p className="mt-4 leading-relaxed text-inkmuted">{body}</p>
-          </article>)}
-        </section>
-        {page === "managed" && <ManagedResearch />}
+          </section>
+        )}
+        {page === "method" && <MethodExplorer />}
+        {page === "pricing" && (
+          <section id="plans" aria-label="Plans" className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {plans.map((plan) => (
+                <div
+                  key={plan.name}
+                  className={`flex flex-col rounded-3xl p-7 ${
+                    plan.featured
+                      ? "vos-panel-chip vos-shadow-lift border border-[#cfe2fb]"
+                      : "vos-shadow-soft bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[16px] font-semibold text-[#0a0a0a]">{plan.name}</h3>
+                    {plan.featured && (
+                      <span className="rounded-full bg-[#126FF6] px-3 py-1 font-mono text-[11px] text-white">
+                        POPULAR
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-5 text-[40px] font-semibold leading-none tracking-tight text-[#0a0a0a]">
+                    {plan.price}
+                    {plan.detail && <span className="ml-1 text-[15px] font-normal text-[#6b7280]">{plan.detail}</span>}
+                  </p>
+                  <ul className="mt-6 space-y-2.5 text-[14px] leading-relaxed text-[#4b5563]">
+                    {plan.features.map((f) => <li key={f}>{f}</li>)}
+                  </ul>
+                  <Link
+                    href={plan.name === "Enterprise" ? "#sales-form" : "/#/signup"}
+                    className={`mt-7 inline-flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-medium transition-all duration-200 ${
+                      plan.featured
+                        ? "bg-[#126FF6] text-white hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(18,111,246,0.35)]"
+                        : "border border-[#e5e7eb] text-[#0a0a0a] hover:border-[#c9ced6]"
+                    }`}
+                  >
+                    {plan.name === "Enterprise" ? "Talk to us" : plan.name === "Trial" ? "Start trial" : "Choose " + plan.name}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {page === "faq" ? (
+          <section id="faq-list" aria-label="Frequently asked questions" className="mx-auto max-w-3xl px-6 py-16 sm:py-20">
+            <div className="vos-shadow-soft overflow-hidden rounded-3xl bg-white">
+              {content.sections.map(([title, body]: readonly [string, string], i) => (
+                <details key={title} className="group border-b border-[#f1f3f6] last:border-0">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-[16px] font-medium text-[#0a0a0a] transition-colors hover:bg-[#f8fafd] sm:px-8 [&::-webkit-details-marker]:hidden">
+                    {title}
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#eaf3ff] text-[#126FF6] transition-transform duration-200 group-open:rotate-45">
+                      +
+                    </span>
+                  </summary>
+                  <p className="px-6 pb-6 text-[15px] leading-relaxed text-[#4b5563] sm:px-8">{body}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="mx-auto max-w-6xl px-6 py-16 sm:py-20" aria-label={"About " + label}>
+            <div className="grid gap-5 lg:grid-cols-3">
+              {content.sections.map(([title, body]: readonly [string, string]) => (
+                <article key={title} className="vos-shadow-soft rounded-3xl bg-white p-7">
+                  <h2 className="text-[19px] font-semibold tracking-tight text-[#0a0a0a]">{title}</h2>
+                  <p className="mt-4 text-[15px] leading-relaxed text-[#4b5563]">{body}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {page === "managed" && (
+          <section id="managed-form" className="vos-panel-sky scroll-mt-28 px-6 py-16 sm:py-20">
+            <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-2 lg:gap-14">
+              <div>
+                <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-[#126FF6]">
+                  Meridian Intelligence
+                </p>
+                <h2 className="mt-4 text-[clamp(28px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.02em] text-[#0a0a0a]">
+                  Three prospects. Reviewed for your brief.
+                </h2>
+                <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-[#4b5563]">
+                  Tell us what you sell and who you want to reach. Get a manually reviewed list of named
+                  decision-makers with their role, company, a public contact route and sourced evidence for
+                  why they fit.
+                </p>
+                <ul className="mt-5 space-y-2 text-[15px] text-[#4b5563]">
+                  <li>Named person, role, and company</li>
+                  <li>Match explanation with source links</li>
+                  <li>Suggested opener, with assumptions marked</li>
+                </ul>
+                <p className="mt-4 text-[14px] text-[#6b7280]">
+                  A managed service, not an instant result. We review your brief and confirm scope and
+                  delivery timing by email. No account or payment required.
+                </p>
+                <p className="mt-5 text-[17px] font-medium text-[#126FF6]">
+                  3 manually reviewed prospects free
+                </p>
+              </div>
+              <ManagedForm />
+            </div>
+          </section>
+        )}
+
+        {page === "pricing" && (
+          <section id="sales-form" className="vos-panel-sky scroll-mt-28 px-6 py-16 sm:py-20">
+            <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
+              <div>
+                <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-[#126FF6]">
+                  Enterprise
+                </p>
+                <h2 className="mt-4 text-[clamp(28px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.02em] text-[#0a0a0a]">
+                  Custom terms for larger teams.
+                </h2>
+                <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-[#4b5563]">
+                  More users, more campaigns and a brief allowance that matches your outbound volume. Tell us
+                  what you need and we will reply with terms within a business day.
+                </p>
+              </div>
+              <SalesForm />
+            </div>
+          </section>
+        )}
       </main>
-      <footer className="mx-auto flex max-w-7xl flex-wrap gap-5 border-t border-line px-5 py-8 text-sm text-inkmuted sm:px-8">
-        <Link href="/">Meridian home</Link><Link href="/research/method">Research method</Link><Link href="/research/faq">Help</Link>
-      </footer>
+
+      <VosSiteFooter />
     </div>
   );
 }
