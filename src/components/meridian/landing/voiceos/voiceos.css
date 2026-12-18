@@ -144,6 +144,62 @@
   line-height: 0.78;
 }
 
+/* ---------- inner-site pages (research / legal / 404) ---------- */
+
+/* Remap the embedded demo's palette tokens to the VoiceOS look so the
+   sample workspace preview reads as blue-on-white without touching its CSS. */
+.vos-tour-wrap {
+  --gold: #126ff6;
+  --gold2: #4d8ff8;
+  --goldsoft: #eaf3ff;
+  --goldline: #cfe2fb;
+  --bgbg: #f6f8fb;
+  --bg2: #eef2f8;
+  --line: #e5e7eb;
+  --line2: #d5d9df;
+  --ink: #0a0a0a;
+  --inkmuted: #4b5563;
+}
+
+/* Readable article typography for legal pages */
+.vos-article {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #4b5563;
+}
+
+.vos-article p {
+  margin-top: 0;
+}
+
+.vos-article section {
+  margin-top: 2rem;
+}
+
+.vos-article section:first-of-type {
+  margin-top: 0;
+}
+
+.vos-article h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #0a0a0a;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.vos-article a {
+  color: #126ff6;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vos-article ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin-top: 0.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vos-marquee-track,
   .vos-cloud-a,
