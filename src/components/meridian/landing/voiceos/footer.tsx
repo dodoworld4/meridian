@@ -29,25 +29,26 @@ const columns: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
     links: [
-      { label: "Overview", href: "/#top" },
-      { label: "Sales workflow", href: "/#workflow" },
-      { label: "Research evidence", href: "/#intelligence" },
-      { label: "Pricing", target: "pricing" },
+      { label: "Overview", href: "/research/product" },
+      { label: "How it works", href: "/research/method" },
+      { label: "Managed research", href: "/research/managed" },
+      { label: "Pricing", href: "/research/pricing" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "About", href: "/#top" },
-      { label: "Contact", target: "pricing" },
+      { label: "About", href: "#top" },
+      { label: "Contact sales", href: "mailto:dodoworld04@gmail.com" },
     ],
   },
   {
     title: "Resources",
     links: [
       { label: "Sample workspace", target: "app" },
-      { label: "FAQ", href: "/#pricing-faq" },
-      { label: "Ask your AI", href: "/#cta" },
+      { label: "FAQ", href: "/research/faq" },
+      { label: "Connect ChatGPT", href: "/connect/chatgpt" },
+      { label: "Security", href: "/security" },
     ],
   },
   {
@@ -120,7 +121,7 @@ export default function Footer({
               <LinkedInIcon />
             </a>
             <a
-              href="#top"
+              href="mailto:dodoworld04@gmail.com"
               aria-label="Email"
               className="text-[#6b7280] transition-colors hover:text-[#0a0a0a]"
             >
