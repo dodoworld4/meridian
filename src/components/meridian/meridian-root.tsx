@@ -168,6 +168,7 @@ export default function MeridianRoot() {
   if (route.view === "pricing") {
     return (
       <PricingPage
+        signedIn={Boolean(user)}
         onNavigate={(target) => {
           if (target === "home") navigate("#/");
           else if (target === "login") navigate("#/login");

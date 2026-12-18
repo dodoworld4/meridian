@@ -3,9 +3,9 @@
 import { Logo } from "./ui";
 
 const links = [
-  { label: "Product", href: "#product" },
-  { label: "Workflow", href: "#workflow" },
-  { label: "Research", href: "#live-research" },
+  { label: "Product", href: "/#product" },
+  { label: "Workflow", href: "/#workflow" },
+  { label: "Research", href: "/#live-research" },
 ];
 
 export default function Nav({ signedIn, onNavigate }: {
