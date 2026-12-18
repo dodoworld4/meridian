@@ -11,11 +11,7 @@ import { Reveal } from "./ui";
 const faqs = [
   {
     q: "What does “publicly visible email” actually mean?",
-<<<<<<< HEAD
     a: "A publicly visible email is one you can find on an accessible source. Review the source and confirm the address is appropriate for your outreach.",
-=======
-    a: "Meridian only surfaces contact details a person has published themselves — on a company site, a conference page or a professional profile. If an email isn’t publicly listed, Meridian won’t guess it.",
->>>>>>> origin/main
   },
   {
     q: "Can I open a workspace before paid activation?",
@@ -23,7 +19,6 @@ const faqs = [
   },
   {
     q: "How accurate is the AI research?",
-<<<<<<< HEAD
     a: "Review the available source links and verification notes in each brief. Check important details before contacting a prospect.",
   },
   {
@@ -33,17 +28,6 @@ const faqs = [
   {
     q: "Can I use my existing lead lists?",
     a: "Yes. Import a lead list into a campaign, then run research on the leads you want to review.",
-=======
-    a: "Every statement in a brief carries a link to its source. You’re never asked to trust the model — check the funding announcement, the job post or the news story behind each claim in one click.",
-  },
-  {
-    q: "What makes the emails different from templates?",
-    a: "Each draft starts from a real buying signal — a funding round, a leadership change, a hiring spike — and names it. You get a first line grounded in what actually happened, not a mail-merge.",
-  },
-  {
-    q: "Can I use my existing lead lists?",
-    a: "Yes. Upload a list and Meridian will research and prioritise it, flagging the accounts with fresh, verifiable signals first.",
->>>>>>> origin/main
   },
   {
     q: "Can my whole team use it?",

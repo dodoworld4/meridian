@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import Nav from "./nav";
 import Hero from "./hero";
-<<<<<<< HEAD
 import { SectionHighlight } from "./features";
 import { SectionSteps } from "./steps";
 import { SectionDataTrust } from "./data-trust";
@@ -21,60 +20,19 @@ const examples = [
 ];
 
 export default function VoiceosLanding({ signedIn, onNavigate }: {
-=======
-import {
-  SectionHighlight,
-  SectionCompare,
-  SectionChips,
-  SectionSignals,
-} from "./features";
-import { SectionSteps } from "./steps";
-import { SectionDataTrust } from "./data-trust";
-import { SectionWallOfLove } from "./wall-of-love";
-import { SectionFaq } from "./faq";
-import { SectionFinalCta } from "./final-cta";
-import Footer from "./footer";
-import "./voiceos.css";
-
-const SECTION_ANCHORS = [
-  "product",
-  "workflow",
-  "intelligence",
-  "pricing-faq",
-  "cta",
-  "top",
-];
-
-export default function VoiceosLanding({
-  signedIn,
-  onNavigate,
-}: {
->>>>>>> origin/main
   signedIn: boolean;
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   useEffect(() => {
-<<<<<<< HEAD
     const anchor = window.location.hash.slice(1).replace(/^[/]/, "");
     if (!["product", "workflow", "intelligence", "pricing-faq", "cta", "live-research"].includes(anchor)) return;
     const frame = requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: "start", behavior: "instant" }));
-=======
-    // Deep links like /#product should still land on their section.
-    const anchor = window.location.hash.replace(/^#\/?/, "");
-    if (!SECTION_ANCHORS.includes(anchor)) return;
-    const frame = requestAnimationFrame(() => {
-      document
-        .getElementById(anchor)
-        ?.scrollIntoView({ block: "start", behavior: "instant" });
-    });
->>>>>>> origin/main
     return () => cancelAnimationFrame(frame);
   }, []);
 
   return (
     <div id="top" className="vos relative min-h-screen bg-white">
       <Nav signedIn={signedIn} onNavigate={onNavigate} />
-<<<<<<< HEAD
       <main>
         <Hero signedIn={signedIn} onNavigate={onNavigate} />
         <section id="live-research" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16 sm:py-24">
@@ -103,18 +61,6 @@ export default function VoiceosLanding({
         <SectionFaq />
         <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
       </main>
-=======
-      <Hero signedIn={signedIn} onNavigate={onNavigate} />
-      <SectionHighlight />
-      <SectionCompare />
-      <SectionChips />
-      <SectionSignals />
-      <SectionSteps />
-      <SectionDataTrust />
-      <SectionWallOfLove />
-      <SectionFaq />
-      <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
->>>>>>> origin/main
       <Footer onNavigate={onNavigate} />
     </div>
   );
