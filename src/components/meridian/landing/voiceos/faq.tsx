@@ -10,6 +10,18 @@ import { Reveal } from "./ui";
 
 const faqs = [
   {
+    q: "Why use Meridian if I already use Apollo?",
+    a: "Use Meridian when your next job is researching the people on your list before outreach. Bring leads from Apollo using your own API key, then review a brief with fit reasoning, available evidence and a suggested opening. If your current workflow already gives you that context, you may not need another tool. Apollo access depends on your Apollo plan.",
+  },
+  {
+    q: "What do I actually get after researching a lead?",
+    a: "A prospect brief with an assessment of fit, relevant findings, available source links and verification notes. Use it to prepare a call or draft an email, then track the lead in a campaign. Missing evidence stays something to verify; it is not a confirmed buying signal.",
+  },
+  {
+    q: "Does Meridian send emails or sync with my CRM?",
+    a: "This release prepares drafts and supports campaign exports. Direct Outlook sending and CRM synchronization are not available. Review your draft, then use your existing email or outreach tool to send it.",
+  },
+  {
     q: "What does “publicly visible email” actually mean?",
     a: "A publicly visible email is one you can find on an accessible source. Review the source and confirm the address is appropriate for your outreach.",
   },

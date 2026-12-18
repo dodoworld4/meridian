@@ -9,26 +9,26 @@ const steps = [
   {
     n: "01",
     icon: <Target size={18} />,
-    title: "Define your buyer",
-    text: "Describe what you sell and the people who buy it. Refine roles, regions and company size before searching.",
+    title: "Bring or find leads",
+    text: "Import a CSV, connect your Apollo or Lusha API key, or describe your target buyer to discover prospects on the web.",
   },
   {
     n: "02",
     icon: <Users size={18} />,
-    title: "Find the right people",
-    text: "Meridian searches public data for the buyers who match — and ranks them by fit for your campaign.",
+    title: "Run a research brief",
+    text: "Select a lead to research their role, company and relevant public signals against what you sell. Adding a lead alone does not run research.",
   },
   {
     n: "03",
     icon: <FileSearch size={18} />,
     title: "Check the evidence",
-    text: "Every lead arrives with sources: funding, hiring, tech and news you can verify in one click.",
+    text: "Review the fit assessment, available source links and verification notes. A signal is a reason to investigate, not proof someone wants to buy.",
   },
   {
     n: "04",
     icon: <Mail size={18} />,
-    title: "Prepare outreach",
-    text: "Turn a real buying signal into a personal first email, drafted around what actually happened.",
+    title: "Act on the research",
+    text: "Draft and edit an email, then copy it into your sending tool or export campaign data. Keep lead statuses and notes in Meridian. Drafting does not send an email.",
   },
 ];
 
@@ -40,13 +40,13 @@ export function SectionSteps() {
           <Reveal className="text-center">
             <Eyebrow>How Meridian works</Eyebrow>
             <h2 className="mt-4 text-[clamp(40px,5.6vw,68px)] font-bold leading-[1.04] tracking-[-0.03em] text-[#101318]">
-              From buyer brief
+              From your lead list
               <br />
-              to first conversation.
+              to a prepared first email.
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-[18px] text-[#5f6b7c]">
-              Follow one example through the workflow. Each step narrows the
-              search until the call is obvious.
+              One workspace for the research and follow-through before outreach.
+              You review the evidence and decide who deserves a conversation.
             </p>
           </Reveal>
 

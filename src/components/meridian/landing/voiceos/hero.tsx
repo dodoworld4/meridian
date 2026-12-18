@@ -326,25 +326,28 @@ export default function Hero({
 
         <Reveal delay={0.08}>
           <h1 className="mt-6 text-[clamp(52px,8.5vw,100px)] font-bold leading-[1.02] tracking-[-0.03em] text-[#0a0a0a]">
-            Know who to call.
+            Turn a lead into
             <br />
-            And why.
+            a reason to reach out.
           </h1>
         </Reveal>
 
         <Reveal delay={0.16}>
+          <p className="mx-auto mt-6 max-w-2xl text-[18px] leading-relaxed text-[#374151] sm:text-[20px]">
+            Meridian helps B2B sales reps research prospects before a call or email.
+            Bring your lead list, review the evidence behind a potential fit,
+            and draft an opening that explains why you are reaching out.
+          </p>
           <div className="mt-9">
             <button
               onClick={() => {
                 if (signedIn) return onNavigate("app");
-                const panel = document.getElementById("live-research");
-                panel?.querySelector("textarea")?.focus({ preventScroll: true });
-                panel?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+                onNavigate("signup");
               }}
               className="inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 text-[17px] font-medium text-[#0a0a0a] shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.06),0_10px_32px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.08),0_2px_4px_rgba(15,23,42,0.06),0_18px_44px_-8px_rgba(15,23,42,0.22)]"
             >
               <Target size={18} className="text-[#126FF6]" />
-              {signedIn ? "Open workspace" : "Find 3 prospects free"}
+              {signedIn ? "Open workspace" : "Start free trial"}
             </button>
           </div>
         </Reveal>
@@ -354,7 +357,7 @@ export default function Hero({
             href="#product"
             className="mt-4 block text-[15px] text-[#6b7280] underline-offset-4 transition-colors hover:text-[#0a0a0a] hover:underline"
           >
-            Explore the demo
+            See what a research brief gives you
           </a>
         </Reveal>
 

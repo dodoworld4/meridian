@@ -3,15 +3,9 @@
 import { useEffect } from "react";
 import Nav from "./nav";
 import Hero from "./hero";
-import {
-  SectionHighlight,
-  SectionCompare,
-  SectionChips,
-  SectionSignals,
-} from "./features";
+import { ResearchValue } from "./research-value";
 import { SectionSteps } from "./steps";
 import { SectionDataTrust } from "./data-trust";
-import { SectionWallOfLove } from "./wall-of-love";
 import { SectionFaq } from "./faq";
 import { SectionFinalCta } from "./final-cta";
 import Footer from "./footer";
@@ -50,13 +44,9 @@ export default function VoiceosLanding({
     <div id="top" className="vos relative min-h-screen bg-white">
       <Nav signedIn={signedIn} onNavigate={onNavigate} />
       <Hero signedIn={signedIn} onNavigate={onNavigate} />
-      <SectionHighlight />
-      <SectionCompare />
-      <SectionChips />
-      <SectionSignals />
+      <ResearchValue />
       <SectionSteps />
       <SectionDataTrust />
-      <SectionWallOfLove />
       <SectionFaq />
       <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
       <Footer onNavigate={onNavigate} />
