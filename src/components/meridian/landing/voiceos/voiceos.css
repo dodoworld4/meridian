@@ -147,7 +147,9 @@
 /* ---------- inner-site pages (research / legal / 404) ---------- */
 
 /* Remap the embedded demo's palette tokens to the VoiceOS look so the
-   sample workspace preview reads as blue-on-white without touching its CSS. */
+   sample workspace preview reads as blue-on-white without touching its CSS.
+   The purple tokens are defined ON .tour itself, so the remap must target
+   .vos-tour-wrap .tour to win the cascade. */
 .vos-tour-wrap {
   --gold: #126ff6;
   --gold2: #4d8ff8;
@@ -159,10 +161,35 @@
   --line2: #d5d9df;
   --ink: #0a0a0a;
   --inkmuted: #4b5563;
+}
+
+.vos-tour-wrap .tour {
+  --gold: #126ff6;
+  --goldsoft: #eaf3ff;
+  --goldline: #cfe2fb;
+  --lime: #126ff6;
   --primary: #126ff6;
   --primary-foreground: #ffffff;
   --ring: #126ff6;
-  --lime: #126ff6;
+  --accent: #eaf3ff;
+  --accent-foreground: #126ff6;
+  --bgbg: #f6f8fb;
+  --bg2: #eef2f8;
+  --line: #e5e7eb;
+  --line2: #d5d9df;
+  --ink: #0a0a0a;
+  --inkmuted: #4b5563;
+  --everbg: #f8fafd;
+  --everink: #0a0a0a;
+  --evermuted: #4b5563;
+  --everline: #e5e7eb;
+  /* replace the purple washes on the demo frame with blue ones */
+  border-color: rgba(18, 111, 246, 0.14);
+  background: rgba(18, 111, 246, 0.045);
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 18px 40px -12px rgba(15, 23, 42, 0.22),
+    0 48px 120px -24px rgba(15, 23, 42, 0.26);
 }
 
 /* Readable article typography for legal pages */
