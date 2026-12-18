@@ -6,7 +6,6 @@ import { ManagedResearch } from "@/components/meridian/landing/managed-research"
 import { researchNavigation } from "@/lib/research-navigation";
 import { DashboardPreview } from "@/components/meridian/landing/dashboard-preview";
 import { WorkflowExplorer } from "@/components/meridian/landing/workflow-explorer";
-import { SotyPricing } from "@/components/meridian/landing/soty/soty-close";
 
 const pages = {
   product: {
@@ -109,7 +108,9 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
         </div>
         {page === "product" && <div className="product-demo"><DashboardPreview /></div>}
         {page === "method" && <WorkflowExplorer />}
-        {page === "pricing" && <SotyPricing />}
+        {page === "pricing" && <div className="mx-auto max-w-7xl px-5 pb-12 sm:px-8">
+          <Link href="/#/pricing" className="inline-block rounded-full bg-[#101820] px-5 py-3 font-medium text-white">Compare Meridian plans</Link>
+        </div>}
         <section className={page === "faq" ? "research-faq" : "research-steps mx-auto grid max-w-7xl gap-4 px-5 py-12 sm:px-8 lg:grid-cols-3"}>
           {content.sections.map(([title, body]: readonly [string, string]) => page === "faq" ? (
             <details key={title}>
