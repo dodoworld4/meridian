@@ -55,10 +55,10 @@ export function SectionSteps() {
               <Reveal key={s.n} delay={i * 0.1}>
                 <div className="group h-full rounded-3xl border border-white/70 bg-white/80 p-7 shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_14px_36px_-16px_rgba(15,23,42,0.16)] backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_24px_50px_-16px_rgba(15,23,42,0.24)]">
                   <div className="flex items-center justify-between">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#eaf2ff] text-[#126FF6]">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#eaf2ff] text-[#126FF6] shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
                       {s.icon}
                     </span>
-                    <span className="text-[13px] font-semibold tracking-wide text-[#c0c9d6]">
+                    <span className="font-mono text-[13px] font-medium tracking-wide text-[#a9b6c8]">
                       {s.n}
                     </span>
                   </div>

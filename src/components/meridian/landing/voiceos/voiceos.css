@@ -25,13 +25,54 @@
 
 /* ---------- glass pill nav ---------- */
 .vos-glass-pill {
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 8px 32px rgba(15, 23, 42, 0.1);
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 12px 40px rgba(15, 23, 42, 0.12);
+}
+
+/* nav links read as quiet pills on hover */
+.vos-nav-link {
+  padding: 7px 14px;
+  border-radius: 999px;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.vos-nav-link:hover {
+  background: rgba(15, 23, 42, 0.055);
+}
+
+/* ---------- hero sky glow ---------- */
+.vos-hero-glow {
+  background:
+    radial-gradient(
+      52% 44% at 50% 0%,
+      rgba(18, 111, 246, 0.09) 0%,
+      rgba(18, 111, 246, 0.04) 45%,
+      transparent 100%
+    ),
+    radial-gradient(30% 26% at 80% 10%, rgba(122, 182, 255, 0.16) 0%, transparent 100%),
+    radial-gradient(26% 22% at 18% 8%, rgba(122, 182, 255, 0.13) 0%, transparent 100%);
+}
+
+/* ---------- solid accent CTA ---------- */
+.vos-btn-blue {
+  background: #126ff6;
+  box-shadow:
+    0 1px 2px rgba(18, 111, 246, 0.32),
+    0 12px 30px -8px rgba(18, 111, 246, 0.55);
+}
+
+.vos-btn-blue:hover {
+  background: #0d61e0;
+  box-shadow:
+    0 1px 2px rgba(18, 111, 246, 0.32),
+    0 18px 40px -10px rgba(18, 111, 246, 0.6);
 }
 
 /* ---------- layered shadow recipes ---------- */
@@ -142,6 +183,8 @@
   letter-spacing: -0.04em;
   user-select: none;
   line-height: 0.78;
+  -webkit-mask-image: linear-gradient(to bottom, black 52%, transparent 96%);
+  mask-image: linear-gradient(to bottom, black 52%, transparent 96%);
 }
 
 /* ---------- inner-site pages (research / legal / 404) ---------- */
