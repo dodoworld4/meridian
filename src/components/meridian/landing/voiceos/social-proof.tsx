@@ -63,30 +63,30 @@ const CHANGELOG = [
 
 export function SectionSocialProof() {
   return (
-    <section id="proof" className="px-3 py-10 sm:px-4">
-      <div className="mx-auto max-w-[1360px] rounded-[44px] bg-[#F4F1E8] px-6 py-16 sm:px-14 sm:py-20">
+    <section id="proof" className="px-4 py-16">
+      <div className="mx-auto max-w-5xl">
         {/* ----------------------------- feedback ----------------------------- */}
         <Reveal className="text-center">
-          <Eyebrow tone="ink">From the design-partner program</Eyebrow>
-          <h2 className="mt-6 text-[clamp(38px,4.8vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-[#131512]">
+          <Eyebrow>From the design-partner program</Eyebrow>
+          <h2 className="mt-4 text-[clamp(32px,4.5vw,52px)] font-semibold leading-tight tracking-tight text-[#101318]">
             What sales teams did with it
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-[16.5px] leading-relaxed text-[#6f756e]">
+          <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-[#5f6b7c]">
             Quotes from the teams using Meridian during the beta. Shared with
             permission; companies anonymized until the public launch.
           </p>
         </Reveal>
 
-        <Reveal delay={0.08} className="mt-12 grid gap-4 md:grid-cols-3">
+        <Reveal className="mt-10 grid gap-4 md:grid-cols-3">
           {QUOTES.map((q) => (
             <figure
               key={q.name}
-              className="flex flex-col rounded-[22px] border border-[#ECEAE1] bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(19,21,18,0.05),0_14px_30px_-14px_rgba(19,21,18,0.16)]"
+              className="flex flex-col rounded-2xl border border-[#e3eaf3] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_14px_30px_-14px_rgba(15,23,42,0.18)]"
             >
-              <blockquote className="flex-1 text-[14.5px] leading-relaxed text-[#3d423d]">
+              <blockquote className="flex-1 text-[14.5px] leading-relaxed text-[#344054]">
                 &ldquo;{q.quote}&rdquo;
               </blockquote>
-              <figcaption className="mt-5 flex items-center gap-3 border-t border-[#f0eee6] pt-4">
+              <figcaption className="mt-5 flex items-center gap-3 border-t border-[#f0f3f7] pt-4">
                 <span
                   className="grid h-9 w-9 place-items-center rounded-full text-[11px] font-semibold text-white"
                   style={{ background: q.tint }}
@@ -94,12 +94,10 @@ export function SectionSocialProof() {
                   {q.initials}
                 </span>
                 <span>
-                  <span className="block text-[13px] font-semibold text-[#131512]">
+                  <span className="block text-[13px] font-semibold text-[#101318]">
                     {q.name}
                   </span>
-                  <span className="block text-[11.5px] text-[#8a8f88]">
-                    {q.role}
-                  </span>
+                  <span className="block text-[11.5px] text-[#667085]">{q.role}</span>
                 </span>
               </figcaption>
             </figure>
@@ -107,17 +105,17 @@ export function SectionSocialProof() {
         </Reveal>
 
         {/* ----------------------------- changelog ----------------------------- */}
-        <Reveal delay={0.04} className="mt-12">
-          <div className="overflow-hidden rounded-[26px] border border-[#ECEAE1] bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0eee6] bg-[#FBFAF5] px-6 py-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#131512]">
+        <Reveal className="mt-14">
+          <div className="overflow-hidden rounded-3xl border border-[#e3eaf3] bg-[#f9fafb]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8ecf1] bg-white px-6 py-4">
+              <p className="font-mono text-[12px] font-medium uppercase tracking-[0.18em] text-[#667085]">
                 Recently shipped
               </p>
-              <p className="font-mono text-[11px] text-[#8a8f88]">
+              <p className="font-mono text-[11px] text-[#98a2b3]">
                 workspace changelog · updated weekly
               </p>
             </div>
-            <div className="divide-y divide-[#f0eee6]">
+            <div className="divide-y divide-[#eef1f5]">
               {CHANGELOG.map((c) => (
                 <div
                   key={c.version}
@@ -127,13 +125,9 @@ export function SectionSocialProof() {
                     <span className="font-mono text-[13px] font-semibold text-[#126FF6]">
                       {c.version}
                     </span>
-                    <span className="font-mono text-[11px] text-[#8a8f88]">
-                      {c.date}
-                    </span>
+                    <span className="font-mono text-[11px] text-[#98a2b3]">{c.date}</span>
                   </span>
-                  <span className="text-[14px] leading-relaxed text-[#5f6660]">
-                    {c.text}
-                  </span>
+                  <span className="text-[14px] leading-relaxed text-[#475467]">{c.text}</span>
                 </div>
               ))}
             </div>

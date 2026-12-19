@@ -1,5 +1,4 @@
-import { RouteLoading } from "@/components/meridian/route-loading";
-import dynamicImport from "next/dynamic";
+import MeridianRoot from "@/components/meridian/meridian-root";
 import type { Metadata } from "next";
 
 /* Landing-only metadata: the redesigned VoiceOS-style page keeps its own
@@ -10,10 +9,7 @@ export const metadata: Metadata = {
     "AI prospect research for outbound teams. Describe the buyer you need, get researched briefs with the source behind every claim, and turn real buying signals into a personal first email.",
 };
 
-const MeridianRoot = dynamicImport(() => import("@/components/meridian/meridian-root"), {
-  loading: RouteLoading,
-});
-
+/* Rendered directly — no dynamic-import splash screen on first paint. */
 export default function Page() {
   return <MeridianRoot />;
 }

@@ -56,7 +56,6 @@ const columns: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: "Terms of use", href: "/terms" },
       { label: "Privacy policy", href: "/privacy" },
-      { label: "Security", href: "/security" },
     ],
   },
 ];
@@ -67,13 +66,12 @@ export default function Footer({
   onNavigate: (view: NavTarget) => void;
 }) {
   return (
-    <footer className="px-3 pb-0 sm:px-4">
-      <div className="rounded-t-[44px] bg-[#F4F1E8] px-6 pb-8 pt-14 sm:px-10">
+    <footer className="overflow-hidden bg-white px-6 pt-16">
       <div className="mx-auto max-w-6xl">
         <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#131512]">
+              <h4 className="font-mono text-[15px] font-medium text-[#0a0a0a]">
                 {col.title}
               </h4>
               <ul className="mt-4 space-y-3">
@@ -82,14 +80,14 @@ export default function Footer({
                     {l.target ? (
                       <button
                         onClick={() => onNavigate(l.target as NavTarget)}
-                        className="cursor-pointer text-[14px] text-[#5f6660] transition-colors hover:text-[#131512]"
+                        className="cursor-pointer font-mono text-[13.5px] text-[#4b5563] transition-colors hover:text-[#0a0a0a]"
                       >
                         {l.label}
                       </button>
                     ) : (
                       <a
                         href={l.href}
-                        className="text-[14px] text-[#5f6660] transition-colors hover:text-[#131512]"
+                        className="font-mono text-[13.5px] text-[#4b5563] transition-colors hover:text-[#0a0a0a]"
                       >
                         {l.label}
                       </a>
@@ -109,17 +107,17 @@ export default function Footer({
           meridian
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#e2dfd2] py-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f1f3f6] py-6">
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-[12px] text-[#6f756e]">
+            <p className="font-mono text-[12px] text-[#6b7280]">
               Copyright © 2026 Meridian. All rights reserved.
             </p>
-            <span className="rounded-full border border-[#dcd9cc] bg-white px-2.5 py-0.5 font-mono text-[10.5px] text-[#6f756e]">
+            <span className="rounded-full border border-[#e5e7eb] px-2.5 py-0.5 font-mono text-[10.5px] text-[#6b7280]">
               workspace v2.7
             </span>
             <a
               href="/security"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd9cc] bg-white px-2.5 py-0.5 font-mono text-[10.5px] text-[#6f756e] transition-colors hover:text-[#131512]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e7eb] px-2.5 py-0.5 font-mono text-[10.5px] text-[#6b7280] transition-colors hover:text-[#0a0a0a]"
             >
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute h-full w-full animate-ping rounded-full bg-[#12b76a] opacity-60" />
@@ -128,31 +126,34 @@ export default function Footer({
               operational
             </a>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <a
               href="#top"
               aria-label="LinkedIn"
-              className="grid h-9 w-9 place-items-center rounded-xl bg-[#e9e6da] text-[#5f6660] transition-colors hover:bg-[#e0ddce] hover:text-[#131512]"
+              className="text-[#6b7280] transition-colors hover:text-[#0a0a0a]"
             >
               <LinkedInIcon />
             </a>
             <a
               href="mailto:dodoworld04@gmail.com"
               aria-label="Email"
-              className="grid h-9 w-9 place-items-center rounded-xl bg-[#e9e6da] text-[#5f6660] transition-colors hover:bg-[#e0ddce] hover:text-[#131512]"
+              className="text-[#6b7280] transition-colors hover:text-[#0a0a0a]"
             >
               <Mail size={16} />
             </a>
             <a
               href="#top"
               aria-label="X"
-              className="grid h-9 w-9 place-items-center rounded-xl bg-[#e9e6da] text-[#5f6660] transition-colors hover:bg-[#e0ddce] hover:text-[#131512]"
+              className="text-[#6b7280] transition-colors hover:text-[#0a0a0a]"
             >
               <XIcon />
             </a>
+            <span className="ml-2 flex items-center overflow-hidden rounded-full border border-[#e5e7eb] font-mono text-[11px]">
+              <span className="bg-[#0a0a0a] px-3 py-1.5 text-white">EN</span>
+              <span className="px-3 py-1.5 text-[#6b7280]">JP</span>
+            </span>
           </div>
         </div>
-      </div>
       </div>
     </footer>
   );
