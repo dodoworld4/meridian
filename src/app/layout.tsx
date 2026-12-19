@@ -4,6 +4,7 @@ import "./globals.css";
 import "./motion.css";
 import "@/components/meridian/landing/voiceos/voiceos.css";
 import { Toaster } from "@/components/ui/toaster";
+import { Analytics } from "@vercel/analytics/next";
 
 /*
  * Meridian type system — the premium, editorial voice.
@@ -115,6 +116,7 @@ export default function RootLayout({
       <body className="antialiased bg-background text-foreground">
         {children}
         <Toaster />
+        <Analytics />
       </body>
     </html>
   );
