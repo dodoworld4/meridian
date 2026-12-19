@@ -3,116 +3,24 @@
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  Flame,
-  LayoutGrid,
-  Mail,
-  Pause,
-  Target,
-  Users,
+  Briefcase,
   CheckCircle2,
   FileText,
+  Flame,
+  Link2,
+  Mail,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 import { LogoMark, Reveal } from "./ui";
 
 type NavTarget = "pricing" | "login" | "signup" | "app";
 
-/* ---------------------------------- bits ---------------------------------- */
+/* ----------------------------- the brief mock ----------------------------- */
 
-function SidebarRow({
-  icon,
-  label,
-  active = false,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <div
-      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] ${
-        active
-          ? "bg-[#126FF6]/10 font-medium text-[#126FF6]"
-          : "text-[#4b5563]"
-      }`}
-    >
-      {icon}
-      {label}
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  sub,
-  icon,
-  hot = false,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  icon: React.ReactNode;
-  hot?: boolean;
-}) {
-  return (
-    <div className="rounded-xl border border-[#eceef1] bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-[0.14em] text-[#9aa0a6]">
-        {label}
-        <span className={hot ? "text-[#126FF6]" : "text-[#c3c9d1]"}>{icon}</span>
-      </div>
-      <div
-        className={`mt-1.5 text-[26px] font-semibold leading-none ${
-          hot ? "text-[#126FF6]" : "text-[#0a0a0a]"
-        }`}
-      >
-        {value}
-      </div>
-      <div className="mt-1.5 text-[11px] text-[#9aa0a6]">{sub}</div>
-    </div>
-  );
-}
-
-const bars = [8, 12, 9, 16, 20, 24, 24];
-
-function ProspectRow({
-  name,
-  role,
-  company,
-  hot = false,
-}: {
-  name: string;
-  role: string;
-  company: string;
-  hot?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between border-t border-[#f1f3f6] py-2.5 first:border-t-0">
-      <div className="flex items-center gap-2.5">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-[#eaf2ff] text-[10px] font-semibold text-[#126FF6]">
-          {name
-            .split(" ")
-            .map((n) => n[0])
-            .join("")}
-        </span>
-        <div>
-          <div className="text-[12px] font-medium text-[#111827]">{name}</div>
-          <div className="text-[10.5px] text-[#9aa0a6]">
-            {role} · {company}
-          </div>
-        </div>
-      </div>
-      {hot && (
-        <span className="rounded-full bg-[#126FF6]/10 px-2 py-0.5 text-[10px] font-medium text-[#126FF6]">
-          Hot
-        </span>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------- the dashboard mockup --------------------------- */
-
-function DashboardMockup() {
+function BriefWindow() {
   return (
     <div className="relative mx-auto w-[min(1100px,94vw)]">
       {/* window with dark notch chrome */}
@@ -130,160 +38,161 @@ function DashboardMockup() {
           <div className="vos-cloud-b pointer-events-none absolute right-[10%] top-16 h-28 w-80 rounded-full bg-white/30 blur-2xl" />
 
           {/* app window */}
-          <div className="relative mx-auto w-full max-w-[980px] overflow-hidden rounded-t-2xl bg-[#fbfcfe] shadow-[0_24px_80px_-16px_rgba(15,23,42,0.4)]">
+          <div className="relative mx-auto w-full max-w-[980px] overflow-hidden rounded-t-2xl bg-[#fbfcfe] text-left shadow-[0_24px_80px_-16px_rgba(15,23,42,0.4)]">
             {/* app topbar */}
-            <div className="flex items-center justify-between border-b border-[#eceef1] bg-white px-4 py-2.5">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between border-b border-[#eceef1] bg-white px-4 py-2.5 sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
                 <LogoMark size={20} />
                 <span className="text-[13px] font-semibold text-[#111827]">
                   meridian
                 </span>
-                <span className="h-4 w-px bg-[#e5e7eb]" />
-                <span className="text-[12px] text-[#6b7280]">
-                  Sample workspace
+                <span className="hidden h-4 w-px bg-[#e5e7eb] sm:block" />
+                <span className="hidden truncate text-[12px] text-[#6b7280] sm:block">
+                  Prospects / Sarah Whitfield
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="hidden items-center gap-1 sm:flex">
-                  {[0, 1, 2, 3].map((i) => (
-                    <span
-                      key={i}
-                      className={`h-1 w-6 rounded-full ${
-                        i === 0 ? "bg-[#126FF6]" : "bg-[#e2e6ec]"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e7eb] bg-white px-3 py-1 text-[11px] font-medium text-[#374151]">
-                  <Pause size={11} /> Pause
-                </span>
-              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#126FF6]/10 px-3 py-1 text-[11px] font-medium text-[#126FF6]">
+                <CheckCircle2 size={12} />
+                Research complete
+              </span>
             </div>
 
-            {/* body */}
+            {/* body: brief + right rail */}
             <div className="flex">
-              {/* sidebar */}
-              <div className="hidden w-44 shrink-0 border-r border-[#eceef1] bg-white p-3 sm:block">
-                <SidebarRow
-                  icon={<LayoutGrid size={14} />}
-                  label="Overview"
-                  active
-                />
-                <SidebarRow icon={<Users size={14} />} label="Prospects" />
-                <SidebarRow icon={<Target size={14} />} label="Campaigns" />
-                <SidebarRow icon={<Mail size={14} />} label="Email drafts" />
+              {/* brief document */}
+              <div className="min-w-0 flex-1 p-4 sm:p-5">
+                {/* prospect header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#126FF6] to-[#6aa8ff] text-[13px] font-semibold text-white">
+                      SW
+                    </span>
+                    <div>
+                      <div className="text-[15px] font-semibold text-[#0a0a0a]">
+                        Sarah Whitfield
+                      </div>
+                      <div className="text-[12px] text-[#6b7280]">
+                        VP Sales · Northgate Software
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#126FF6] px-3 py-1 text-[11px] font-semibold text-white">
+                      <Flame size={11} /> Strong fit
+                    </span>
+                    <span className="hidden rounded-full border border-[#e5e7eb] bg-white px-3 py-1 text-[11px] font-medium text-[#6b7280] sm:inline-flex">
+                      Fit 92 / 100
+                    </span>
+                  </div>
+                </div>
+
+                {/* why this person */}
+                <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9aa0a6]">
+                  Why this person
+                </p>
+                <div className="mt-2 space-y-2">
+                  {[
+                    {
+                      text: "Sales team grew from 9 to 14 reps over two quarters — new-hire onboarding becomes a live problem at that size.",
+                      src: "LinkedIn · team page",
+                    },
+                    {
+                      text: "Owns enablement for reps across 3 offices, so a rollout she approves reaches the whole team.",
+                      src: "Company blog",
+                    },
+                  ].map((c) => (
+                    <div
+                      key={c.text}
+                      className="rounded-xl border border-[#eceef1] bg-white p-3"
+                    >
+                      <p className="text-[12.5px] leading-relaxed text-[#111827]">
+                        {c.text}
+                      </p>
+                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#e2e6ec] bg-[#f7f9fc] px-2.5 py-0.5 text-[10px] font-medium text-[#6b7280]">
+                        <Link2 size={10} className="text-[#126FF6]" />
+                        Source: {c.src}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* recent signals */}
+                <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9aa0a6]">
+                  Recent signals
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  {[
+                    {
+                      icon: <Briefcase size={13} />,
+                      text: "Careers page lists 12 open SDR roles",
+                      meta: "Careers page · 4 days ago",
+                    },
+                    {
+                      icon: <TrendingUp size={13} />,
+                      text: "Raised $24M Series B to expand the sales team",
+                      meta: "News · 2 weeks ago",
+                    },
+                    {
+                      icon: <FileText size={13} />,
+                      text: "Posted about reworking how new reps ramp up",
+                      meta: "LinkedIn post · 6 days ago",
+                    },
+                  ].map((s) => (
+                    <div
+                      key={s.text}
+                      className="flex items-center gap-2.5 rounded-xl border border-[#eceef1] bg-white px-3 py-2"
+                    >
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#eaf2ff] text-[#126FF6]">
+                        {s.icon}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#111827]">
+                        {s.text}
+                      </span>
+                      <span className="hidden shrink-0 text-[10px] text-[#9aa0a6] md:block">
+                        {s.meta}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              {/* main */}
-              <div className="min-w-0 flex-1 p-4 sm:p-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[17px] font-semibold text-[#0a0a0a]">
-                    Campaign overview
-                  </h3>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#126FF6] px-3.5 py-1.5 text-[12px] font-medium text-white">
-                    Find a prospect <ArrowRight size={12} />
+              {/* right rail */}
+              <div className="hidden w-60 shrink-0 space-y-2.5 border-l border-[#eceef1] bg-[#f8fafd] p-3.5 lg:block">
+                <div className="rounded-xl border border-[#126FF6]/25 bg-white p-3 shadow-[0_6px_18px_-8px_rgba(18,111,246,0.35)]">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#126FF6]">
+                    <Mail size={12} /> Draft first email
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    <div className="h-1.5 w-full rounded-full bg-[#e2e8f2]" />
+                    <div className="h-1.5 w-[92%] rounded-full bg-[#e2e8f2]" />
+                    <div className="h-1.5 w-[84%] rounded-full bg-[#d7e5fb]" />
+                    <div className="h-1.5 w-[60%] rounded-full bg-[#e2e8f2]" />
+                  </div>
+                  <p className="mt-2.5 text-[10px] leading-relaxed text-[#9aa0a6]">
+                    “Hi Sarah — saw Northgate is hiring 12 SDRs while onboarding
+                    across three offices…”
+                  </p>
+                  <span className="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-[#126FF6] py-1.5 text-[11px] font-medium text-white">
+                    Review draft
                   </span>
                 </div>
 
-                <div className="mt-3.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-                  <StatCard
-                    label="Campaigns"
-                    value="2"
-                    sub="running now"
-                    icon={<Target size={13} />}
-                  />
-                  <StatCard
-                    label="Prospects"
-                    value="24"
-                    sub="across all campaigns"
-                    icon={<FileText size={13} />}
-                  />
-                  <StatCard
-                    label="Researched"
-                    value="18"
-                    sub="AI briefs generated"
-                    icon={<CheckCircle2 size={13} />}
-                  />
-                  <StatCard
-                    label="Hot leads"
-                    value="5"
-                    sub="call these first"
-                    icon={<Flame size={13} />}
-                    hot
-                  />
-                </div>
-
-                <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-                  {/* chart card */}
-                  <div className="rounded-xl border border-[#eceef1] bg-white p-4">
-                    <div className="flex items-center justify-between text-[12px]">
-                      <span className="flex items-center gap-1.5 font-medium text-[#111827]">
-                        <span className="grid h-5 w-5 place-items-center rounded bg-[#eaf2ff] text-[#126FF6]">
-                          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M1.5 10.5 5 6l2.5 2L10.5 3"
-                              stroke="#126FF6"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
-                        Leads added
-                      </span>
-                      <span className="text-[11px] text-[#9aa0a6]">
-                        Last 7 days · 24
-                      </span>
-                    </div>
-                    <div className="mt-3 flex h-20 items-end gap-2">
-                      {bars.map((b, i) => (
-                        <motion.div
-                          key={i}
-                          initial={{ height: 4 }}
-                          whileInView={{ height: b * 3 }}
-                          viewport={{ once: true }}
-                          transition={{
-                            duration: 0.7,
-                            delay: 0.15 + i * 0.06,
-                            ease: [0.22, 1, 0.36, 1],
-                          }}
-                          className={`flex-1 rounded-t-md ${
-                            i === bars.length - 1
-                              ? "bg-[#126FF6]"
-                              : "bg-[#d7e5fb]"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* prospects card */}
-                  <div className="rounded-xl border border-[#eceef1] bg-white p-4">
-                    <div className="text-[12px] font-medium text-[#111827]">
-                      Top prospects
-                    </div>
-                    <div className="mt-1">
-                      <ProspectRow
-                        name="Sarah Whitfield"
-                        role="VP Sales"
-                        company="Northgate Software"
-                        hot
-                      />
-                      <ProspectRow
-                        name="Daniel Okafor"
-                        role="Head of Revenue"
-                        company="Brightmill"
-                      />
-                      <ProspectRow
-                        name="Elena Kovacs"
-                        role="Sales Director"
-                        company="Harborline"
-                        hot
-                      />
-                    </div>
-                    <p className="mt-1 text-[9px] italic text-[#c3c9d1]">
-                      Sample data for illustration
-                    </p>
+                <div className="rounded-xl border border-[#eceef1] bg-white p-3">
+                  <p className="text-[11px] font-semibold text-[#111827]">
+                    Sources checked
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {["Careers page", "Funding news", "LinkedIn", "Company blog"].map(
+                      (s) => (
+                        <div
+                          key={s}
+                          className="flex items-center gap-2 text-[11px] text-[#4b5563]"
+                        >
+                          <CheckCircle2 size={12} className="text-[#126FF6]" />
+                          {s}
+                        </div>
+                      ),
+                    )}
                   </div>
                 </div>
               </div>
@@ -292,8 +201,48 @@ function DashboardMockup() {
         </div>
       </div>
 
+      {/* floating status cards */}
+      <motion.div
+        animate={{ y: [0, -7, 0] }}
+        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute -right-3 top-44 hidden items-center gap-2.5 rounded-2xl border border-[#eceef1] bg-white/95 px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_18px_44px_-12px_rgba(15,23,42,0.3)] backdrop-blur md:flex"
+      >
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#eaf2ff] text-[#126FF6]">
+          <Sparkles size={15} />
+        </span>
+        <div>
+          <div className="text-[12px] font-semibold text-[#0a0a0a]">
+            Brief ready in 3 min
+          </div>
+          <div className="text-[10.5px] text-[#9aa0a6]">7 public sources read</div>
+        </div>
+      </motion.div>
+      <motion.div
+        animate={{ y: [0, 7, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+        className="absolute -left-4 bottom-24 hidden items-center gap-2.5 rounded-2xl border border-[#eceef1] bg-white/95 px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_18px_44px_-12px_rgba(15,23,42,0.3)] backdrop-blur md:flex"
+      >
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#eaf2ff] text-[#126FF6]">
+          <Users size={15} />
+        </span>
+        <div>
+          <div className="text-[12px] font-semibold text-[#0a0a0a]">
+            Nothing sent automatically
+          </div>
+          <div className="text-[10.5px] text-[#9aa0a6]">
+            You review before any outreach
+          </div>
+        </div>
+      </motion.div>
+
+      {/* sample data caption */}
+      <p className="mt-3 text-center text-[11px] italic text-[#9aa0a6]">
+        Sample research brief for illustration — this is the document Meridian
+        writes for each lead.
+      </p>
+
       {/* fade the window bottom into the page */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-transparent to-white" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-8 h-24 bg-gradient-to-b from-transparent to-white" />
     </div>
   );
 }
@@ -322,26 +271,30 @@ export default function Hero({
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#126FF6] opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#126FF6]" />
             </span>
-            AI prospect research
-            <span className="h-3.5 w-px bg-[#dbe1e8]" />
-            <span className="text-[#6b7280]">Source-backed briefs</span>
+            AI research agent for B2B sales teams
           </div>
         </Reveal>
 
         <Reveal delay={0.08}>
           <h1 className="mt-6 text-[clamp(52px,8.5vw,100px)] font-bold leading-[1.02] tracking-[-0.03em] text-[#0a0a0a]">
-            Turn a lead into
+            Know who to call.
             <br />
-            a reason to reach out.
+            <span className="bg-gradient-to-r from-[#126FF6] via-[#3d8bff] to-[#126FF6] bg-clip-text text-transparent">
+              And exactly why.
+            </span>
           </h1>
         </Reveal>
 
         <Reveal delay={0.16}>
           <p className="mx-auto mt-6 max-w-2xl text-[18px] leading-relaxed text-[#374151] sm:text-[20px]">
-            Meridian helps B2B sales reps research prospects before a call or email.
-            Bring your lead list, review the evidence behind a potential fit,
-            and draft an opening that explains why you are reaching out.
+            Meridian takes your lead list, researches every prospect across
+            public sources, and writes a one-page brief — every claim linked to
+            where it came from — plus a draft first email that explains why
+            you&rsquo;re reaching out.
           </p>
+        </Reveal>
+
+        <Reveal delay={0.22}>
           <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
             <button
               onClick={() => {
@@ -362,6 +315,33 @@ export default function Hero({
               <ArrowRight size={16} className="text-[#9aa0a6]" />
             </a>
           </div>
+        </Reveal>
+
+        {/* 3-step mini strip: answers "what does it do" in one glance */}
+        <Reveal delay={0.28} className="mt-10 w-full">
+          <div className="vos-shadow-soft mx-auto flex max-w-3xl flex-col items-stretch justify-center gap-2 rounded-[24px] border border-[#e9edf3] bg-white/85 px-4 py-3.5 backdrop-blur-sm sm:flex-row sm:items-center sm:gap-3 sm:px-6">
+            {[
+              { n: "1", label: "Paste your lead list" },
+              { n: "2", label: "Meridian researches each prospect" },
+              { n: "3", label: "Call with a source-backed brief" },
+            ].map((s, i) => (
+              <div key={s.n} className="flex items-center justify-center gap-3">
+                {i > 0 && (
+                  <span className="hidden text-[15px] leading-none text-[#c3c9d1] sm:block">
+                    →
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-[#126FF6] text-[11px] font-bold text-white">
+                    {s.n}
+                  </span>
+                  <span className="text-[14px] font-medium text-[#111827]">
+                    {s.label}
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
           <p className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] text-[#8a94a3]">
             <span>Free to start — no credit card</span>
             <span className="h-1 w-1 rounded-full bg-[#d3d8de]" />
@@ -371,8 +351,8 @@ export default function Hero({
           </p>
         </Reveal>
 
-        <Reveal delay={0.3} className="mt-16 w-full">
-          <DashboardMockup />
+        <Reveal delay={0.34} className="mt-14 w-full">
+          <BriefWindow />
         </Reveal>
       </div>
     </section>

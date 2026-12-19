@@ -48,15 +48,18 @@ export function SectionFinalCta({
         <Reveal>
           <Eyebrow>Ready when you are</Eyebrow>
           <h2 className="mt-4 text-[clamp(40px,6vw,76px)] font-semibold leading-[1.12] tracking-[-0.025em] text-[#101318]">
-            Bring a lead.
-            Leave with a better opening.
+            Your next call
+            <br className="hidden sm:block" /> starts with a brief.
           </h2>
         </Reveal>
 
         <Reveal delay={0.1}>
           <p className="mt-6 text-[clamp(22px,3vw,30px)] text-[#8a94a3]">
-            Every <span className="font-bold text-[#101318]">call</span> starts
-            with a <span className="font-bold text-[#101318]">brief</span>.
+            Bring one lead. Leave with{" "}
+            <span className="font-bold text-[#101318]">
+              research and a draft
+            </span>
+            .
           </p>
         </Reveal>
 
