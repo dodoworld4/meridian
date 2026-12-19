@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LogoMark } from "./ui";
+import { MeridianWordmark } from "../logo";
 import { useCompactNav } from "./use-compact-nav";
 
 /*
@@ -50,9 +51,7 @@ export function VosSiteNav({ active }: { active?: string }) {
       <nav data-compact={compact} className="vos-glass-pill relative flex h-14 w-full items-center justify-between rounded-full pl-3 pr-2 sm:pl-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Meridian home">
           <LogoMark />
-          <span className="text-[19px] font-semibold tracking-tight text-[#0a0a0a]">
-            Meridian
-          </span>
+          <MeridianWordmark className="text-[19px] text-[#101828]" />
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">

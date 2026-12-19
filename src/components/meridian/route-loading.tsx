@@ -6,7 +6,7 @@ export function MeridianOrbit({ compact = false }: { compact?: boolean }) {
     <div className={compact ? `${styles.orbit} ${styles.compact}` : styles.orbit} aria-hidden="true">
       <span className={styles.satellite} />
       <span className={styles.innerRing} />
-      <MeridianMark className={styles.mark} size={compact ? 26 : 58} />
+      <MeridianMark className={styles.mark} size={compact ? 26 : 58} animated reversed />
     </div>
   );
 }
