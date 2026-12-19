@@ -52,14 +52,30 @@ const tier = (s) => (s >= 85 ? "hot" : s >= 70 ? "warm" : "cold");
 
 const user = await db.user.upsert({
   where: { email },
-  update: { isDemo: true, plan: "pro" },
-  create: { email, name: "Demo SDR", company: "Meridian Demo", passwordHash: hash(), plan: "pro", isDemo: true },
+  update: { isDemo: true, plan: "pro", accountRole: "ADMIN" },
+  create: { email, name: "Demo SDR", company: "Meridian Demo", passwordHash: hash(), plan: "pro", isDemo: true, accountRole: "ADMIN" },
 });
+
+/* Every workspace API resolves the caller through an Account membership.
+   Without one, /api/stats and /api/campaigns return 403. */
+let account = user.accountId
+  ? await db.account.findUnique({ where: { id: user.accountId } })
+  : null;
+if (!account) {
+  account = await db.account.create({
+    data: { plan: "unlimited", trialEndsAt: new Date(Date.now() + 3650 * 864e5) },
+  });
+  await db.user.update({
+    where: { id: user.id },
+    data: { accountId: account.id, accountRole: "ADMIN" },
+  });
+}
 
 await db.campaign.deleteMany({ where: { userId: user.id, name: "Demo — Logistics & SaaS VPs of Sales" } });
 const campaign = await db.campaign.create({
   data: {
     userId: user.id,
+    accountId: account.id,
     name: "Demo — Logistics & SaaS VPs of Sales",
     brief: "We sell an AI call-prep tool to B2B sales teams of 10-100 reps. ICP: VP Sales / RevOps at logistics and SaaS companies that are hiring SDRs.",
     status: "active",

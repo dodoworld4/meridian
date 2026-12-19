@@ -21,7 +21,7 @@ export function Reveal({
       className={className}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-90px" }}
+      viewport={{ once: true, margin: "0px 0px -40px 0px" }}
       transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
@@ -62,7 +62,7 @@ export function Logo({ dark = false }: { dark?: boolean }) {
       <LogoMark />
       <span
         className={`text-[19px] font-semibold tracking-tight ${
-          dark ? "text-white" : "text-[#0a0a0a]"
+          dark ? "text-white" : "text-[#131512]"
         }`}
       >
         Meridian
@@ -89,7 +89,7 @@ export function PillButton({
     return (
       <button
         onClick={onClick}
-        className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#0a0a0a] px-6 text-[15px] font-medium text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(0,0,0,0.28)] ${className}`}
+        className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#131512] px-6 text-[15px] font-medium text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(19,21,18,0.28)] ${className}`}
       >
         {children}
       </button>
@@ -98,7 +98,7 @@ export function PillButton({
   return (
     <button
       onClick={onClick}
-      className={`inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 text-[17px] font-medium text-[#0a0a0a] vos-shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_2px_4px_rgba(15,23,42,0.05),0_16px_36px_-12px_rgba(15,23,42,0.18)] ${className}`}
+      className={`inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 text-[17px] font-medium text-[#131512] vos-shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(19,21,18,0.06),0_2px_4px_rgba(19,21,18,0.05),0_16px_36px_-12px_rgba(19,21,18,0.18)] ${className}`}
     >
       {children}
     </button>
@@ -146,11 +146,27 @@ export function QuotePill({ text }: { text: string }) {
   );
 }
 
-/* ---------- small uppercase eyebrow ---------- */
-export function Eyebrow({ children }: { children: ReactNode }) {
+/* ---------- Clay-style eyebrow pill with stacked-pill decoration ---------- */
+const EYEBROW_TONES = {
+  blue: "bg-[#126FF6] text-white",
+  lime: "bg-[#DDE64F] text-[#2a2f0a]",
+  pink: "bg-[#F3B8D6] text-[#5e1f3d]",
+  ink: "bg-[#131512] text-white",
+  white: "bg-white text-[#131512]",
+} as const;
+
+export function Eyebrow({
+  children,
+  tone = "blue",
+}: {
+  children: ReactNode;
+  tone?: keyof typeof EYEBROW_TONES;
+}) {
   return (
-    <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-[#9aa0a6]">
+    <span
+      className={`vos-eyebrow inline-flex items-center rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${EYEBROW_TONES[tone]}`}
+    >
       {children}
-    </p>
+    </span>
   );
 }
