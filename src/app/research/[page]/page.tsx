@@ -276,7 +276,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
         {"details" in content && content.details && (
           <section className="border-t border-[#f1f3f6] bg-[#fbfcfe] px-6 py-16 sm:py-20" aria-label="More detail">
             <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2">
-              {content.details.map(([heading, items]) => (
+              {content.details.map(([heading, items]: readonly [string, readonly string[]]) => (
                 <div key={heading}>
                   <h2 className="flex items-center gap-3 text-[20px] font-semibold tracking-tight text-[#0a0a0a]">
                     <span className="inline-block h-2.5 w-2.5 rounded-[3px]" style={{ background: accent }} />

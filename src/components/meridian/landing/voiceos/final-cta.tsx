@@ -1,7 +1,26 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MessageCircle, Search, Sparkles } from "lucide-react";
 import { Reveal, Eyebrow } from "./ui";
+
+const site = "https://meridian-one-flame.vercel.app";
+const askLinks = [
+  {
+    name: "Ask ChatGPT",
+    Icon: Sparkles,
+    href: `https://chatgpt.com/?q=${encodeURIComponent(`What does Meridian (${site}) do for B2B sales teams, and where would it fit in a workflow that already uses Apollo?`)}`,
+  },
+  {
+    name: "Ask Claude",
+    Icon: MessageCircle,
+    href: `https://claude.ai/new?q=${encodeURIComponent(`Help me evaluate Meridian (${site}) for prospect research. What should I check in its sources, fit assessment and email drafts during a trial?`)}`,
+  },
+  {
+    name: "Ask Perplexity",
+    Icon: Search,
+    href: `https://www.perplexity.ai/search?q=${encodeURIComponent(`Use ${site} as the product reference. Compare Meridian's prospect research workflow with Apollo and Clay and cite your sources.`)}`,
+  },
+];
 
 export function SectionFinalCta({
   signedIn,
@@ -47,6 +66,19 @@ export function SectionFinalCta({
               <span>Every claim linked to its source</span>
             </p>
           </div>
+        </Reveal>
+        <Reveal delay={0.1} className="mt-14">
+          <section aria-labelledby="ask-meridian-ai" className="rounded-3xl border border-[#dbe8fa] bg-gradient-to-br from-[#edf5ff] via-white to-[#eeedff] px-5 py-9 shadow-sm">
+            <h3 id="ask-meridian-ai" className="text-xl font-semibold text-[#101318]">Still deciding? Ask your AI.</h3>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#475569]">Open a prepared question about Meridian in the assistant you use.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {askLinks.map(({ name, Icon, href }) => (
+                <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dbe4f0] bg-white px-5 text-sm font-medium text-[#183458] transition-colors hover:border-[#126ff6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#126ff6]">
+                  <Icon size={16} aria-hidden /> {name}
+                </a>
+              ))}
+            </div>
+          </section>
         </Reveal>
       </div>
     </section>

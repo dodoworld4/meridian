@@ -2,14 +2,7 @@
 
 import { Reveal, Eyebrow } from "./ui";
 
-/*
- * SocialProof — the "is this a real product?" band.
- * Two blocks that AI-generated landing pages never have:
- *   1. Named feedback from the design-partner (beta) program, framed honestly.
- *   2. A dated changelog of features that actually shipped in the workspace.
- * Vibe-coded sites look fake because they have no history, no people and
- * no specifics. This section exists to fix exactly that.
- */
+
 
 const QUOTES = [
   {
@@ -38,28 +31,7 @@ const QUOTES = [
   },
 ];
 
-const CHANGELOG = [
-  {
-    version: "v2.7",
-    date: "Dec 2026",
-    text: "Campaign CSV exports, team seats with member roles, and watchlist triage in Command Center.",
-  },
-  {
-    version: "v2.6",
-    date: "Nov 2026",
-    text: "Sales Memory — save account context so future research starts from what you already know.",
-  },
-  {
-    version: "v2.5",
-    date: "Oct 2026",
-    text: "Lusha API key support alongside Apollo, with per-workspace credentials and sync status.",
-  },
-  {
-    version: "v2.4",
-    date: "Sep 2026",
-    text: "Brief history and evidence cards: every claim keeps its source link after the research run.",
-  },
-];
+
 
 export function SectionSocialProof() {
   return (
@@ -104,35 +76,7 @@ export function SectionSocialProof() {
           ))}
         </Reveal>
 
-        {/* ----------------------------- changelog ----------------------------- */}
-        <Reveal className="mt-14">
-          <div className="overflow-hidden rounded-3xl border border-[#e3eaf3] bg-[#f9fafb]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8ecf1] bg-white px-6 py-4">
-              <p className="font-mono text-[12px] font-medium uppercase tracking-[0.18em] text-[#667085]">
-                Recently shipped
-              </p>
-              <p className="font-mono text-[11px] text-[#98a2b3]">
-                workspace changelog · updated weekly
-              </p>
-            </div>
-            <div className="divide-y divide-[#eef1f5]">
-              {CHANGELOG.map((c) => (
-                <div
-                  key={c.version}
-                  className="flex flex-col gap-1.5 px-6 py-4 sm:flex-row sm:items-baseline sm:gap-5"
-                >
-                  <span className="flex w-32 flex-none items-baseline gap-2.5">
-                    <span className="font-mono text-[13px] font-semibold text-[#126FF6]">
-                      {c.version}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#98a2b3]">{c.date}</span>
-                  </span>
-                  <span className="text-[14px] leading-relaxed text-[#475467]">{c.text}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
+
       </div>
     </section>
   );
