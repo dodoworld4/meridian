@@ -43,64 +43,77 @@ export function SectionFinalCta({
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
-    <section id="cta" className="px-4 pb-24 pt-16">
-      <div className="mx-auto max-w-5xl text-center">
+    <section id="cta" className="px-3 pb-16 pt-10 sm:px-4">
+      <div className="mx-auto max-w-[1360px]">
+        {/* green landscape bookend, echoing the hero */}
         <Reveal>
-          <Eyebrow>Ready when you are</Eyebrow>
-          <h2 className="mt-4 text-[clamp(40px,6vw,76px)] font-semibold leading-[1.12] tracking-[-0.025em] text-[#101318]">
-            Your next call
-            <br className="hidden sm:block" /> starts with a brief.
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.1}>
-          <p className="mt-6 text-[clamp(22px,3vw,30px)] text-[#8a94a3]">
-            Bring one lead. Leave with{" "}
-            <span className="font-bold text-[#101318]">
-              research and a draft
-            </span>
-            .
-          </p>
-        </Reveal>
-
-        <Reveal delay={0.18}>
-          <div className="mt-10">
-            <button
-              onClick={() => onNavigate(signedIn ? "app" : "signup")}
-              className="vos-btn-blue inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full px-8 text-[16.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5"
+          <div className="relative overflow-hidden rounded-[44px] bg-[linear-gradient(180deg,#B5DFF1_0%,#CFE9D6_40%,#4C925B_78%,#2E7C48_100%)] px-6 py-24 text-center sm:py-28">
+            {/* clouds */}
+            <div className="vos-cloud-a pointer-events-none absolute left-[8%] top-10 h-14 w-64 rounded-full bg-white/55 blur-2xl" />
+            <div className="vos-cloud-b pointer-events-none absolute right-[10%] top-20 h-12 w-72 rounded-full bg-white/50 blur-2xl" />
+            {/* tiny hills on the horizon */}
+            <svg
+              viewBox="0 0 1440 240"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full"
             >
-              {signedIn ? "Open workspace" : "Start free trial"}
-              <ArrowRight size={17} className="opacity-90" />
-            </button>
+              <path
+                d="M0,120 C220,60 480,110 760,80 C1020,55 1220,100 1440,70 L1440,240 L0,240 Z"
+                fill="#3D8C51"
+                opacity="0.85"
+              />
+              <path
+                d="M0,180 C260,120 520,160 820,140 C1100,122 1300,150 1440,135 L1440,240 L0,240 Z"
+                fill="#277040"
+              />
+            </svg>
+
+            <div className="relative">
+              <Eyebrow tone="white">Ready when you are</Eyebrow>
+              <h2 className="mx-auto mt-6 max-w-3xl text-[clamp(44px,6vw,84px)] font-semibold leading-[1.02] tracking-[-0.03em] text-white drop-shadow-[0_2px_18px_rgba(18,58,34,0.28)]">
+                Your next call starts with a brief.
+              </h2>
+              <p className="mx-auto mt-5 max-w-xl text-[19px] leading-relaxed text-white/95">
+                Bring one lead. Leave with{" "}
+                <span className="font-semibold">research and a draft</span>.
+              </p>
+
+              <div className="mt-9 flex justify-center">
+                <button
+                  onClick={() => onNavigate(signedIn ? "app" : "signup")}
+                  className="inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-8 text-[16.5px] font-semibold text-[#131512] shadow-[0_1px_2px_rgba(21,74,42,0.14),0_14px_34px_-10px_rgba(21,74,42,0.35)] transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  {signedIn ? "Open workspace" : "Start free trial"}
+                  <ArrowRight size={17} className="opacity-70" />
+                </button>
+              </div>
+              <p className="mt-5 text-[13px] font-medium text-white/85">
+                Start for free today. No credit card required.
+              </p>
+            </div>
           </div>
         </Reveal>
 
-        {/* ask your AI card */}
-        <Reveal delay={0.24} className="mt-20">
-          <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[32px] bg-gradient-to-b from-[#5f9fd8] via-[#9dc8e8] to-[#e6f1fa] px-6 py-20 shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_30px_80px_-24px_rgba(15,23,42,0.3)]">
-            <div className="vos-cloud-a pointer-events-none absolute left-[10%] top-8 h-20 w-72 rounded-full bg-white/45 blur-2xl" />
-            <div className="vos-cloud-b pointer-events-none absolute right-[8%] top-24 h-24 w-80 rounded-full bg-white/40 blur-2xl" />
-            {/* sea horizon */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent via-[#bcd9ef]/70 to-[#9cc3e4]" />
-
-            <div className="relative">
-              <h3 className="text-[clamp(26px,3.6vw,38px)] font-semibold text-white drop-shadow-[0_2px_12px_rgba(15,40,80,0.35)]">
-                Still deciding? Ask your AI.
-              </h3>
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                {askLinks.map((l) => (
-                  <a
-                    key={l.label}
-                    href={l.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-full border border-white/70 bg-white/75 px-5 text-[14.5px] font-medium text-[#0f2b52] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/95"
-                  >
-                    {l.icon}
-                    {l.label}
-                  </a>
-                ))}
-              </div>
+        {/* ask-your-AI strip on cream */}
+        <Reveal delay={0.08} className="mt-5">
+          <div className="rounded-[36px] bg-[#F4F1E8] px-6 py-9 text-center">
+            <h3 className="text-[20px] font-semibold tracking-[-0.01em] text-[#131512]">
+              Still deciding? Ask your AI.
+            </h3>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              {askLinks.map((l) => (
+                <a
+                  key={l.label}
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#ECEAE1] bg-white px-5 text-[14.5px] font-medium text-[#131512] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-12px_rgba(19,21,18,0.25)]"
+                >
+                  {l.icon}
+                  {l.label}
+                </a>
+              ))}
             </div>
           </div>
         </Reveal>
