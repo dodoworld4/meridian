@@ -26,13 +26,13 @@ export function VosSiteNav({ active }: { active?: string }) {
           </span>
         </Link>
 
-        <div className="hidden items-center gap-7 md:flex">
+        <div className="hidden items-center gap-1 md:flex">
           {siteLinks.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               aria-current={active === l.href ? "page" : undefined}
-              className={`text-[14px] font-medium transition-colors ${
+              className={`vos-nav-link text-[14px] font-medium transition-colors ${
                 active === l.href
                   ? "text-[#126FF6]"
                   : "text-[#374151] hover:text-[#0a0a0a]"
