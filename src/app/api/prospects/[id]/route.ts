@@ -36,7 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (error) return error;
 
   const activity = await db.activityEvent.findMany({
-    where: { prospectId: prospect.id },
+    where: { prospectId: prospect.id, type: { not: "apollo-phone-request" } },
     orderBy: { createdAt: "desc" },
     take: 30,
     select: { id: true, type: true, message: true, createdAt: true },

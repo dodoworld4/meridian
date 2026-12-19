@@ -41,9 +41,10 @@ interface Props {
   onWatch: (watched: boolean) => void;
   onResearch: () => void;
   onOutreachChanged: () => void;
+  onPhoneImported?: (phone: string) => void;
 }
 
-export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged }: Props) {
+export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged, onPhoneImported }: Props) {
   const brief = useMemo(() => parseBrief(prospect?.briefJson || null), [prospect?.briefJson]);
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
@@ -120,7 +121,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
             </Button>
           </div>
           <div className="mt-3">
-            <ProspectTracking key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />
+            <ProspectTracking key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} onPhoneImported={onPhoneImported} />
           </div>
         </SheetHeader>
 
