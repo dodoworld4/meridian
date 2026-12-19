@@ -3,9 +3,13 @@
 import { useEffect } from "react";
 import Nav from "./nav";
 import Hero from "./hero";
+import MotionLayer from "./motion-layer";
+import { MarqueeBand } from "./marquee";
 import { IntegrationsStrip } from "./integrations";
 import { ResearchValue } from "./research-value";
+import { IcpRanking } from "./icp-ranking";
 import { SectionSteps } from "./steps";
+import { SectionPricing } from "./pricing";
 import { SectionDataTrust } from "./data-trust";
 import { SectionSocialProof } from "./social-proof";
 import { SectionFaq } from "./faq";
@@ -16,7 +20,9 @@ import Footer from "./footer";
 
 const SECTION_ANCHORS = [
   "product",
+  "ranking",
   "workflow",
+  "pricing",
   "intelligence",
   "pricing-faq",
   "cta",
@@ -44,13 +50,19 @@ export default function VoiceosLanding({
 
   return (
     <div id="top" className="vos relative min-h-screen bg-white">
+      {/* bra-ko-inspired interaction chrome: adaptive cursor, magnetic
+          buttons, smooth scrolling. No-ops on touch / reduced motion. */}
+      <MotionLayer />
       <Nav signedIn={signedIn} onNavigate={onNavigate} />
       <Hero signedIn={signedIn} onNavigate={onNavigate} />
       <IntegrationsStrip />
       <ResearchValue />
+      <IcpRanking />
       <SectionSteps />
+      <SectionPricing />
       <SectionDataTrust />
       <SectionSocialProof />
+      <MarqueeBand />
       <SectionFaq />
       <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
       <Footer onNavigate={onNavigate} />
