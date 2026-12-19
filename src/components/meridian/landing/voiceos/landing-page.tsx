@@ -7,6 +7,7 @@ import { IntegrationsStrip } from "./integrations";
 import { ResearchValue } from "./research-value";
 import { SectionSteps } from "./steps";
 import { SectionDataTrust } from "./data-trust";
+import { SectionSocialProof } from "./social-proof";
 import { SectionFaq } from "./faq";
 import { SectionFinalCta } from "./final-cta";
 import Footer from "./footer";
@@ -49,6 +50,7 @@ export default function VoiceosLanding({
       <ResearchValue />
       <SectionSteps />
       <SectionDataTrust />
+      <SectionSocialProof />
       <SectionFaq />
       <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
       <Footer onNavigate={onNavigate} />
