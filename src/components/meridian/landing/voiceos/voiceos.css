@@ -38,6 +38,7 @@
 .vos-nav-link {
   padding: 7px 14px;
   border-radius: 999px;
+  white-space: nowrap;
   transition:
     background 0.15s ease,
     color 0.15s ease;

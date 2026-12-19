@@ -19,7 +19,7 @@ export default function Nav({
 }) {
   return (
     <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <nav className="vos-glass-pill flex h-14 w-full max-w-3xl items-center justify-between rounded-full pl-6 pr-2">
+      <nav className="vos-glass-pill flex h-14 w-full max-w-4xl items-center justify-between rounded-full pl-6 pr-2">
         <Logo />
 
         <div className="hidden items-center gap-1 md:flex">
@@ -49,7 +49,7 @@ export default function Nav({
           </button>
           <button
             onClick={() => onNavigate(signedIn ? "app" : "signup")}
-            className="inline-flex h-10 cursor-pointer items-center rounded-full bg-[#0a0a0a] px-5 text-[14px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(0,0,0,0.3)]"
+            className="inline-flex h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-[#0a0a0a] px-5 text-[14px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(0,0,0,0.3)]"
           >
             Start free trial
           </button>
