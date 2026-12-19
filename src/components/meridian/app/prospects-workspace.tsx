@@ -153,7 +153,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             <div className="prospect-filters" role="group" aria-label="Prospect filter">
-              {[["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
+              [["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
                 <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
                   if (key === filter) return;
                   startListLoad(); setPage(1); setFilter(key);
