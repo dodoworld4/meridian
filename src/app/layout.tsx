@@ -84,10 +84,6 @@ export const metadata: Metadata = {
     "outbound sales",
     "B2B sales",
   ],
-  icons: {
-    icon:
-      "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2048'%3E%3Crect%20width='48'%20height='48'%20rx='11'%20fill='%230A0514'/%3E%3Cpath%20d='M11%2037V25a6.5%206.5%200%200%201%2013%200v12M24%2025a6.5%206.5%200%200%201%2013%200v12'%20stroke='%23D9CCF5'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3E%3Ccircle%20cx='24'%20cy='11'%20r='3.4'%20fill='%238B5FC9'/%3E%3C/svg%3E",
-  },
   openGraph: {
     title: "Meridian — Know which prospects deserve your attention",
     description:

@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
+import { MeridianMark, MeridianWordmark } from "../logo";
 
 /* ---------- scroll reveal wrapper ---------- */
 export function Reveal({
@@ -31,42 +32,14 @@ export function Reveal({
 
 /* ---------- Meridian logo mark ---------- */
 export function LogoMark({ size = 26 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect width="28" height="28" rx="8" fill="#126FF6" fillOpacity="0.12" />
-      <path
-        d="M6.5 20V11.2c0-1.9 1.3-3.2 3-3.2 1.6 0 2.7 1.1 2.7 2.9V20"
-        stroke="#126FF6"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12.2 13.5c.5-2.3 1.8-3.5 3.6-3.5 1.9 0 3 1.3 3 3.4V20"
-        stroke="#126FF6"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <MeridianMark size={size} />;
 }
 
 export function Logo({ dark = false }: { dark?: boolean }) {
   return (
     <a href="#top" className="flex items-center gap-2.5">
-      <LogoMark />
-      <span
-        className={`text-[19px] font-semibold tracking-tight ${
-          dark ? "text-white" : "text-[#0a0a0a]"
-        }`}
-      >
-        Meridian
-      </span>
+      <MeridianMark size={26} reversed={dark} />
+      <MeridianWordmark className={`text-[19px] ${dark ? "text-white" : "text-[#101828]"}`} />
     </a>
   );
 }
