@@ -133,7 +133,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
     <section className="workspace-enter mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl tracking-tight text-ink">Prospects</h1>
+          <h1 className="text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">Prospects</h1>
           <p className="mt-2 max-w-xl text-sm text-inkmuted">Select a person to research or review their brief. Check fit, open the evidence and copy an email draft. To import more leads, open Campaigns and choose Add leads in a campaign.</p>
         </div>
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
@@ -153,7 +153,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             <div className="prospect-filters" role="group" aria-label="Prospect filter">
-              {[["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
+              [["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
                 <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
                   if (key === filter) return;
                   startListLoad(); setPage(1); setFilter(key);
