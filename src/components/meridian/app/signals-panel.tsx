@@ -83,18 +83,17 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
   const [data, setData] = useState<SignalsDto | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await api.getSignals(campaignId);
+  const load = useCallback(() => {
+    return api.getSignals(campaignId).then((res) => {
       setData(res);
-    } catch (err) {
+    }).catch((err) => {
       setData({ signals: [], lastRefreshAt: null, counts: {}, watched: 0 });
       toast({
         title: "Could not load signals",
         description: err instanceof Error ? err.message : "Please try again.",
         variant: "destructive",
       });
-    }
+    });
   }, [campaignId, toast]);
 
   useEffect(() => {
@@ -105,13 +104,13 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
     setRefreshing(true);
     try {
       const res = await api.refreshSignals(campaignId);
-      await load();
+      setData(res);
       toast({
-        title: res.added > 0 ? `${res.added} new signal${res.added === 1 ? "" : "s"} detected` : "No new signals",
+        title: res.added > 0 ? `${res.added} signal${res.added === 1 ? "" : "s"} added from research` : "No new signals in saved briefs",
         description:
           res.added > 0
-            ? "The feed was updated with fresh hiring, funding and expansion triggers."
-            : "Every researched lead was scanned — leads sit inside their refresh window. Try again later.",
+            ? "Open the prospect brief to review its sources."
+            : "Research or refresh a prospect brief to look for new evidence.",
       });
     } catch (err) {
       toast({
@@ -140,7 +139,7 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="mono-label">SIGNAL FEED</p>
-          <p className="mt-1 text-xs text-inkmuted">Buying signals and account opportunities from your researched leads. Add accounts to your watchlist from their research brief, then refresh this feed when you want to check for new triggers.</p>
+          <p className="mt-1 text-xs text-inkmuted">Find relevant triggers in saved prospect briefs. Refresh prospect research when you need current web evidence, then update this feed.</p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <Button
@@ -186,7 +185,7 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
           <EmptyState
             icon={<Radar className="h-5 w-5" />}
             title="No signals yet"
-            description="Run a signal refresh to scan your researched leads for hiring, funding and expansion triggers."
+            description="Research prospects first. Then refresh Signals to pick up relevant triggers from their saved briefs."
           />
         ) : (
           <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1">

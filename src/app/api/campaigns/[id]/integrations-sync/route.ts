@@ -148,7 +148,12 @@ function apolloSearchParams(icp: IcpLike, filters: CampaignFilters | null, activ
 }
 
 function apolloError(status: number, step: "search" | "enrichment") {
-  if (status === 401 || status === 403) return `Apollo rejected ${step}. Check that your key can access that endpoint in Apollo.`;
+  if (status === 401) return "Apollo rejected the API key. Reconnect a valid key in Integrations.";
+  if (status === 403 || status === 404) {
+    const endpoint = step === "search" ? "mixed_people/api_search" : "people/bulk_match";
+    return `Apollo denied ${step} (HTTP ${status}). Check access to ${endpoint} in Apollo. Free accounts need an eligible work email for search and enrichment.`;
+  }
+  if (status === 402) return "Apollo reports insufficient enrichment credits. Check your credits in Apollo.";
   if (status === 429) return "Apollo is rate limiting this search. Try again shortly.";
   return `Apollo ${step} returned HTTP ${status}. Check your Apollo plan and credits.`;
 }
