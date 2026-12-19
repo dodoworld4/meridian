@@ -94,6 +94,9 @@ export function SectionFaq() {
         <h2 className="text-[clamp(52px,7.5vw,96px)] font-bold leading-[1.02] tracking-[-0.03em] text-[#101318]">
           Questions?
         </h2>
+        <p className="mt-4 font-mono text-[11.5px] uppercase tracking-[0.14em] text-[#9aa0a6]">
+          Answers reviewed December 2026
+        </p>
       </Reveal>
 
       <Reveal delay={0.12} className="mx-auto mt-12 max-w-3xl">

@@ -109,9 +109,24 @@ export default function Footer({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f1f3f6] py-6">
-          <p className="font-mono text-[12px] text-[#6b7280]">
-            Copyright © 2026 Meridian. All rights reserved.
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="font-mono text-[12px] text-[#6b7280]">
+              Copyright © 2026 Meridian. All rights reserved.
+            </p>
+            <span className="rounded-full border border-[#e5e7eb] px-2.5 py-0.5 font-mono text-[10.5px] text-[#6b7280]">
+              workspace v2.7
+            </span>
+            <a
+              href="/security"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e7eb] px-2.5 py-0.5 font-mono text-[10.5px] text-[#6b7280] transition-colors hover:text-[#0a0a0a]"
+            >
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute h-full w-full animate-ping rounded-full bg-[#12b76a] opacity-60" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-[#12b76a]" />
+              </span>
+              operational
+            </a>
+          </div>
           <div className="flex items-center gap-4">
             <a
               href="#top"
