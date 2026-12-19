@@ -115,7 +115,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
-  const [researchAfter, setResearchAfter] = useState(true);
+  const [researchAfter, setResearchAfter] = useState(false);
 
   // Step 4
   const [launching, setLaunching] = useState(false);
@@ -292,7 +292,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         <div className="workspace-rings" aria-hidden="true"><i /><i /><i /></div>
         <div>
           <p className="mono-label">NEW CAMPAIGN</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Build your next call list</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Create a campaign for your next outreach</h1>
         </div>
         <Button variant="ghost" size="icon" aria-label="Close wizard" onClick={() => navigate("#/app/campaigns")}>
           <X className="h-4 w-4" />
@@ -595,15 +595,15 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       {/* ------------------------- STEP 3 ------------------------- */}
       {step === 3 && (
         <div className="workspace-enter mt-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-semibold tracking-tight">Add your prospects</h2>
-              <p className="mt-1 text-sm text-inkmuted">Start with prospects you already have from a list or sales database. Meridian will research and rank them. Web discovery is optional.</p>
+              <p className="mt-1 text-sm text-inkmuted">Import your existing list or use your Apollo / Lusha API key. Web discovery is optional. Adding leads uses no research briefs; run research separately to get fit reasoning, sources and an email draft.</p>
             </div>
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="flex items-center gap-2">
               <Checkbox id="research-after" checked={researchAfter} onCheckedChange={(v) => setResearchAfter(v === true)} />
               <Label htmlFor="research-after" className="text-xs text-inkmuted">
-                Deep-research leads after import
+                Also research after import (1 brief per lead)
               </Label>
             </div>
           </div>

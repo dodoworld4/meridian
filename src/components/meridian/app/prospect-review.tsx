@@ -86,6 +86,7 @@ export default function ProspectReview({ prospect, loading, researching, saving,
           </Button>
         </div>
         {researching && <ResearchProgress name={prospect.name} />}
+        <p className="text-sm leading-relaxed text-inkmuted">Each research run uses one brief, including a refresh. Review fit and timing, open the evidence, then use the email draft as your starting point. A score is an assessment, not proof of buying intent.</p>
               <nav className="flex flex-wrap gap-2" aria-label="Research sections">
           {["Fit and timing", "Evidence", "Email draft"].map((label, index) => (
             <button key={label} type="button" className="rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-inkmuted transition-colors hover:border-goldline hover:text-ink"
@@ -122,7 +123,8 @@ export default function ProspectReview({ prospect, loading, researching, saving,
         ) : <p className="text-sm text-inkmuted">No source links are attached to this prospect.</p>}
       </section>
       <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="2" tabIndex={-1} aria-labelledby={sectionId + "-draft"}>
-        <h3 id="prospect-draft" className="flex items-center gap-2 font-medium"><FileText size={16} className="text-gold" aria-hidden /> Email draft</h3>
+        <h3 id={sectionId + "-draft"} className="flex items-center gap-2 font-medium"><FileText size={16} className="text-gold" aria-hidden /> Email draft</h3>
+        <p className="text-sm leading-relaxed text-inkmuted">Check the supporting sources, copy the subject and body, and edit in your email tool before sending. To generate and edit campaign drafts in Meridian, open the campaign’s Email drafts tab. Copying does not send an email.</p>
         {subject && body && !links.size && <p className="text-sm text-inkmuted">No supporting links are attached. Verify any claims before using this draft.</p>}
         {subject && body ? (
           <div className="rounded-lg border border-line bg-bg2 p-3">

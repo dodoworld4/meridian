@@ -161,7 +161,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           <h2 className="font-semibold tracking-tight">Email drafts</h2>
           <p className="mt-0.5 text-xs text-inkmuted">
             {counts.total === 0
-              ? "No sequences yet — generate intent-based drafts from your researched leads."
+              ? "Research leads in the Prospects tab first, then generate drafts from their briefs."
               : `${counts.pending} pending approval · ${counts.approved} approved · ${counts.sent} sent${counts.replied ? ` · ${counts.replied} replied` : ""}`}
           </p>
         </div>
@@ -179,6 +179,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
         </div>
       </div>
 
+      <p className="mt-4 text-sm leading-relaxed text-inkmuted">Review each lead’s brief and sources before using its draft. Generate drafts for researched leads without an active draft, open a draft to edit the subject and body, then copy it to your email tool. Approving saves a review status; demo sending does not deliver a real email.</p>
       {generating && <div role="status" className="mt-3 rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
         Preparing drafts from prospect research…
         <div className="workspace-scan mt-2" aria-hidden="true" />
@@ -190,7 +191,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           <EmptyState
             icon={<Inbox className="h-5 w-5" />}
             title="No outreach yet"
-            description="Intent-based drafts — a different angle for every lead. Meridian writes each email from that lead's own research brief and triggers, so no two drafts repeat. Approve your drafts and copy them into your email client. The send button only simulates delivery."
+            description="First research leads in the Prospects tab. Generate drafts from their briefs, check the evidence behind each opening, and edit the message. Copy approved drafts into your email tool to send them."
             action={
               <Button onClick={() => void generate()} disabled={generating}>
                 {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

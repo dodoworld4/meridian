@@ -130,9 +130,14 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
           )}
           {(researching || prospect.status === "researching") && <div className="mb-4"><ResearchProgress name={prospect.name} /></div>}
           {!brief ? (
-            !researching && prospect.status !== "researching" && <p className="py-16 text-center text-sm text-inkmuted">No research brief yet. Run research to gather evidence.</p>
+            !researching && prospect.status !== "researching" && <p className="py-16 text-center text-sm text-inkmuted">This lead has been added, but has no research brief yet. Close this panel and choose Research on the lead to check fit, gather sources and prepare an email. This uses one brief.</p>
           ) : (
             <div className="space-y-7">
+              <section className="rounded-xl border border-goldline bg-goldsoft p-4">
+                <h2 className="text-sm font-semibold">Use this brief before reaching out</h2>
+                <p className="mt-2 text-sm leading-relaxed text-inkmuted">Read the fit reasoning, open the research sources and check uncertain details. Then use the cold email draft below as a starting point. Remove unsupported claims and edit the message in your email tool before sending.</p>
+                <a href="#brief-email" className="mt-3 inline-block text-sm font-medium text-gold underline" onClick={(event) => { event.preventDefault(); document.getElementById("brief-email")?.scrollIntoView({ block: "start" }); }}>Jump to email draft</a>
+              </section>
               {/* Score */}
               <section className="glass rounded-xl p-4">
                 <div className="flex items-center gap-4">
@@ -259,7 +264,8 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
 
               {/* Email draft */}
               <section>
-                <SectionTitle icon={<Mail className="h-3.5 w-3.5" />} label="COLD EMAIL DRAFT" />
+                <div id="brief-email" className="scroll-mt-6"><SectionTitle icon={<Mail className="h-3.5 w-3.5" />} label="COLD EMAIL DRAFT" /></div>
+                <p className="mt-2 text-sm text-inkmuted">Copy the subject and body into your email tool, check the recipient and edit before sending. Copying does not send an email.</p>
                 <div className="mt-2.5 rounded-xl border border-line">
                   <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
                     <p className="text-sm font-medium text-ink">{brief.emailDraft.subject}</p>
