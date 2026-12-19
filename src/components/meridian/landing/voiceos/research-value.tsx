@@ -8,14 +8,16 @@ export function ResearchValue() {
     <section id="product" className="px-4 py-20">
       <div className="mx-auto max-w-5xl">
         <Reveal className="text-center">
-          <Eyebrow>What you get</Eyebrow>
+          <Eyebrow>What is Meridian?</Eyebrow>
           <h2 className="mt-4 text-[clamp(36px,5vw,60px)] font-semibold leading-tight tracking-tight text-[#101318]">
-            A brief you can use before the first call.
+            A researched brief for every lead —
+            <br className="hidden sm:block" /> not just a list of names.
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[#374151]">
-            A name and job title are a starting point. Meridian helps you understand
-            how that person could fit your offer, what has changed at their company,
-            and what to say next.
+            Meridian is an AI research agent for outbound sales. It reads public
+            sources about each prospect, connects the evidence to what you sell,
+            and hands you a brief you can verify yourself — so a rep opens the
+            first call already knowing the context.
           </p>
         </Reveal>
         <Reveal className="mt-10 grid gap-6 md:grid-cols-2">

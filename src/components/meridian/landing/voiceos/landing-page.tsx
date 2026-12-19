@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Nav from "./nav";
 import Hero from "./hero";
+import { IntegrationsStrip } from "./integrations";
 import { ResearchValue } from "./research-value";
 import { SectionSteps } from "./steps";
 import { SectionDataTrust } from "./data-trust";
@@ -44,6 +45,7 @@ export default function VoiceosLanding({
     <div id="top" className="vos relative min-h-screen bg-white">
       <Nav signedIn={signedIn} onNavigate={onNavigate} />
       <Hero signedIn={signedIn} onNavigate={onNavigate} />
+      <IntegrationsStrip />
       <ResearchValue />
       <SectionSteps />
       <SectionDataTrust />
