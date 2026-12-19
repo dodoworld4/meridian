@@ -18,7 +18,7 @@ const siteLinks = [
 export function VosSiteNav({ active }: { active?: string }) {
   return (
     <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <nav className="vos-glass-pill flex h-14 w-full max-w-3xl items-center justify-between rounded-full pl-6 pr-2">
+      <nav className="vos-glass-pill flex h-14 w-full max-w-4xl items-center justify-between rounded-full pl-6 pr-2">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Meridian home">
           <LogoMark />
           <span className="text-[19px] font-semibold tracking-tight text-[#0a0a0a]">
@@ -52,7 +52,7 @@ export function VosSiteNav({ active }: { active?: string }) {
           </Link>
           <Link
             href="/#/signup"
-            className="inline-flex h-10 items-center rounded-full bg-[#0a0a0a] px-5 text-[14px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(0,0,0,0.3)]"
+            className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-[#0a0a0a] px-5 text-[14px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(0,0,0,0.3)]"
           >
             Start free trial
           </Link>
