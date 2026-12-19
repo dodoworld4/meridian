@@ -22,7 +22,7 @@ const faqs = [
     a: "This release prepares drafts and supports campaign exports. Direct Outlook sending and CRM synchronization are not available. Review your draft, then use your existing email or outreach tool to send it.",
   },
   {
-    q: "What does “publicly visible email” actually mean?",
+    q: "What does \u201cpublicly visible email\u201d actually mean?",
     a: "A publicly visible email is one you can find on an accessible source. Review the source and confirm the address is appropriate for your outreach.",
   },
   {
@@ -53,16 +53,16 @@ const faqs = [
 
 function Row({ q, a, open, onClick }: { q: string; a: string; open: boolean; onClick: () => void }) {
   return (
-    <div className="border-b border-[#eef1f5] last:border-b-0">
+    <div className="border-b border-[#f0eee6] last:border-b-0">
       <button
         onClick={onClick}
-        className="flex w-full items-center justify-between gap-6 px-7 py-6 text-left"
+        className="flex w-full items-center justify-between gap-6 px-7 py-6 text-left transition-colors hover:bg-[#FBFAF5]"
       >
-        <span className="text-[16.5px] font-medium text-[#101318]">{q}</span>
+        <span className="text-[16.5px] font-medium text-[#131512]">{q}</span>
         <motion.span
           animate={{ rotate: open ? 180 : 0 }}
           transition={{ duration: 0.3 }}
-          className="shrink-0 text-[#9aa0a6]"
+          className="shrink-0 text-[#8a8f88]"
         >
           <ChevronDown size={18} />
         </motion.span>
@@ -76,7 +76,7 @@ function Row({ q, a, open, onClick }: { q: string; a: string; open: boolean; onC
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <p className="px-7 pb-6 text-[15.5px] leading-relaxed text-[#6b7280]">
+            <p className="px-7 pb-6 text-[15.5px] leading-relaxed text-[#6f756e]">
               {a}
             </p>
           </motion.div>
@@ -89,18 +89,18 @@ function Row({ q, a, open, onClick }: { q: string; a: string; open: boolean; onC
 export function SectionFaq() {
   const [open, setOpen] = useState(0);
   return (
-    <section id="pricing-faq" className="px-4 py-20">
+    <section id="pricing-faq" className="px-4 py-16 sm:py-20">
       <Reveal className="text-center">
-        <h2 className="text-[clamp(52px,7.5vw,96px)] font-bold leading-[1.02] tracking-[-0.03em] text-[#101318]">
+        <h2 className="text-[clamp(52px,7.5vw,96px)] font-semibold leading-[1.02] tracking-[-0.03em] text-[#131512]">
           Questions?
         </h2>
-        <p className="mt-4 font-mono text-[11.5px] uppercase tracking-[0.14em] text-[#9aa0a6]">
+        <p className="mt-4 text-[12px] font-bold uppercase tracking-[0.16em] text-[#8a8f88]">
           Answers reviewed December 2026
         </p>
       </Reveal>
 
       <Reveal delay={0.12} className="mx-auto mt-12 max-w-3xl">
-        <div className="overflow-hidden rounded-[26px] border border-[#dbe4f0] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.03),0_24px_70px_-28px_rgba(15,23,42,0.22)]">
+        <div className="overflow-hidden rounded-[28px] border border-[#ECEAE1] bg-white shadow-[0_18px_50px_-30px_rgba(19,21,18,0.18)]">
           {faqs.map((f, i) => (
             <Row
               key={f.q}
