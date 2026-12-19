@@ -2,6 +2,7 @@
 
 import { ArrowRight, Target } from "lucide-react";
 import HeroDemo from "./hero-demo";
+import FluidBackground from "./fluid-background";
 import { Reveal } from "./ui";
 
 type NavTarget = "pricing" | "login" | "signup" | "app";
@@ -17,11 +18,10 @@ export default function Hero({
 }) {
   return (
     <section className="relative overflow-hidden pt-32 sm:pt-36">
+      {/* living liquid background — drifts on its own, parts around the cursor */}
+      <FluidBackground />
       {/* top sky wash that grounds the headline */}
       <div className="vos-hero-glow pointer-events-none absolute inset-x-0 top-0 h-[620px]" />
-      {/* faint corner clouds */}
-      <div className="pointer-events-none absolute -left-32 top-24 h-72 w-[420px] rounded-full bg-[#dcf0ff]/60 blur-3xl" />
-      <div className="pointer-events-none absolute -right-32 top-64 h-72 w-[420px] rounded-full bg-[#e8f2ff]/60 blur-3xl" />
 
       <div className="relative flex flex-col items-center px-4 text-center">
         <Reveal>
