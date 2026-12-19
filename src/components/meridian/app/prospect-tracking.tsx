@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { ProspectDto, ProspectPatch } from "@/lib/client-api";
+import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 
 const DISPOSITIONS = [
   ["new", "New"],
@@ -13,13 +13,35 @@ const DISPOSITIONS = [
   ["archived", "Archived"],
 ] as const;
 
-export function ProspectTracking({ prospect, disabled, onUpdate }: {
+export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported }: {
   prospect: ProspectDto;
   disabled: boolean;
   onUpdate: (patch: ProspectPatch) => Promise<void>;
+  onPhoneImported?: (phone: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmPhone, setConfirmPhone] = useState(false);
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneStatus, setPhoneStatus] = useState<"pending" | "unavailable" | "saved" | null>(null);
+  const [phoneError, setPhoneError] = useState("");
+  const canImportPhone = Boolean(onPhoneImported && prospect.source === "apollo" && !prospect.phone && !editing);
+
+  async function importPhone() {
+    if (!canImportPhone || phoneBusy || disabled) return;
+    setPhoneBusy(true);
+    setPhoneError("");
+    try {
+      const result = await api.importApolloPhone(prospect.id);
+      setPhoneStatus(result.status);
+      setConfirmPhone(false);
+      if (result.status === "saved" && result.phone) onPhoneImported?.(result.phone);
+    } catch (err) {
+      setPhoneError(err instanceof Error ? err.message : "Apollo lookup failed.");
+    } finally {
+      setPhoneBusy(false);
+    }
+  }
 
   async function save(patch: ProspectPatch) {
     setSaving(true);
@@ -69,6 +91,30 @@ export function ProspectTracking({ prospect, disabled, onUpdate }: {
           <Button size="sm" type="button" variant="outline" disabled={disabled || saving} onClick={() => setEditing(true)}>Edit contact</Button>
         </div>
       )}
+      {canImportPhone && phoneStatus !== "unavailable" && (
+        <div className="space-y-2">
+          {confirmPhone ? (
+            <>
+              <p className="text-xs text-inkmuted">Apollo may spend credits to find a direct number for this lead.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" type="button" disabled={disabled || phoneBusy} onClick={() => void importPhone()}>{phoneBusy ? "Requesting…" : "Request number"}</Button>
+                <Button size="sm" type="button" variant="ghost" disabled={phoneBusy} onClick={() => setConfirmPhone(false)}>Cancel</Button>
+              </div>
+            </>
+          ) : (
+            <Button size="sm" type="button" variant="outline" disabled={disabled || phoneBusy} onClick={() => {
+              if (phoneStatus === "pending") void importPhone();
+              else setConfirmPhone(true);
+            }}>
+              {phoneBusy ? "Checking…" : phoneStatus === "pending" ? "Check Apollo result" : "Import Apollo phone"}
+            </Button>
+          )}
+        </div>
+      )}
+      {phoneStatus === "pending" && <p role="status" className="text-xs text-inkmuted">Apollo is looking up this number. Check the result in a few seconds. Checking again uses the same request.</p>}
+      {phoneStatus === "unavailable" && <p role="status" className="text-xs text-inkmuted">Apollo returned no valid direct number for this lead.</p>}
+      {phoneStatus === "saved" && <p role="status" className="text-xs text-inkmuted">Phone number saved to the lead.</p>}
+      {phoneError && <p role="alert" className="text-xs text-destructive">{phoneError}</p>}
     </div>
   );
 }

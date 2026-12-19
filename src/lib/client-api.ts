@@ -555,6 +555,8 @@ export const api = {
   },
   researchProspect: (id: string) =>
     request<{ prospect: ProspectDto; brief: ResearchBrief }>(`/api/prospects/${id}/research`, { method: "POST", body: JSON.stringify({}) }),
+  importApolloPhone: (id: string) =>
+    request<{ status: "pending" | "unavailable" | "saved"; phone?: string }>(`/api/prospects/${id}/apollo-phone`, { method: "POST", body: "{}" }),
 
   getIntegrations: () =>
     request<{ integrations: { apollo: { connected: boolean; keyMasked: string | null }; lusha: { connected: boolean; keyMasked: string | null } }; user: UserDto }>(
