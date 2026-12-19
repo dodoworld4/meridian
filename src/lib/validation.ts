@@ -187,6 +187,7 @@ export const prospectUpdateSchema = z.object({
 
 export const outreachGenerateSchema = z.object({
   prospectIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  reuseBrief: z.boolean().optional(),
 });
 
 export const outreachPatchSchema = z.object({

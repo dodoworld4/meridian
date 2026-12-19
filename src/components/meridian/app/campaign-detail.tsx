@@ -603,7 +603,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </TabsContent>
 
         <TabsContent value="outreach" className="mt-0">
-          <OutreachTab campaignId={campaignId} onChanged={refreshCounts} />
+          <OutreachTab campaignId={campaignId} prospects={prospects} onChanged={refreshCounts} />
         </TabsContent>
 
         <TabsContent value="replies" className="mt-0">
@@ -1240,7 +1240,7 @@ function AddLeadsDialog({
                         <Checkbox checked={apolloHiring} onCheckedChange={(value) => setApolloHiring(value === true)} />
                         Only companies with recent active job postings
                       </label>
-                      <p className="text-xs text-inkmuted">Apollo uses enrichment credits to import named prospects.</p>
+                      <p className="text-xs text-inkmuted">Named imports use Apollo enrichment credits. This import does not retrieve direct phone numbers. If you already have a number, include it in a CSV or add it in the prospect brief.</p>
                     </div>
                   )}
                   <Button className="mt-5 w-full" onClick={() => void runSync()} disabled={busy || (provider === "apollo" ? !user.hasApollo : !user.hasLusha)}>

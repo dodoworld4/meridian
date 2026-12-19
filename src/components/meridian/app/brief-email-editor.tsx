@@ -49,7 +49,7 @@ export function BriefEmailEditor({ campaignId, prospectId, suggestion, canGenera
     setError("");
     setMessage("");
     try {
-      const { outreach } = await api.generateOutreach(campaignId, [prospectId]);
+      const { outreach } = await api.generateOutreach(campaignId, [prospectId], true);
       const created = activeDraft(outreach, prospectId);
       if (!created) throw new Error("The draft could not be loaded. Reopen the brief to refresh it.");
       setDraft(created);

@@ -570,10 +570,10 @@ export const api = {
 
   /* -------- post-research layer -------- */
   listOutreach: (campaignId: string) => request<{ outreach: OutreachDto[] }>(`/api/campaigns/${campaignId}/outreach`),
-  generateOutreach: (campaignId: string, prospectIds?: string[]) =>
+  generateOutreach: (campaignId: string, prospectIds?: string[], reuseBrief = false) =>
     request<{ created: number; outreach: OutreachDto[] }>(`/api/campaigns/${campaignId}/outreach`, {
       method: "POST",
-      body: JSON.stringify(prospectIds ? { prospectIds } : {}),
+      body: JSON.stringify({ prospectIds, reuseBrief }),
     }),
   patchOutreach: (
     id: string,
@@ -633,7 +633,7 @@ export const api = {
   /* -------- buying signals -------- */
   getSignals: (campaignId: string) => request<SignalsDto>(`/api/campaigns/${campaignId}/signals`),
   refreshSignals: (campaignId: string) =>
-    request<{ added: number; signals: SignalDto[]; lastRefreshAt: string }>(`/api/campaigns/${campaignId}/signals`, {
+    request<SignalsDto & { added: number }>(`/api/campaigns/${campaignId}/signals`, {
       method: "POST",
       body: JSON.stringify({}),
     }),

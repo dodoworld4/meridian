@@ -67,6 +67,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   try {
     const requestedIds = parsed.data.prospectIds?.filter((x) => typeof x === "string").slice(0, MAX_DRAFTS_PER_BATCH);
+    if (parsed.data.reuseBrief && requestedIds?.length !== 1) {
+      return NextResponse.json({ error: "Choose one prospect to draft an email." }, { status: 400 });
+    }
 
     /* Researched prospects (any brief) with no non-archived sequence yet */
     const activeByProspect = await db.outreach.groupBy({
@@ -97,7 +100,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const created: { id: string; prospectId: string; subject: string }[] = [];
 
     /* Subjects already in use for this campaign so new drafts never repeat. */
-    const existingOutreach = await db.outreach.findMany({
+    const existingOutreach = parsed.data.reuseBrief ? [] : await db.outreach.findMany({
       where: { campaignId: id },
       select: { subject: true },
       orderBy: { createdAt: "desc" },
@@ -111,7 +114,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     for (const p of candidates) {
       const brief = parseBrief(p.briefJson);
-      const draft = await draftOutreachEmail({
+      const suggestion = brief?.emailDraft;
+      const subject = typeof suggestion?.subject === "string" ? suggestion.subject.trim().slice(0, 200) : "";
+      const body = typeof suggestion?.body === "string" ? suggestion.body.trim().slice(0, 8000) : "";
+      const draft = parsed.data.reuseBrief && subject && body
+        ? { subject, body, framework: "saved brief" }
+        : await draftOutreachEmail({
         firstName: p.name.split(" ")[0] || p.name,
         name: p.name,
         title: p.title,

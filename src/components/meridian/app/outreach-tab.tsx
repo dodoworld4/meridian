@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { CopyButton, EmptyState, ScoreChip, Spinner } from "@/components/meridian/app/ui-bits";
-import { api, type OutreachDto } from "@/lib/client-api";
+import { api, type OutreachDto, type ProspectDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
 const STATUS_PILL: Record<string, { label: string; cls: string }> = {
@@ -43,10 +43,11 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-export default function OutreachTab({ campaignId, onChanged }: { campaignId: string; onChanged?: () => void }) {
+export default function OutreachTab({ campaignId, prospects, onChanged }: { campaignId: string; prospects: ProspectDto[]; onChanged?: () => void }) {
   const { toast } = useToast();
   const [outreach, setOutreach] = useState<OutreachDto[] | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [selectedProspect, setSelectedProspect] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editSubject, setEditSubject] = useState("");
   const [editBody, setEditBody] = useState("");
@@ -77,11 +78,19 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
     };
   }, [outreach]);
 
-  async function generate() {
+  async function generate(prospectId: string) {
+    if (!prospectId || generating) return;
     setGenerating(true);
     try {
-      const res = await api.generateOutreach(campaignId);
-      await load();
+      const res = await api.generateOutreach(campaignId, [prospectId], true);
+      setOutreach(res.outreach);
+      setSelectedProspect("");
+      const draft = res.outreach.find((row) => row.prospectId === prospectId && row.status === "pending");
+      if (draft) {
+        setExpandedId(draft.id);
+        setEditSubject(draft.subject);
+        setEditBody(draft.body);
+      }
       onChanged?.();
       toast({ title: `${res.created} draft${res.created === 1 ? "" : "s"} generated`, description: "Review and copy them below. Meridian’s send action is a demo." });
     } catch (err) {
@@ -133,6 +142,9 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
 
   const visible = (outreach || []).filter((o) => o.status !== "archived");
   const archived = (outreach || []).filter((o) => o.status === "archived");
+  const existingProspectIds = new Set(visible.map((row) => row.prospectId));
+  const eligible = prospects.filter((p) => p.briefJson && ["researched", "contacted", "qualified"].includes(p.status) && !existingProspectIds.has(p.id));
+  const chosen = eligible.some((p) => p.id === selectedProspect) ? selectedProspect : eligible.length === 1 ? eligible[0].id : "";
   const bookingLink = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}#/book/${campaignId}` : "";
 
   async function copyBookingLink() {
@@ -171,16 +183,24 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           <Button variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={() => void copyBookingLink()} aria-label="Copy booking link">
             <Link2 className="h-4 w-4" /> Booking link
           </Button>
-          <Button onClick={() => void generate()} disabled={generating}>
-            {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {generating ? "Drafting…" : "Generate drafts"}
-          </Button>
         </div>
       </div>
 
-      <p className="mt-4 text-sm leading-relaxed text-inkmuted">Review each lead’s brief and sources before using its draft. Generate drafts for researched leads without an active draft, open a draft to edit the subject and body, then copy it to your email tool. Approving saves a review status; demo sending does not deliver a real email.</p>
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="grid min-w-0 gap-1 text-sm font-medium">Prospect
+          <select className="h-9 max-w-full rounded-md border border-line bg-panel px-3" value={chosen} disabled={generating || !eligible.length} onChange={(event) => setSelectedProspect(event.target.value)}>
+            <option value="">{eligible.length ? "Choose a researched prospect" : "No researched prospects without a draft"}</option>
+            {eligible.map((p) => <option key={p.id} value={p.id}>{p.name}{p.company ? ` · ${p.company}` : ""}</option>)}
+          </select>
+        </label>
+        <Button onClick={() => void generate(chosen)} disabled={generating || !chosen}>
+          {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {generating ? "Drafting…" : "Create draft"}
+        </Button>
+      </div>
+      <p className="mt-3 text-sm text-inkmuted">Choose one prospect to turn their brief into an editable email. Check the evidence and copy the finished draft into your email tool.</p>
       {generating && <div role="status" className="mt-3 rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
-        Preparing drafts from prospect research…
+        Preparing the selected prospect’s draft…
         <div className="workspace-scan mt-2" aria-hidden="true" />
       </div>}
 
@@ -190,13 +210,7 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
           <EmptyState
             icon={<Inbox className="h-5 w-5" />}
             title="No outreach yet"
-            description="First research leads in the Prospects tab. Generate drafts from their briefs, check the evidence behind each opening, and edit the message. Copy approved drafts into your email tool to send them."
-            action={
-              <Button onClick={() => void generate()} disabled={generating}>
-                {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                Generate drafts
-              </Button>
-            }
+            description="Research a lead in Prospects, then select them above to create and edit their email."
           />
         ) : (
           visible.map((row) => {
