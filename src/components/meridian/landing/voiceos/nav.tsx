@@ -22,28 +22,28 @@ export default function Nav({
       <nav className="vos-glass-pill flex h-14 w-full max-w-3xl items-center justify-between rounded-full pl-6 pr-2">
         <Logo />
 
-        <div className="hidden items-center gap-7 md:flex">
+        <div className="hidden items-center gap-1 md:flex">
           {links.map((l) => (
             <Link
               key={l.label}
               href={l.href}
-              className="text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a]"
+              className="vos-nav-link text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a]"
             >
               {l.label}
             </Link>
           ))}
           <Link
             href="/research/pricing"
-            className="text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a]"
+            className="vos-nav-link text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a]"
           >
             Pricing
           </Link>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate("login")}
-            className="hidden cursor-pointer text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a] sm:block"
+            className="vos-nav-link hidden cursor-pointer text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a] sm:block"
           >
             Log in
           </button>

@@ -146,11 +146,13 @@ export function QuotePill({ text }: { text: string }) {
   );
 }
 
-/* ---------- small uppercase eyebrow ---------- */
+/* ---------- small mono uppercase eyebrow ---------- */
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-[#9aa0a6]">
+    <p className="flex items-center justify-center gap-2 font-mono text-[12px] font-medium uppercase tracking-[0.18em] text-[#126FF6]">
+      <span className="h-[6px] w-[6px] rounded-[2px] bg-[#126FF6]/30" />
       {children}
+      <span className="h-[6px] w-[6px] rounded-[2px] bg-[#126FF6]/30" />
     </p>
   );
 }
