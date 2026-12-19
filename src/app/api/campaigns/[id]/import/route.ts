@@ -71,7 +71,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       await db.$transaction(operations);
     }
     await logAudit(user.id, AUDIT.CAMPAIGN_IMPORTED, campaign.name + ": " + records.length + " added, " + duplicates + " duplicates", req);
-    return NextResponse.json({ inserted: records.length, duplicates, skipped, truncated, errors });
+    return NextResponse.json({ inserted: records.length, insertedIds: records.map(({ id }) => id), duplicates, skipped, truncated, errors });
   } catch (err) {
     console.error("import error", err);
     return NextResponse.json({ error: "Import could not be saved. Please try again." }, { status: 500 });
