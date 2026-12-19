@@ -434,10 +434,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return data as T;
 }
 
-type ImportResult = { inserted: number; duplicates: number; skipped: number; truncated: number; errors: string[] };
+type ImportResult = { inserted: number; insertedIds: string[]; duplicates: number; skipped: number; truncated: number; errors: string[] };
 
 async function importLeadRows(id: string, rows: ImportRow[], onProgress?: (done: number, total: number) => void): Promise<ImportResult> {
-  const result: ImportResult = { inserted: 0, duplicates: 0, skipped: 0, truncated: 0, errors: [] };
+  const result: ImportResult = { inserted: 0, insertedIds: [], duplicates: 0, skipped: 0, truncated: 0, errors: [] };
   for (let offset = 0; offset < rows.length; offset += 500) {
     const batch = rows.slice(offset, offset + 500);
     try {
@@ -445,6 +445,7 @@ async function importLeadRows(id: string, rows: ImportRow[], onProgress?: (done:
         method: "POST", body: JSON.stringify({ rows: batch }),
       });
       result.inserted += part.inserted;
+      result.insertedIds.push(...(part.insertedIds ?? []));
       result.duplicates += part.duplicates;
       result.skipped += part.skipped;
       result.truncated += part.truncated;

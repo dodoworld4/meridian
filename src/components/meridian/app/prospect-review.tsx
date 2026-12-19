@@ -4,7 +4,8 @@ import { EvidenceText } from "@/components/meridian/evidence-text";
 import { useId, useRef } from "react";
 import { ArrowUpRight, Bookmark, FileText, Link2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CopyButton, ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
+import { ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
+import { BriefEmailEditor } from "./brief-email-editor";
 import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { parseBrief, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
@@ -48,8 +49,6 @@ export default function ProspectReview({ prospect, loading, researching, saving,
   const brief = parseBrief(prospect.briefJson);
   const scoreReasoning = textValue(brief?.scoreReasoning);
   const whyCallNow = textValue(brief?.whyCallNow);
-  const subject = textValue(brief?.emailDraft?.subject);
-  const body = textValue(brief?.emailDraft?.body);
   const profile = safePublicUrl(prospect.linkedinUrl);
   const website = safePublicUrl(prospect.website);
   const importSource = safePublicUrl(prospect.sourceUrl);
@@ -107,7 +106,9 @@ export default function ProspectReview({ prospect, loading, researching, saving,
         </div>}
         {!brief && <p className="text-sm text-inkmuted">Run research to assess this person against your campaign brief.</p>}
       </section>
-      <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="1" tabIndex={-1} aria-labelledby={sectionId + "-evidence"}>
+      <div className="@container">
+        <div className="grid divide-y divide-line @min-[620px]:grid-cols-2 @min-[620px]:divide-x @min-[620px]:divide-y-0">
+      <section className="workspace-review-section min-w-0 space-y-3 p-5 sm:p-6" data-review-section="1" tabIndex={-1} aria-labelledby={sectionId + "-evidence"}>
         <h3 id={sectionId + "-evidence"} className="flex items-center gap-2 font-medium"><Link2 size={16} className="text-gold" aria-hidden /> Evidence</h3>
         {prospect.evidence && <div className="border-l-2 border-goldline pl-3"><EvidenceText>{prospect.evidence}</EvidenceText></div>}
         {links.size ? (
@@ -122,20 +123,15 @@ export default function ProspectReview({ prospect, loading, researching, saving,
           </ul>
         ) : <p className="text-sm text-inkmuted">No source links are attached to this prospect.</p>}
       </section>
-      <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="2" tabIndex={-1} aria-labelledby={sectionId + "-draft"}>
+      <section className="workspace-review-section min-w-0 space-y-3 p-5 sm:p-6" data-review-section="2" tabIndex={-1} aria-labelledby={sectionId + "-draft"}>
         <h3 id={sectionId + "-draft"} className="flex items-center gap-2 font-medium"><FileText size={16} className="text-gold" aria-hidden /> Email draft</h3>
-        <p className="text-sm leading-relaxed text-inkmuted">Check the supporting sources, copy the subject and body, and edit in your email tool before sending. To generate and edit campaign drafts in Meridian, open the campaign’s Email drafts tab. Copying does not send an email.</p>
-        {subject && body && !links.size && <p className="text-sm text-inkmuted">No supporting links are attached. Verify any claims before using this draft.</p>}
-        {subject && body ? (
-          <div className="rounded-lg border border-line bg-bg2 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <p className="break-words text-sm font-medium">{subject}</p>
-              <CopyButton label="email" text={"Subject: " + subject + "\n\n" + body} />
-            </div>
-            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-inkmuted">{body}</p>
-          </div>
-        ) : <p className="text-sm text-inkmuted">The draft appears here after research generates one.</p>}
+        {brief && !links.size && <p className="text-sm text-inkmuted">No supporting links are attached. Verify claims before using the draft.</p>}
+        {brief ? (
+          <BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={["researched", "contacted", "qualified"].includes(prospect.status)} />
+        ) : <p className="text-sm text-inkmuted">Research this prospect to prepare a draft.</p>}
       </section>
+        </div>
+      </div>
     </div>
   );
 }

@@ -30,6 +30,7 @@ import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
+import { BriefEmailEditor } from "./brief-email-editor";
 
 interface Props {
   prospect: ProspectDto | null;
@@ -38,9 +39,11 @@ interface Props {
   trackingDisabled: boolean;
   onUpdate: (patch: ProspectPatch) => Promise<void>;
   onWatch: (watched: boolean) => void;
+  onResearch: () => void;
+  onOutreachChanged: () => void;
 }
 
-export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch }: Props) {
+export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged }: Props) {
   const brief = useMemo(() => parseBrief(prospect?.briefJson || null), [prospect?.briefJson]);
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
@@ -74,7 +77,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
 
   return (
     <Sheet open={Boolean(prospect)} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full overflow-y-auto border-line bg-bgbg p-0 sm:max-w-[640px] [&>button]:hidden">
+      <SheetContent side="right" className="w-full overflow-y-auto border-line bg-bgbg p-0 sm:max-w-[640px] lg:max-w-[1000px] [&>button]:hidden">
         <div className="bg-noise" aria-hidden />
         <SheetHeader className="border-b border-line px-6 pb-5 pt-6">
           <div className="flex items-start justify-between gap-4">
@@ -130,12 +133,15 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
           )}
           {(researching || prospect.status === "researching") && <div className="mb-4"><ResearchProgress name={prospect.name} /></div>}
           {!brief ? (
-            !researching && prospect.status !== "researching" && <p className="py-16 text-center text-sm text-inkmuted">This lead has been added, but has no research brief yet. Close this panel and choose Research on the lead to check fit, gather sources and prepare an email. This uses one brief.</p>
+            !researching && prospect.status !== "researching" && <div className="space-y-3 py-8 text-center">
+              <p className="text-sm text-inkmuted">This lead has no research brief yet. Run research to check fit, gather sources and prepare an email.</p>
+              <Button onClick={onResearch} disabled={trackingDisabled}>Research this lead · 1 brief</Button>
+            </div>
           ) : (
             <div className="space-y-7">
               <section className="rounded-xl border border-goldline bg-goldsoft p-4">
                 <h2 className="text-sm font-semibold">Use this brief before reaching out</h2>
-                <p className="mt-2 text-sm leading-relaxed text-inkmuted">Read the fit reasoning, open the research sources and check uncertain details. Then use the cold email draft below as a starting point. Remove unsupported claims and edit the message in your email tool before sending.</p>
+                <p className="mt-2 text-sm leading-relaxed text-inkmuted">Read the fit reasoning, open the research sources and check uncertain details. Edit your campaign draft beside the evidence and remove unsupported claims before using it.</p>
                 <a href="#brief-email" className="mt-3 inline-block text-sm font-medium text-gold underline" onClick={(event) => { event.preventDefault(); document.getElementById("brief-email")?.scrollIntoView({ block: "start" }); }}>Jump to email draft</a>
               </section>
               {/* Score */}
@@ -210,11 +216,13 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               )}
 
               {/* Evidence — URLs come directly from the search results used for this brief. */}
-              {brief.sources && brief.sources.length > 0 && (
-                <section>
+              <div className="grid items-start gap-5 lg:grid-cols-2">
+                <section className="min-w-0">
                   <SectionTitle icon={<History className="h-3.5 w-3.5" />} label="RESEARCH SOURCES" />
+                  {prospect.evidence && <div className="mt-2"><EvidenceText>{prospect.evidence}</EvidenceText></div>}
+                  {!brief.sources?.length && <p className="mt-2 text-sm text-inkmuted">No source links are attached. Verify claims before using them in outreach.</p>}
                   <div className="mt-2.5 space-y-2">
-                    {brief.sources.map((source, i) => (
+                    {brief.sources?.map((source, i) => (
                       <div
                         key={source.url || i}
                         className="block rounded-lg border border-line px-3.5 py-3 transition-colors hover:border-goldline hover:bg-goldsoft/30"
@@ -229,7 +237,13 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                     ))}
                   </div>
                 </section>
-              )}
+                <section id="brief-email" className="min-w-0 scroll-mt-6 rounded-xl border border-line p-4">
+                  <SectionTitle icon={<Mail className="h-3.5 w-3.5" />} label="EMAIL DRAFT" />
+                  <div className="mt-3">
+                    <BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={["researched", "contacted", "qualified"].includes(prospect.status)} onChanged={onOutreachChanged} />
+                  </div>
+                </section>
+              </div>
 
               {/* Account facts */}
               {brief.accountFacts?.length > 0 && (
@@ -261,19 +275,6 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                   </Accordion>
                 </section>
               )}
-
-              {/* Email draft */}
-              <section>
-                <div id="brief-email" className="scroll-mt-6"><SectionTitle icon={<Mail className="h-3.5 w-3.5" />} label="COLD EMAIL DRAFT" /></div>
-                <p className="mt-2 text-sm text-inkmuted">Copy the subject and body into your email tool, check the recipient and edit before sending. Copying does not send an email.</p>
-                <div className="mt-2.5 rounded-xl border border-line">
-                  <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                    <p className="text-sm font-medium text-ink">{brief.emailDraft.subject}</p>
-                    <CopyButton text={`Subject: ${brief.emailDraft.subject}\n\n${brief.emailDraft.body}`} label="email" />
-                  </div>
-                  <p className="whitespace-pre-wrap px-4 py-3.5 text-sm leading-relaxed text-inkmuted">{brief.emailDraft.body}</p>
-                </div>
-              </section>
 
               {/* LinkedIn draft */}
               <section>

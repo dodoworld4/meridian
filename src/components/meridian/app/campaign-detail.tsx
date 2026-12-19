@@ -80,6 +80,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const [sortBy, setSortBy] = useState("score");
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [oneLeadOpen, setOneLeadOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -88,17 +89,16 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const [meetingsCount, setMeetingsCount] = useState(0);
   const [bookingCount, setBookingCount] = useState(0);
 
-  const refreshCounts = useCallback(async () => {
-    try {
-      const [o, m, b] = await Promise.all([api.listOutreach(campaignId), api.listMeetings(campaignId), api.getCampaignBooking(campaignId)]);
+  const refreshCounts = useCallback(() => {
+    return Promise.all([api.listOutreach(campaignId), api.listMeetings(campaignId), api.getCampaignBooking(campaignId)]).then(([o, m, b]) => {
       setOutreachRows(o.outreach);
       setMeetingsCount(m.meetings.length);
       setBookingCount(b.bookings.filter((x) => x.status === "scheduled").length);
-    } catch {
+    }).catch(() => {
       setOutreachRows([]);
       setMeetingsCount(0);
       setBookingCount(0);
-    }
+    });
   }, [campaignId]);
 
   // research loop state
@@ -109,18 +109,17 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const researchLock = useRef(false);
   const stopRef = useRef(false);
 
-  const refresh = useCallback(async () => {
-    try {
-      const { campaign, prospects } = await api.getCampaign(campaignId);
+  const refresh = useCallback(() => {
+    return api.getCampaign(campaignId).then(({ campaign, prospects }) => {
       setCampaign(campaign);
       setProspects(prospects);
       return prospects;
-    } catch (err) {
+    }).catch((err) => {
       toast({ title: "Could not load campaign", description: err instanceof Error ? err.message : "", variant: "destructive" });
       return [];
-    } finally {
+    }).finally(() => {
       setLoading(false);
-    }
+    });
   }, [campaignId, toast]);
 
   useEffect(() => {
@@ -198,7 +197,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     try {
       await api.researchProspect(prospect.id);
       await refresh();
-      toast({ title: `${prospect.name} researched`, description: "Brief is ready — open it from the row." });
+      toast({ title: `${prospect.name} researched`, description: "Review the sources and email draft in the brief." });
     } catch (err) {
       await refresh();
       toast({ title: "Research failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
@@ -410,6 +409,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" /> Add leads
+          </Button>
+          <Button variant="outline" onClick={() => setOneLeadOpen(true)} disabled={researching || Boolean(singleResearch)}>
+            <BrainCircuit className="h-4 w-4" /> Research one lead
           </Button>
           {/* Edit the campaign itself: name, brief and targeting */}
           <Button variant="outline" className="border-line2" onClick={() => setEditOpen(true)}>
@@ -630,6 +632,20 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         navigate={navigate}
         onDone={refresh}
       />
+      {oneLeadOpen && (
+        <AddLeadsDialog
+          open
+          onOpenChange={setOneLeadOpen}
+          campaignId={campaignId}
+          user={user}
+          navigate={navigate}
+          onDone={refresh}
+          onResearchLead={(lead) => {
+            setDrawerId(lead.id);
+            void researchOne(lead);
+          }}
+        />
+      )}
 
       {/* Edit campaign dialog (name / brief / targeting) */}
       <CampaignEditDialog
@@ -640,7 +656,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       />
 
       {/* Prospect brief drawer */}
-      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} researching={singleResearch?.id === drawerProspect?.id && Boolean(singleResearch)} trackingDisabled={researching || Boolean(singleResearch)} onUpdate={async (patch) => { if (drawerProspect) await updateTracking(drawerProspect, patch); }} onWatch={(watched) => drawerProspect && void setWatched(drawerProspect, watched)} />
+      <ProspectDrawer prospect={drawerProspect} onClose={() => setDrawerId(null)} researching={singleResearch?.id === drawerProspect?.id && Boolean(singleResearch)} trackingDisabled={researching || Boolean(singleResearch)} onResearch={() => drawerProspect && void researchOne(drawerProspect)} onOutreachChanged={refreshCounts} onUpdate={async (patch) => { if (drawerProspect) await updateTracking(drawerProspect, patch); }} onWatch={(watched) => drawerProspect && void setWatched(drawerProspect, watched)} />
     </div>
   );
 }
@@ -769,6 +785,7 @@ function AddLeadsDialog({
   user,
   navigate,
   onDone,
+  onResearchLead,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -776,10 +793,11 @@ function AddLeadsDialog({
   user: UserDto;
   navigate: (hash: string) => void;
   onDone: () => Promise<ProspectDto[]>;
+  onResearchLead?: (prospect: ProspectDto) => void;
 }) {
   const { toast } = useToast();
   const plan = { aiLeadsPerCampaign: 75, integrations: true };
-  const [tab, setTab] = useState<"ai" | "csv" | "integrations" | "manual">("ai");
+  const [tab, setTab] = useState<"ai" | "csv" | "integrations" | "manual">(onResearchLead ? "manual" : "ai");
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [intCount, setIntCount] = useState(10);
   const [apolloHiring, setApolloHiring] = useState(false);
@@ -830,13 +848,16 @@ function AddLeadsDialog({
       const result = await api.importRows(campaignId, [{
         name,
         company: String(form.get("company")).trim(),
+        website: String(form.get("website") ?? "").trim(),
         email: String(form.get("email")).trim(),
         phone: String(form.get("phone")).trim(),
       }]);
-      if (!result.inserted) throw new Error(result.duplicates ? "This prospect is already in the campaign." : result.errors[0] || "No prospect was added.");
-      await onDone();
+      if (!result.inserted) throw new Error(result.duplicates ? "This prospect is already in the campaign. Open the existing lead to run research." : result.errors[0] || (result.truncated ? "This campaign has reached its import limit." : "No prospect was added."));
+      const leads = await onDone();
       onOpenChange(false);
-      toast({ title: "Prospect added" });
+      const lead = leads.find(({ id }) => id === result.insertedIds[0]);
+      if (onResearchLead && lead) onResearchLead(lead);
+      else toast({ title: "Prospect added", description: onResearchLead ? "Open the lead in your campaign to start research." : undefined });
     } catch (err) {
       toast({ title: "Could not add prospect", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -900,13 +921,13 @@ function AddLeadsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[640px] flex-col gap-0 overflow-hidden border-line bg-popover p-0 sm:max-w-[640px]">
         <DialogHeader className="shrink-0 border-b border-line px-4 pb-4 pr-12 pt-5 sm:px-6 sm:pr-12">
-          <DialogTitle className="tracking-tight">Add leads to this campaign</DialogTitle>
+          <DialogTitle className="tracking-tight">{onResearchLead ? "Research one lead" : "Add leads to this campaign"}</DialogTitle>
           <DialogDescription className="text-inkmuted">
-            Add leads here, then choose who to research in the campaign. Importing uses no research briefs. Apollo and Lusha access or credits depend on your provider plan.
+            {onResearchLead ? "Enter a name and company. Meridian adds the lead to this campaign and uses one brief to research them." : "Add leads here, then choose who to research in the campaign. Importing uses no research briefs. Apollo and Lusha access or credits depend on your provider plan."}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-line px-4 py-3 sm:px-6">
+        {!onResearchLead && <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-line px-4 py-3 sm:px-6">
           {(
             [
               { key: "manual", label: "Manual", icon: <Plus className="h-3.5 w-3.5" /> },
@@ -928,16 +949,17 @@ function AddLeadsDialog({
               {t.label}
             </button>
           ))}
-        </div>
+        </div>}
 
         <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
           {tab === "manual" && (
             <form onSubmit={(event) => void addManually(event)} className="grid gap-3 sm:grid-cols-2">
               <label className="grid gap-1 text-xs">Prospect name <Input name="name" required maxLength={120} /></label>
-              <label className="grid gap-1 text-xs">Company name <Input name="company" maxLength={160} /></label>
+              <label className="grid gap-1 text-xs">Company name <Input name="company" required={Boolean(onResearchLead)} maxLength={160} /></label>
+              {onResearchLead && <label className="grid gap-1 text-xs sm:col-span-2">Company website (optional) <Input name="website" type="url" placeholder="https://example.com" maxLength={200} /></label>}
               <label className="grid gap-1 text-xs">Email <Input name="email" type="email" maxLength={160} /></label>
               <label className="grid gap-1 text-xs">Phone number <Input name="phone" type="tel" maxLength={60} /></label>
-              <Button type="submit" className="sm:col-span-2" disabled={busy}>{busy ? "Adding…" : "Add prospect"}</Button>
+              <Button type="submit" className="sm:col-span-2" disabled={busy}>{busy ? "Adding…" : onResearchLead ? "Add and research · 1 brief" : "Add prospect"}</Button>
             </form>
           )}
 
