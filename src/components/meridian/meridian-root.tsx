@@ -7,14 +7,15 @@ import type { AppRoute } from "@/components/meridian/app/app-view";
 import { api, type BillingCycle, type UserDto } from "@/lib/client-api";
 import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
 import { useToast } from "@/hooks/use-toast";
-import { RouteLoading } from "@/components/meridian/route-loading";
 
-const PricingPage = dynamic(() => import("@/components/meridian/landing/pricing-page"), { loading: RouteLoading });
-const PasswordRecoveryView = dynamic(() => import("@/components/meridian/auth/password-recovery-view"), { loading: RouteLoading });
-const AuthView = dynamic(() => import("@/components/meridian/auth/auth-view"), { loading: RouteLoading });
-const CheckoutView = dynamic(() => import("@/components/meridian/checkout/checkout-view"), { loading: RouteLoading });
-const BookingPageView = dynamic(() => import("@/components/meridian/booking/booking-page-view"), { loading: RouteLoading });
-const AppView = dynamic(() => import("@/components/meridian/app/app-view"), { loading: RouteLoading });
+/* No loading fallbacks: route chunks swap in silently instead of
+   flashing a full-screen splash (the loading screen was removed). */
+const PricingPage = dynamic(() => import("@/components/meridian/landing/pricing-page"));
+const PasswordRecoveryView = dynamic(() => import("@/components/meridian/auth/password-recovery-view"));
+const AuthView = dynamic(() => import("@/components/meridian/auth/auth-view"));
+const CheckoutView = dynamic(() => import("@/components/meridian/checkout/checkout-view"));
+const BookingPageView = dynamic(() => import("@/components/meridian/booking/booking-page-view"));
+const AppView = dynamic(() => import("@/components/meridian/app/app-view"));
 
 type Route =
   | { view: "landing" }
@@ -163,7 +164,9 @@ export default function MeridianRoot() {
     );
   }
 
-  if (booting) return <RouteLoading />;
+  /* While the session check resolves, non-landing routes wait silently
+     (no splash screen). The landing itself renders immediately. */
+  if (booting) return null;
 
   if (route.view === "pricing") {
     return (
