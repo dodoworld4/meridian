@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Logo } from "./ui";
+import { useCompactNav } from "./use-compact-nav";
 
 /* Real routes, not anchors — the nav should move through the site. */
 const links = [
@@ -20,6 +21,7 @@ export default function Nav({
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   const [open, setOpen] = useState(false);
+  const compact = useCompactNav();
 
   /* Close the mobile menu if the viewport grows past its breakpoint. */
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function Nav({
 
   return (
     <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <nav className="vos-glass-pill relative flex h-14 w-full max-w-4xl items-center justify-between rounded-full pl-6 pr-2">
+      <nav data-compact={compact} className="vos-glass-pill relative flex h-14 w-full items-center justify-between rounded-full pl-3 pr-2 sm:pl-6">
         <div className="flex items-center gap-3">
           <Logo />
 
@@ -73,9 +75,9 @@ export default function Nav({
           <button
             onClick={() => onNavigate(signedIn ? "app" : "signup")}
             data-magnetic
-            className="inline-flex h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-[#0a0a0a] px-5 text-[14px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(0,0,0,0.3)]"
+            className="inline-flex h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-[#0a0a0a] px-3 text-[13px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(0,0,0,0.3)] sm:px-5 sm:text-[14px]"
           >
-            Start free trial
+            {signedIn ? "Open workspace" : "Start free trial"}
           </button>
 
           {/* mobile: the menu button is always visible on top */}

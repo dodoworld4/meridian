@@ -19,7 +19,7 @@ export default function Hero({
 }) {
   return (
     <section className="relative overflow-hidden pt-32 sm:pt-36">
-      {/* living liquid background — drifts on its own, parts around the cursor */}
+      {/* Cursor-reactive light sits behind the text and research box. */}
       <FluidBackground />
       {/* top sky wash that grounds the headline */}
       <div className="vos-hero-glow pointer-events-none absolute inset-x-0 top-0 h-[620px]" />
