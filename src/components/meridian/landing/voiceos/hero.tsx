@@ -309,18 +309,22 @@ export default function Hero({
 }) {
   return (
     <section className="relative overflow-hidden pt-32 sm:pt-36">
+      {/* top sky wash that grounds the headline */}
+      <div className="vos-hero-glow pointer-events-none absolute inset-x-0 top-0 h-[620px]" />
       {/* faint corner clouds */}
       <div className="pointer-events-none absolute -left-32 top-24 h-72 w-[420px] rounded-full bg-[#dcf0ff]/60 blur-3xl" />
       <div className="pointer-events-none absolute -right-32 top-64 h-72 w-[420px] rounded-full bg-[#e8f2ff]/60 blur-3xl" />
 
       <div className="relative flex flex-col items-center px-4 text-center">
         <Reveal>
-          <div className="flex items-center gap-2 text-[13px] text-[#6b7280]">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e2e6ec] bg-white px-2.5 py-1 text-[12px] font-medium text-[#374151]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#126FF6]" />
-              AI prospect research
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#e2e6ec] bg-white/85 py-1.5 pl-3 pr-4 text-[13px] font-medium text-[#374151] shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-sm">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#126FF6] opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#126FF6]" />
             </span>
-            Source-backed briefs
+            AI prospect research
+            <span className="h-3.5 w-px bg-[#dbe1e8]" />
+            <span className="text-[#6b7280]">Source-backed briefs</span>
           </div>
         </Reveal>
 
@@ -338,27 +342,33 @@ export default function Hero({
             Bring your lead list, review the evidence behind a potential fit,
             and draft an opening that explains why you are reaching out.
           </p>
-          <div className="mt-9">
+          <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
             <button
               onClick={() => {
                 if (signedIn) return onNavigate("app");
                 onNavigate("signup");
               }}
-              className="inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 text-[17px] font-medium text-[#0a0a0a] shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.06),0_10px_32px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.08),0_2px_4px_rgba(15,23,42,0.06),0_18px_44px_-8px_rgba(15,23,42,0.22)]"
+              className="vos-btn-blue inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full px-8 text-[16.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5"
             >
-              <Target size={18} className="text-[#126FF6]" />
+              <Target size={18} />
               {signedIn ? "Open workspace" : "Start free trial"}
+              <ArrowRight size={17} className="opacity-90" />
             </button>
+            <a
+              href="#product"
+              className="vos-shadow-soft inline-flex h-[52px] items-center gap-2 rounded-full bg-white px-7 text-[16.5px] font-medium text-[#0a0a0a] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_2px_4px_rgba(15,23,42,0.05),0_16px_36px_-12px_rgba(15,23,42,0.2)]"
+            >
+              See a sample brief
+              <ArrowRight size={16} className="text-[#9aa0a6]" />
+            </a>
           </div>
-        </Reveal>
-
-        <Reveal delay={0.22}>
-          <a
-            href="#product"
-            className="mt-4 block text-[15px] text-[#6b7280] underline-offset-4 transition-colors hover:text-[#0a0a0a] hover:underline"
-          >
-            See what a research brief gives you
-          </a>
+          <p className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] text-[#8a94a3]">
+            <span>Free to start — no credit card</span>
+            <span className="h-1 w-1 rounded-full bg-[#d3d8de]" />
+            <span>Every claim linked to its source</span>
+            <span className="h-1 w-1 rounded-full bg-[#d3d8de]" />
+            <span>Cancel anytime</span>
+          </p>
         </Reveal>
 
         <Reveal delay={0.3} className="mt-16 w-full">
