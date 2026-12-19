@@ -53,13 +53,12 @@ export default function OutreachTab({ campaignId, onChanged }: { campaignId: str
   const [savingEdit, setSavingEdit] = useState(false);
   const [busyRow, setBusyRow] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await api.listOutreach(campaignId);
+  const load = useCallback(() => {
+    return api.listOutreach(campaignId).then((res) => {
       setOutreach(res.outreach);
-    } catch {
+    }).catch(() => {
       setOutreach([]);
-    }
+    });
   }, [campaignId]);
 
   useEffect(() => {

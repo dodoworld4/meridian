@@ -88,17 +88,16 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const [meetingsCount, setMeetingsCount] = useState(0);
   const [bookingCount, setBookingCount] = useState(0);
 
-  const refreshCounts = useCallback(async () => {
-    try {
-      const [o, m, b] = await Promise.all([api.listOutreach(campaignId), api.listMeetings(campaignId), api.getCampaignBooking(campaignId)]);
+  const refreshCounts = useCallback(() => {
+    return Promise.all([api.listOutreach(campaignId), api.listMeetings(campaignId), api.getCampaignBooking(campaignId)]).then(([o, m, b]) => {
       setOutreachRows(o.outreach);
       setMeetingsCount(m.meetings.length);
       setBookingCount(b.bookings.filter((x) => x.status === "scheduled").length);
-    } catch {
+    }).catch(() => {
       setOutreachRows([]);
       setMeetingsCount(0);
       setBookingCount(0);
-    }
+    });
   }, [campaignId]);
 
   // research loop state
@@ -109,18 +108,17 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const researchLock = useRef(false);
   const stopRef = useRef(false);
 
-  const refresh = useCallback(async () => {
-    try {
-      const { campaign, prospects } = await api.getCampaign(campaignId);
+  const refresh = useCallback(() => {
+    return api.getCampaign(campaignId).then(({ campaign, prospects }) => {
       setCampaign(campaign);
       setProspects(prospects);
       return prospects;
-    } catch (err) {
+    }).catch((err) => {
       toast({ title: "Could not load campaign", description: err instanceof Error ? err.message : "", variant: "destructive" });
       return [];
-    } finally {
+    }).finally(() => {
       setLoading(false);
-    }
+    });
   }, [campaignId, toast]);
 
   useEffect(() => {
