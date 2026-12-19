@@ -87,7 +87,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
           <EmptyState
             icon={<BrainCircuit className="h-5 w-5" />}
             title="Nothing to command yet"
-            description="Add leads to a campaign, research them, then run outreach. The Command Center fills up as replies and meetings come in."
+            description="Start in Campaigns: add leads, run research, review their briefs and prepare email drafts. Demo sending simulates replies; it does not deliver real emails."
             action={
               <Button onClick={() => navigate("#/app/campaigns")}>
                 <Target className="h-4 w-4" /> Go to campaigns
@@ -124,7 +124,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
                 <EmptyState
                   icon={<Target className="h-5 w-5" />}
                   title="Research leads first"
-                  description="The funnel fills as outreach goes out."
+                  description="Research leads in a campaign, then prepare drafts. Demo outreach activity here is simulated, not confirmed email delivery."
                 />
               </div>
             ) : (

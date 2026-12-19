@@ -53,6 +53,7 @@ import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner } from "@/componen
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import ResearchHandoffCard from "./research-handoff-card";
+import { WorkflowGuide } from "./workflow-guide";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
@@ -386,6 +387,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
       </Button>}
       </header>
 
+      <WorkflowGuide />
       <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
 
       {/* Pipeline analytics */}
@@ -468,7 +470,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
             <EmptyState
               icon={<Target className="h-5 w-5" />}
               title="No campaigns yet"
-              description="Create your first campaign — describe what you sell and let AI build your researched call list."
+              description="Create a campaign for what you sell, import your leads, then choose who to research. Each brief helps you check fit and prepare an email."
               action={
                 <Button onClick={() => navigate("#/app/new")}>
                   <Plus className="h-4 w-4" /> New campaign
@@ -666,7 +668,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
           <EmptyState
             icon={<Target className="h-5 w-5" />}
             title="No campaigns yet"
-            description="A campaign is one ICP + one call list. Pick your targeting filters — industries, seniority, personas, geographies — and Meridian takes it from there."
+            description="A campaign keeps your target buyer, lead list, research and email drafts together. Create one, add leads, then run research when you are ready."
             action={
               <Button onClick={() => navigate("#/app/new")}>
                 <Plus className="h-4 w-4" /> Create your first campaign

@@ -33,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
+import { WorkflowGuide } from "./workflow-guide";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -432,6 +433,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </div>
       </div>
 
+      <WorkflowGuide />
+      <p className="mt-3 text-sm text-inkmuted">Add leads first, then choose Research on a person or Research all for pending leads. Each lead researched uses one brief. Open a completed brief to review sources and copy its email draft.</p>
       {(researching || singleResearch) && (
         <div className="mt-5">
           {researching ? <ResearchProgress progress={progress} stopping={stopping} /> : <ResearchProgress name={singleResearch?.name} />}
@@ -456,7 +459,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             <span className="font-mono text-[10px] text-inkfaint">{stats.total}</span>
           </TabsTrigger>
           <TabsTrigger value="outreach" className="gap-1.5">
-            <Send className="h-3.5 w-3.5" /> Email
+            <Send className="h-3.5 w-3.5" /> Email drafts
             {tabCounts.pendingApproval > 0 && (
               <span className="rounded-full bg-goldsoft px-1.5 font-mono text-[10px] text-gold">{tabCounts.pendingApproval}</span>
             )}
@@ -626,7 +629,6 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         user={user}
         navigate={navigate}
         onDone={refresh}
-        onStartResearch={runResearchLoop}
       />
 
       {/* Edit campaign dialog (name / brief / targeting) */}
@@ -767,7 +769,6 @@ function AddLeadsDialog({
   user,
   navigate,
   onDone,
-  onStartResearch,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -775,7 +776,6 @@ function AddLeadsDialog({
   user: UserDto;
   navigate: (hash: string) => void;
   onDone: () => Promise<ProspectDto[]>;
-  onStartResearch: (targets: ProspectDto[]) => void;
 }) {
   const { toast } = useToast();
   const plan = { aiLeadsPerCampaign: 75, integrations: true };
@@ -848,10 +848,9 @@ function AddLeadsDialog({
     setBusy(true);
     try {
       const res = await api.sourceLeads(campaignId, aiCount);
-      const targets = await onDone();
-      toast({ title: `${res.found} AI-sourced leads added`, description: "They are queued for deep research." });
+      await onDone();
+      toast({ title: `${res.found} AI-sourced leads added`, description: "Choose Research on a lead to create its brief. Discovery alone does not run research." });
       onOpenChange(false);
-      onStartResearch(targets);
     } catch (err) {
       toast({ title: "AI sourcing failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -868,12 +867,11 @@ function AddLeadsDialog({
     try {
       const rows = rowsToImport(parsed.rows, parsed.mapping as Record<string, string | null>);
       const res = await api.importRows(campaignId, rows, (done, total) => setImportProgress(done + " / " + total));
-      const targets = await onDone();
+      await onDone();
       toast({ title: "Import complete", description: `${res.inserted} added, ${res.duplicates} duplicates, ${res.skipped} invalid rows, ${res.truncated} over your plan limit.` });
       setParsed(null);
       setPasteText("");
       onOpenChange(false);
-      if (res.inserted) onStartResearch(targets);
     } catch (err) {
       toast({ title: "Import failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -904,7 +902,7 @@ function AddLeadsDialog({
         <DialogHeader className="shrink-0 border-b border-line px-4 pb-4 pr-12 pt-5 sm:px-6 sm:pr-12">
           <DialogTitle className="tracking-tight">Add leads to this campaign</DialogTitle>
           <DialogDescription className="text-inkmuted">
-            Combine sources — everything is deduped and prioritized together.
+            Add leads here, then choose who to research in the campaign. Importing uses no research briefs. Apollo and Lusha access or credits depend on your provider plan.
           </DialogDescription>
         </DialogHeader>
 
@@ -976,7 +974,7 @@ function AddLeadsDialog({
             <div className="min-w-0">
               <p className="text-sm leading-relaxed text-inkmuted">
                 Bring the list you already have — upload a file or paste data straight from a spreadsheet. Meridian maps every column it
-                recognizes, dedupes against existing leads, and runs everything through AI research.
+                recognizes and checks for duplicates. Review the mapped columns before importing, then choose which leads to research.
               </p>
 
               {/* Input mode toggle */}
@@ -1161,7 +1159,7 @@ function AddLeadsDialog({
                           </div>
                         ))}
                         <p className="text-[10px] text-inkfaint">
-                          Mapped columns enrich every lead — AI research and email drafts reference all of it.
+                          Check the mapped name, company and contact details before importing. These details provide context when you run research.
                         </p>
                       </div>
                     )}
