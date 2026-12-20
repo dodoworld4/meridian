@@ -26,6 +26,7 @@ import {
   CalendarDays,
   Link2,
   Users,
+  User,
   ClipboardPaste,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,7 @@ import MeetingsTab from "@/components/meridian/app/meetings-tab";
 import SignalsPanel from "@/components/meridian/app/signals-panel";
 import BookingTab from "@/components/meridian/app/booking-tab";
 import { useUiStore } from "@/components/meridian/app/store";
-import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type UserDto, type OutreachDto } from "@/lib/client-api";
+import { api, parseLeadFile, parseLeadText, rowsToImport, describeTeamDuplicates, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type UserDto, type OutreachDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
 const CSV_FIELD_LABELS: Record<string, string> = {
@@ -84,6 +85,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const [editOpen, setEditOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [assignee, setAssignee] = useState("");
+  const [members, setMembers] = useState<{ id: string; name: string | null; email: string; accountRole: string }[]>([]);
   const [exporting, setExporting] = useState(false);
   const [outreachRows, setOutreachRows] = useState<OutreachDto[] | null>(null);
   const [meetingsCount, setMeetingsCount] = useState(0);
@@ -108,6 +111,15 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const [stopping, setStopping] = useState(false);
   const researchLock = useRef(false);
   const stopRef = useRef(false);
+
+  // Team pool: admins get the member list for assignment controls.
+  useEffect(() => {
+    if (user.accountRole === "MEMBER") return;
+    fetch("/api/account-team/invites")
+      .then(async (res) => (res.ok ? (await res.json()) as { members: { id: string; name: string | null; email: string; accountRole: string }[] } : null))
+      .then((team) => team && setMembers(team.members))
+      .catch(() => undefined);
+  }, [user.accountRole]);
 
   const refresh = useCallback(() => {
     return api.getCampaign(campaignId).then(({ campaign, prospects }) => {
@@ -265,6 +277,37 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   }, [prospects, tierFilter, statusFilter, sortBy]);
 
   const drawerProspect = prospects.find((p) => p.id === drawerId) || null;
+
+  async function runAssign() {
+    if (!assignee || selected.size === 0) return;
+    setBulkBusy(true);
+    try {
+      const res = await api.assignLeads(campaignId, { prospectIds: Array.from(selected), ownerId: assignee, mode: "manual" });
+      const who = res.breakdown[0]?.name || "a teammate";
+      toast({ title: `${res.assigned} lead${res.assigned === 1 ? "" : "s"} assigned to ${who}` });
+      setSelected(new Set());
+      await refresh();
+    } catch (err) {
+      toast({ title: "Could not assign leads", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function runRoundRobin() {
+    setBulkBusy(true);
+    try {
+      const res = await api.assignLeads(campaignId, { mode: "round-robin" });
+      const parts = res.breakdown.map((b) => `${b.name}: ${b.assigned}`).join(", ");
+      toast({ title: `${res.assigned} unassigned lead${res.assigned === 1 ? "" : "s"} distributed`, description: parts });
+      setSelected(new Set());
+      await refresh();
+    } catch (err) {
+      toast({ title: "Auto-distribute failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   /* ---------------- bulk selection ---------------- */
 
@@ -560,6 +603,26 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           <Button size="sm" variant="outline" className="h-8 border-goldline text-gold hover:bg-gold" disabled={bulkBusy} onClick={() => void runBulk("research")}>
             <BrainCircuit className="h-3.5 w-3.5" /> Re-research
           </Button>
+          {user.accountRole !== "MEMBER" && (
+            <>
+              <div className="mx-1 h-5 w-px bg-goldline" aria-hidden />
+              <select
+                aria-label="Assign selected leads to"
+                className="h-8 rounded-md border border-line bg-popover px-2 text-xs text-ink"
+                value={assignee}
+                onChange={(e) => setAssignee(e.target.value)}
+              >
+                <option value="">Assign to…</option>
+                {members.map((m) => <option key={m.id} value={m.id}>{m.name || m.email}{m.accountRole === "MEMBER" ? "" : " (admin)"}</option>)}
+              </select>
+              <Button size="sm" variant="outline" className="h-8 border-line2 bg-transparent" disabled={bulkBusy || !assignee} onClick={() => void runAssign()}>
+                <Users className="h-3.5 w-3.5" /> Assign
+              </Button>
+              <Button size="sm" variant="outline" className="h-8 border-line2 bg-transparent" disabled={bulkBusy} onClick={() => void runRoundRobin()} title="Distribute every unassigned lead in this campaign across your reps">
+                <Users className="h-3.5 w-3.5" /> Auto-distribute
+              </Button>
+            </>
+          )}
           <Button size="sm" variant="outline" className="h-8 border-destructive/40 text-destructive hover:bg-destructive/10" disabled={bulkBusy} onClick={() => void runBulk("delete")}>
             {bulkBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Remove
           </Button>
@@ -596,6 +659,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
               onRemove={() => void removeProspect(p)}
               onStatus={(s) => void setStatus(p, s)}
               disabled={researching || Boolean(singleResearch)}
+              canManage={user.accountRole !== "MEMBER"}
             />
           ))
         )}
@@ -695,6 +759,7 @@ function ProspectRow({
   onRemove,
   onStatus,
   disabled,
+  canManage,
 }: {
   prospect: ProspectDto;
   selected: boolean;
@@ -704,6 +769,7 @@ function ProspectRow({
   onRemove: () => void;
   onStatus: (status: string) => void;
   disabled: boolean;
+  canManage: boolean;
 }) {
   return (
     <div className={cn("glass rounded-xl p-4 transition-colors hover:border-line2", selected && "border-goldline bg-goldsoft")}>
@@ -728,6 +794,22 @@ function ProspectRow({
             <ScoreChip score={prospect.score} />
             <StatusBadge status={prospect.status} />
             <SourceChip source={prospect.source} />
+            {canManage && (
+              prospect.ownerName ? (
+                <Badge variant="outline" className="gap-1 border-line2 font-mono text-[9.5px] uppercase tracking-wider text-inkmuted">
+                  <User className="h-3 w-3" /> {prospect.ownerName}
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="gap-1 border-goldline font-mono text-[9.5px] uppercase tracking-wider text-gold">
+                  <User className="h-3 w-3" /> Unassigned
+                </Badge>
+              )
+            )}
+            {prospect.lockedByName && (
+              <Badge variant="outline" className="gap-1 border-line2 bg-ink/5 font-mono text-[9.5px] uppercase tracking-wider text-inkmuted">
+                <Loader2 className="h-3 w-3 animate-spin" /> Being worked by {prospect.lockedByName}
+              </Badge>
+            )}
           </div>
           <p className="mt-1 truncate text-sm text-inkmuted">
             {[prospect.title, prospect.company].filter(Boolean).join(" · ") || "—"}
@@ -864,7 +946,12 @@ function AddLeadsDialog({
         email: String(form.get("email")).trim(),
         phone: String(form.get("phone")).trim(),
       }]);
-      if (!result.inserted) throw new Error(result.duplicates ? "This prospect is already in the campaign. Open the existing lead to run research." : result.errors[0] || (result.truncated ? "This campaign has reached its import limit." : "No prospect was added."));
+      if (!result.inserted) {
+        const teamNote = describeTeamDuplicates(result.teamDuplicates ?? []);
+        throw new Error(result.duplicates
+          ? (teamNote || "This prospect is already in the team pool. Open the existing lead to run research.")
+          : result.errors[0] || (result.truncated ? "This campaign has reached its import limit." : "No prospect was added."));
+      }
       const leads = await onDone();
       onOpenChange(false);
       const lead = leads.find(({ id }) => id === result.insertedIds[0]);
@@ -882,7 +969,8 @@ function AddLeadsDialog({
     try {
       const res = await api.sourceLeads(campaignId, aiCount);
       await onDone();
-      toast({ title: `${res.found} AI-sourced leads added`, description: "Choose Research on a lead to create its brief. Discovery alone does not run research." });
+      const teamNote = describeTeamDuplicates(res.teamSkipped ?? []);
+      toast({ title: `${res.found} AI-sourced leads added`, description: `Choose Research on a lead to create its brief. Discovery alone does not run research.${teamNote ? ` ${teamNote}.` : ""}` });
       onOpenChange(false);
     } catch (err) {
       toast({ title: "AI sourcing failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
@@ -901,7 +989,8 @@ function AddLeadsDialog({
       const rows = rowsToImport(parsed.rows, parsed.mapping as Record<string, string | null>);
       const res = await api.importRows(campaignId, rows, (done, total) => setImportProgress(done + " / " + total));
       await onDone();
-      toast({ title: "Import complete", description: `${res.inserted} added, ${res.duplicates} duplicates, ${res.skipped} invalid rows, ${res.truncated} over your plan limit.` });
+      const teamNote = describeTeamDuplicates(res.teamDuplicates ?? []);
+      toast({ title: "Import complete", description: `${res.inserted} added, ${res.duplicates} duplicates, ${res.skipped} invalid rows, ${res.truncated} over your plan limit.${teamNote ? ` ${teamNote}.` : ""}` });
       setParsed(null);
       setPasteText("");
       onOpenChange(false);
@@ -918,7 +1007,8 @@ function AddLeadsDialog({
     try {
       const res = await api.syncIntegration(campaignId, provider, intCount, provider === "apollo" && apolloHiring);
       await onDone();
-      toast({ title: `${provider === "apollo" ? "Apollo" : "Lusha"} sync complete`, description: `${res.inserted} of ${intCount} requested leads added.${res.warning ? " " + res.warning : ""}` });
+      const teamNote = describeTeamDuplicates(res.teamSkipped ?? []);
+      toast({ title: `${provider === "apollo" ? "Apollo" : "Lusha"} sync complete`, description: `${res.inserted} of ${intCount} requested leads added.${res.warning ? " " + res.warning : ""}${teamNote ? ` ${teamNote}.` : ""}` });
       onOpenChange(false);
     } catch (err) {
       toast({ title: "Sync failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
