@@ -11,6 +11,7 @@ const links = [
   { label: "Product", href: "/research/product" },
   { label: "How it works", href: "/research/method" },
   { label: "Managed research", href: "/research/managed" },
+  { label: "Pricing", href: "/research/pricing" },
 ];
 
 export default function Nav({
@@ -41,43 +42,42 @@ export default function Nav({
   }, [open]);
 
   return (
-    <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <nav data-compact={compact} className="vos-glass-pill relative flex h-14 w-full items-center justify-between rounded-full pl-3 pr-2 sm:pl-6">
-        <div className="flex items-center gap-3">
+    <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-4 sm:px-4">
+      {/* data-compact flips on scroll: the pill narrows, drops a few pixels
+          of height and the backdrop blur deepens (see voiceos.css). */}
+      <nav
+        data-compact={compact}
+        className="vos-glass-pill relative flex h-[60px] w-full max-w-[1400px] items-center justify-between rounded-[18px] py-2 pl-5 pr-2"
+      >
+        <div className="flex items-center">
           <Logo />
 
-          <div className="hidden items-center gap-1 md:flex">
+          {/* links sit next to the logo, Clay-style */}
+          <div className="ml-4 hidden items-center gap-0.5 md:flex">
             {links.map((l) => (
               <Link
                 key={l.label}
                 href={l.href}
-                className="vos-nav-link text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a]"
+                className="vos-nav-link text-[14px] font-medium text-[#3f4340] transition-colors hover:text-[#131512]"
               >
                 {l.label}
               </Link>
             ))}
-            <Link
-              href="/research/pricing"
-              className="vos-nav-link text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a]"
-            >
-              Pricing
-            </Link>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={() => onNavigate("login")}
-            className="vos-nav-link hidden cursor-pointer text-[14px] font-medium text-[#374151] transition-colors hover:text-[#0a0a0a] sm:block"
+            className="vos-nav-link hidden cursor-pointer text-[14px] font-medium text-[#3f4340] transition-colors hover:text-[#131512] sm:block"
           >
             Log in
           </button>
           <button
             onClick={() => onNavigate(signedIn ? "app" : "signup")}
-            data-magnetic
-            className="inline-flex h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-[#0a0a0a] px-3 text-[13px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(0,0,0,0.3)] sm:px-5 sm:text-[14px]"
+            className="inline-flex h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-[#131512] px-5 text-[14px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:shadow-[0_8px_20px_rgba(19,21,18,0.28)]"
           >
-            {signedIn ? "Open workspace" : "Start free trial"}
+            Start free trial
           </button>
 
           {/* mobile: the menu button is always visible on top */}
@@ -86,42 +86,35 @@ export default function Nav({
             aria-expanded={open}
             aria-controls="vos-mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="grid size-10 cursor-pointer place-items-center rounded-full text-[#374151] transition-colors hover:bg-[rgba(15,23,42,0.055)] hover:text-[#0a0a0a] md:hidden"
+            className="grid size-10 cursor-pointer place-items-center rounded-full text-[#3f4340] transition-colors hover:bg-[rgba(19,21,18,0.06)] hover:text-[#131512] md:hidden"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
 
-        {/* mobile dropdown, anchored to the pill itself */}
+        {/* mobile dropdown, frosted to match the pill */}
         {open && (
           <div
             id="vos-mobile-menu"
-            className="vos-shadow-lift absolute inset-x-0 top-[calc(100%+10px)] rounded-[26px] bg-white/95 p-3 backdrop-blur-xl md:hidden"
+            className="vos-shadow-lift absolute inset-x-0 top-[calc(100%+10px)] rounded-[26px] border border-white/70 bg-white/85 p-3 backdrop-blur-2xl md:hidden"
           >
             {links.map((l) => (
               <Link
                 key={l.label}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="block rounded-2xl px-4 py-3 text-[15px] font-medium text-[#1f2937] transition-colors hover:bg-[#f2f6fd] hover:text-[#0a0a0a]"
+                className="block rounded-2xl px-4 py-3 text-[15px] font-medium text-[#3f4340] transition-colors hover:bg-[rgba(19,21,18,0.05)] hover:text-[#131512]"
               >
                 {l.label}
               </Link>
             ))}
-            <Link
-              href="/research/pricing"
-              onClick={() => setOpen(false)}
-              className="block rounded-2xl px-4 py-3 text-[15px] font-medium text-[#1f2937] transition-colors hover:bg-[#f2f6fd] hover:text-[#0a0a0a]"
-            >
-              Pricing
-            </Link>
-            <div className="my-2 h-px bg-[#eef1f5]" />
+            <div className="my-2 h-px bg-[#eceade]" />
             <button
               onClick={() => {
                 setOpen(false);
                 onNavigate("login");
               }}
-              className="block w-full cursor-pointer rounded-2xl px-4 py-3 text-left text-[15px] font-medium text-[#1f2937] transition-colors hover:bg-[#f2f6fd] hover:text-[#0a0a0a] sm:hidden"
+              className="block w-full cursor-pointer rounded-2xl px-4 py-3 text-left text-[15px] font-medium text-[#3f4340] transition-colors hover:bg-[rgba(19,21,18,0.05)] hover:text-[#131512] sm:hidden"
             >
               Log in
             </button>
@@ -130,7 +123,7 @@ export default function Nav({
                 setOpen(false);
                 onNavigate(signedIn ? "app" : "signup");
               }}
-              className="mt-1 inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-[#126FF6] text-[15px] font-semibold text-white"
+              className="mt-1 inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-[#131512] text-[15px] font-medium text-white"
             >
               {signedIn ? "Open workspace" : "Start free trial"}
             </button>
