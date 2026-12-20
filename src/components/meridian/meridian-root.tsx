@@ -58,6 +58,7 @@ function parseHash(hash: string): Route {
     if (rest === "waitlist") return { view: "app", appRoute: "waitlist", campaignId: null };
     if (rest === "memory") return { view: "app", appRoute: "memory", campaignId: null };
     if (rest === "integrations") return { view: "app", appRoute: "integrations", campaignId: null };
+    if (rest === "team") return { view: "app", appRoute: "team", campaignId: null };
     if (rest === "settings" || rest.startsWith("settings?")) return { view: "app", appRoute: "settings", campaignId: null };
     const meetingMatch = rest.match(/^meeting\/([A-Za-z0-9]+)$/);
     if (meetingMatch) return { view: "app", appRoute: "meeting", campaignId: meetingMatch[1] };

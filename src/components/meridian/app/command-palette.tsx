@@ -25,6 +25,8 @@ interface CommandPaletteProps {
   onOpenChange: (open: boolean) => void;
   navigate: (hash: string) => void;
   onLogout: () => void;
+  /** Admin-only destinations (Team Dashboard) are hidden for reps. */
+  isAdmin?: boolean;
 }
 
 const ACTIVITY_ICON: Record<string, React.ReactNode> = {
@@ -47,7 +49,7 @@ const ITEM_CLS =
 const GROUP_CLS =
   "[&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.18em] [&_[cmdk-group-heading]]:text-inkfaint";
 
-export default function CommandPalette({ open, onOpenChange, navigate, onLogout }: CommandPaletteProps) {
+export default function CommandPalette({ open, onOpenChange, navigate, onLogout, isAdmin }: CommandPaletteProps) {
   const [campaigns, setCampaigns] = useState<CampaignSummaryDto[] | null>(null);
 
   useEffect(() => {
@@ -88,6 +90,11 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/command")}>
             {ACTIVITY_ICON.command} Command Center
           </CommandItem>
+          {isAdmin && (
+            <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/team")}>
+              {ACTIVITY_ICON.command} Team Dashboard
+            </CommandItem>
+          )}
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/campaigns")}>
             {ACTIVITY_ICON.campaigns} Campaigns
           </CommandItem>
