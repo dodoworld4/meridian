@@ -66,7 +66,7 @@ import { cn } from "@/lib/utils";
 import { PLANS } from "@/lib/plans";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
-export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects";
+export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
 
 const workspaceGuides: Partial<Record<AppRoute, { title: string; description: string; next: string }>> = {
   campaigns: { title: "Campaign workspace", description: "Organize your target audiences and pick up research where you left off.", next: "Open a campaign to review its prospects and research progress." },
@@ -95,6 +95,7 @@ function WorkspaceGuide({ route }: { route: AppRoute }) {
 }
 
 const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
+  pilot: "Pilot results",
   overview: "Overview",
   campaigns: "Campaigns",
   new: "New campaign",
@@ -141,6 +142,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, target: "#/app", group: "Workspace" },
     { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Workspace" },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Workspace" },
+    { key: "pilot", label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Workspace" },
     { key: "command", label: "Command Center", icon: <Command className="h-4 w-4" />, target: "#/app/command", isNew: true, group: "Workspace" },
     { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
     { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true, group: "Intelligence" },
@@ -149,11 +151,11 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "System" },
   ];
   const NAV_GROUPS = ["Workspace", "Intelligence", "System"] as const;
-  const memberAllowedKeys = ["campaigns", "prospects", "settings"];
+  const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
   useEffect(() => {
-    if (isMember && !["campaigns", "campaign", "prospects", "settings"].includes(route)) navigate("#/app/campaigns");
+    if (isMember && !["campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
   }, [isMember, route, navigate]);
 
   const sidebar = (
@@ -381,6 +383,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             <WorkspaceGuide route={route} />
             {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
+            {route === "pilot" && <PilotView />}
             {route === "command" && <CommandCenterView navigate={navigate} />}
             {route === "playbooks" && <PlaybooksView />}
             {route === "crm" && <CrmLazy navigate={navigate} />}
@@ -429,6 +432,7 @@ function UsageStat({ label, limit }: { label: string; used?: number; limit: numb
 const IntegrationsView = dynamicImport(() => import("@/components/meridian/app/integrations-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 const CommandCenterView = dynamicImport(() => import("@/components/meridian/app/command-center-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 const PlaybooksView = dynamicImport(() => import("@/components/meridian/app/playbooks-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
+const PilotView = dynamicImport(() => import("@/components/meridian/app/pilot-results-view").then((module) => module.PilotResultsView), { loading: () => <Spinner className="mx-auto mt-16" /> });
 const WaitlistView = dynamicImport(() => import("@/components/meridian/app/waitlist-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 
 const ProspectsWorkspace = dynamicImport(() => import("@/components/meridian/app/prospects-workspace"), {

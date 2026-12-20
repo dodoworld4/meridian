@@ -33,6 +33,9 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
+import { ProspectOutcome, ProspectSignal } from "@/components/meridian/app/prospect-intelligence";
+import TargetAccountDialog from "@/components/meridian/app/target-account-dialog";
+import { inCallList } from "@/lib/campaign-intelligence";
 import { WorkflowGuide } from "./workflow-guide";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,6 +83,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const [sortBy, setSortBy] = useState("score");
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [targetOpen, setTargetOpen] = useState(false);
   const [oneLeadOpen, setOneLeadOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -127,11 +131,11 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     void refreshCounts();
   }, [refresh, refreshCounts]);
 
-  const pending = useMemo(() => prospects.filter((p) => p.status === "new" || p.status === "researching"), [prospects]);
+  const pending = useMemo(() => prospects.filter((p) => inCallList(p.outcome) && (p.status === "new" || p.status === "researching")), [prospects]);
 
   const runResearchLoop = useCallback(
     async (targets: ProspectDto[]) => {
-      const ids = targets.filter((p) => p.status === "new" || p.status === "researching").map((p) => p.id);
+      const ids = targets.filter((p) => inCallList(p.outcome) && (p.status === "new" || p.status === "researching")).map((p) => p.id);
       if (researchLock.current || !ids.length) return;
       researchLock.current = true;
       stopRef.current = false;
@@ -254,10 +258,10 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   }
 
   const visible = useMemo(() => {
-    let list = [...prospects];
+    let list = prospects.filter((p) => statusFilter === "not-a-fit" ? !inCallList(p.outcome) : statusFilter === "watchlist" || inCallList(p.outcome));
     if (tierFilter !== "all") list = list.filter((p) => p.tier === tierFilter);
     if (statusFilter === "watchlist") list = list.filter((p) => Boolean(p.watchedAt));
-    else if (statusFilter !== "all") list = list.filter((p) => p.status === statusFilter);
+    else if (statusFilter !== "all" && statusFilter !== "not-a-fit") list = list.filter((p) => p.status === statusFilter);
     if (sortBy === "score") list.sort((a, b) => b.score - a.score);
     if (sortBy === "recent") list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     if (sortBy === "name") list.sort((a, b) => a.name.localeCompare(b.name));
@@ -330,7 +334,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   }
 
   const stats = useMemo(() => {
-    const hot = prospects.filter((p) => p.tier === "hot").length;
+    const hot = prospects.filter((p) => p.tier === "hot" && inCallList(p.outcome)).length;
     const warm = prospects.filter((p) => p.tier === "warm").length;
     const cold = prospects.filter((p) => p.tier === "cold").length;
     const researched = prospects.filter((p) => ["researched", "contacted", "qualified"].includes(p.status)).length;
@@ -410,6 +414,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           <Button onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" /> Add leads
           </Button>
+          {user.accountRole !== "MEMBER" && <Button variant="outline" onClick={() => setTargetOpen(true)}>Research a target account</Button>}
           <Button variant="outline" onClick={() => setOneLeadOpen(true)} disabled={researching || Boolean(singleResearch)}>
             <BrainCircuit className="h-4 w-4" /> Research one lead
           </Button>
@@ -436,6 +441,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       </div>
 
       <WorkflowGuide />
+      {campaign.buyerIcp && <div className="mt-3 rounded-lg border border-line p-3 text-sm">
+        <p className="font-medium">Confirmed ICP · {campaign.buyerIcp.productSummary}</p>
+        <p className="mt-1 break-words text-inkmuted">{[...campaign.buyerIcp.targetTitles, ...campaign.buyerIcp.targetIndustries, campaign.buyerIcp.companySize, ...campaign.buyerIcp.targetRegions].filter(Boolean).join(" · ")}</p>
+        {campaign.buyerIcp.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 text-xs underline">ICP source {i + 1}</a>)}
+      </div>}
+      {prospects.some((p) => !inCallList(p.outcome)) && <p className="mt-3 text-xs text-inkmuted">Meridian learned from {Math.min(20, prospects.filter((p) => !inCallList(p.outcome)).length)} rejected leads in this campaign.</p>}
       <p className="mt-3 text-sm text-inkmuted">Add leads first, then choose Research on a person or Research all for pending leads. Each lead researched uses one brief. Open a completed brief to review sources and copy its email draft.</p>
       {(researching || singleResearch) && (
         <div className="mt-5">
@@ -525,6 +536,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             <SelectItem value="watchlist">Watchlist only</SelectItem>
+            <SelectItem value="not-a-fit">Not a fit</SelectItem>
             <SelectItem value="new">New</SelectItem>
             <SelectItem value="researched">Researched</SelectItem>
             <SelectItem value="contacted">Contacted</SelectItem>
@@ -595,6 +607,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
               onResearch={() => void researchOne(p)}
               onRemove={() => void removeProspect(p)}
               onStatus={(s) => void setStatus(p, s)}
+              onOutcome={(patch) => updateTracking(p, patch)}
               disabled={researching || Boolean(singleResearch)}
             />
           ))
@@ -624,6 +637,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       </Tabs>
 
       {/* Add leads dialog */}
+      {targetOpen && <TargetAccountDialog campaignId={campaignId} open={targetOpen} onOpenChange={setTargetOpen}
+        onAdded={() => { void refresh(); }} />}
       <AddLeadsDialog
         open={addOpen}
         onOpenChange={setAddOpen}
@@ -694,6 +709,7 @@ function ProspectRow({
   onResearch,
   onRemove,
   onStatus,
+  onOutcome,
   disabled,
 }: {
   prospect: ProspectDto;
@@ -703,11 +719,12 @@ function ProspectRow({
   onResearch: () => void;
   onRemove: () => void;
   onStatus: (status: string) => void;
+  onOutcome: (patch: ProspectPatch) => Promise<void>;
   disabled: boolean;
 }) {
   return (
     <div className={cn("glass rounded-xl p-4 transition-colors hover:border-line2", selected && "border-goldline bg-goldsoft")}>
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
         <Checkbox
           checked={selected}
           onCheckedChange={(v) => onToggleSelect(v === true)}
@@ -744,10 +761,12 @@ function ProspectRow({
             {prospect.companySize && <span>{prospect.companySize} employees</span>}
           </div>
           <PriorityHint brief={prospect.briefJson} />
+          <ProspectSignal prospect={prospect} />
+          <ProspectOutcome prospect={prospect} onUpdate={onOutcome} disabled={disabled} compact />
         </div>
         <div className="flex flex-none items-center gap-1.5">
           {prospect.status === "new" ? (
-            <Button size="sm" variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={onResearch} disabled={disabled}>
+            <Button size="sm" variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={onResearch} disabled={disabled || !inCallList(prospect.outcome)}>
               <BrainCircuit className="h-3.5 w-3.5" /> Research
             </Button>
           ) : prospect.status === "researching" ? (

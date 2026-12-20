@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { OwnerPilotResults } from "@/components/meridian/app/pilot-results-view";
 
 type User = { id: string; email: string; name: string | null; company: string | null; plan: string; blockedAt: string | null; isDemo: boolean; createdAt: string;
   payments: { amount: number; provider: string; reference: string; createdAt: string }[] };
@@ -11,12 +12,21 @@ const day = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numer
 const isNewUser = (user: User) => Date.now() - new Date(user.createdAt).getTime() < 7 * 864e5;
 const box = { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 14 } as const;
 
+function fetchOwnerDashboard(signal?: AbortSignal) {
+  const options = { cache: "no-store" as const, signal };
+  return Promise.all([
+    fetch("/api/admin/users", options),
+    fetch("/api/admin/accounts", options),
+    fetch("/api/sales-requests", options),
+  ]);
+}
+
 export default function OwnerPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [salesRequests, setSalesRequests] = useState<SalesRequest[]>([]);
-  const [tab, setTab] = useState<"users" | "waitlist" | "plans" | "sales">("users");
+  const [tab, setTab] = useState<"users" | "waitlist" | "plans" | "sales" | "pilot">("users");
   const [q, setQ] = useState("");
   const [period, setPeriod] = useState<"all" | "new" | "existing">("all");
   const [state, setState] = useState<"loading" | "ok" | "denied" | "error">("loading");
@@ -24,12 +34,7 @@ export default function OwnerPage() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
-  async function load() {
-    const [res, accountsRes, salesRes] = await Promise.all([
-      fetch("/api/admin/users", { cache: "no-store" }),
-      fetch("/api/admin/accounts", { cache: "no-store" }),
-      fetch("/api/sales-requests", { cache: "no-store" }),
-    ]);
+  const readOwnerDashboard = useCallback(async ([res, accountsRes, salesRes]: Response[]) => {
     if (res.status === 401 || res.status === 404) return setState("denied");
     if (!res.ok) return setState("error");
     const data = await res.json();
@@ -37,8 +42,15 @@ export default function OwnerPage() {
     setUsers(data.users); setLeads(data.waitlist); setState("ok");
     if (accountsRes.ok) setAccounts((await accountsRes.json()).accounts);
     if (salesRes.ok) setSalesRequests((await salesRes.json()).requests);
-  }
-  useEffect(() => { load(); }, []);
+  }, []);
+  const load = () => fetchOwnerDashboard().then(readOwnerDashboard).catch(() => setState("error"));
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchOwnerDashboard(controller.signal).then(readOwnerDashboard).catch(() => {
+      if (!controller.signal.aborted) setState("error");
+    });
+    return () => controller.abort();
+  }, [readOwnerDashboard]);
 
   async function setAccountPlan(account: Account, plan: "trial" | "solo" | "team" | "enterprise" | "unlimited") {
     const expiry = plan === "trial" || plan === "unlimited" ? null : window.prompt(`Expiry date for ${plan} (YYYY-MM-DD). Activate only after payment is confirmed.`, new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
@@ -101,12 +113,13 @@ export default function OwnerPage() {
           ))}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-          {(["users", "waitlist", "plans", "sales"] as const).map((t) => (
+          {(["users", "waitlist", "plans", "sales", "pilot"] as const).map((t) => (
             <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setQ(""); }} style={{ padding: "8px 14px", borderRadius: 10, border: "1px solid var(--line2)", background: tab === t ? "var(--primary)" : "transparent", color: tab === t ? "#fff" : "var(--ink)" }}>
-              {t === "users" ? "All users" : t === "waitlist" ? "Waitlist" : t === "plans" ? "Account plans" : "Sales requests"}
+              {t === "users" ? "All users" : t === "waitlist" ? "Waitlist" : t === "plans" ? "Account plans" : t === "pilot" ? "Pilot results" : "Sales requests"}
             </button>
           ))}
         </div>
+        {tab === "pilot" && <OwnerPilotResults />}
         {tab === "plans" && <section className="grid gap-3">{accounts.map((account) => <div key={account.id} style={{ ...box, padding: 18 }}>
           <strong>{account.users.map((u) => u.email).join(", ")}</strong>
           <p className="mt-1 text-sm text-inkmuted">{account.plan} · {account.plan === "unlimited" ? "No expiry" : `expires ${day(account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt || account.trialEndsAt)}`} · recent briefs {account.usage[0]?.briefs ?? 0}</p>

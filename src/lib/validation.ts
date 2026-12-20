@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { buyerInput, outcomes, rejectionReasons } from "@/lib/campaign-intelligence";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 import { hasAnyFilter } from "@/lib/filters";
 
@@ -112,8 +113,9 @@ export const campaignCreateSchema = z
       .optional()
       .default(""),
     filters: campaignFiltersSchema,
+    buyerIcp: buyerInput.optional(),
   })
-  .refine((v) => hasAnyFilter(v.filters) || v.brief.length >= 40, {
+  .refine((v) => !!v.buyerIcp || hasAnyFilter(v.filters) || v.brief.length >= 40, {
     message:
       "Pick at least one targeting filter (industry, seniority, persona or geography), or describe your business in a few sentences.",
   });
@@ -123,6 +125,7 @@ export const campaignUpdateSchema = z
     name: trimmed(120).optional(),
     brief: trimmed(8000).optional(),
     filters: campaignFiltersSchema.optional(),
+    buyerIcp: buyerInput.optional(),
     status: z.enum(["draft", "analyzing", "active", "archived"]).optional(),
   })
   /* An explicitly-sent name must be non-empty (absent name = no rename). */
@@ -130,7 +133,7 @@ export const campaignUpdateSchema = z
     message: "Campaign name cannot be empty.",
   })
   /* A patch must change something — otherwise it is a client bug. */
-  .refine((v) => v.name !== undefined || v.brief !== undefined || v.filters !== undefined || v.status !== undefined, {
+  .refine((v) => v.name !== undefined || v.brief !== undefined || v.filters !== undefined || v.status !== undefined || v.buyerIcp !== undefined, {
     message: "Nothing to update.",
   });
 
@@ -179,6 +182,10 @@ export const prospectUpdateSchema = z.object({
   status: z.enum(["new", "researching", "researched", "contacted", "qualified", "archived"]).optional(),
   notes: z.string().max(4000, "Notes are too long (max 4000 characters).").optional(),
   watched: z.boolean().optional(),
+  outcome: z.enum(outcomes).nullable().optional(),
+  outcomeReason: z.enum(rejectionReasons).nullable().optional(),
+}).refine((value) => value.outcomeReason == null || value.outcome === "not_a_fit", {
+  message: "A rejection reason requires a Not a fit outcome.",
 });
 
 /* ------------------------------------------------------------------ */

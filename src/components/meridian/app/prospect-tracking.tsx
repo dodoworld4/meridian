@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
+import { ProspectOutcome, ProspectSignal, ProspectTargetEvidence } from "./prospect-intelligence";
 
 const DISPOSITIONS = [
   ["new", "New"],
@@ -73,6 +74,9 @@ export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported
           {DISPOSITIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
+      <ProspectSignal prospect={prospect} />
+      <ProspectOutcome prospect={prospect} onUpdate={save} disabled={disabled || saving} />
+      <ProspectTargetEvidence prospect={prospect} />
       {editing ? (
         <form className="grid gap-2 sm:grid-cols-2" onSubmit={saveContact}>
           <label className="grid gap-1 text-xs">Email <Input name="email" type="email" maxLength={160} defaultValue={prospect.email ?? ""} /></label>
