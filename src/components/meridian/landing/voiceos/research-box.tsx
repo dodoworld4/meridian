@@ -175,6 +175,15 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
 
 const DEFAULT_PROSPECTS = SAMPLES[1].prospects;
 
+/*
+ * The ready-to-go prompt that lives in the box: written from the SDR's
+ * seat ("I am an SDR…") so a first-time visitor sees a real question
+ * instead of an empty field. Mentions "fintech" so the sample run picks
+ * the matching prospect set.
+ */
+const SDR_PROMPT =
+  "I am an SDR at a B2B software company. Research this ICP for me: Series A–C fintech companies in North America hiring revenue-ops or growth leaders. Find my 3 best-fit prospects and brief me on each.";
+
 const STEPS = [
   { label: "Parsing your ICP", detail: "Roles, industries, stage, geography" },
   { label: "Searching public sources", detail: "Company pages, profiles, filings, news" },
@@ -191,7 +200,7 @@ function pickSample(text: string) {
 }
 
 export function ResearchBox() {
-  const [icp, setIcp] = useState("");
+  const [icp, setIcp] = useState(SDR_PROMPT);
   const [phase, setPhase] = useState<"idle" | "running" | "done">("idle");
   const [stepIndex, setStepIndex] = useState(0);
   const [results, setResults] = useState<Prospect[]>([]);
@@ -238,9 +247,9 @@ export function ResearchBox() {
               <Sparkles size={15} />
             </span>
             <div>
-              <p className="text-[14px] font-semibold text-[#0a0a0a]">Free research run</p>
+              <p className="text-[14px] font-semibold text-[#0a0a0a]">Ask your AI</p>
               <p className="text-[11.5px] text-[#6b7280]">
-                Describe your ICP — get 3 prospects with briefs
+                Describe your ICP — get 3 prospects with briefs, free
               </p>
             </div>
           </div>
