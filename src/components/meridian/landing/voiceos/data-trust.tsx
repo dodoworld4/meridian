@@ -1,7 +1,6 @@
 "use client";
 
 import { FileSearch, Link2, ShieldCheck } from "lucide-react";
-import { Eyebrow, Reveal } from "./ui";
 
 export function SectionDataTrust() {
   const items = [
@@ -29,59 +28,58 @@ export function SectionDataTrust() {
   ];
 
   return (
-    <section id="intelligence" className="px-3 py-6 sm:px-4">
-      <Reveal className="mx-auto max-w-[1360px]">
-        <div className="rounded-[44px] bg-[#E4F0FA] px-6 py-16 sm:px-14 sm:py-20">
-          <div className="mx-auto max-w-5xl">
-            <Eyebrow tone="blue">Research transparency</Eyebrow>
-            <h2 className="mt-6 max-w-2xl text-[clamp(38px,4.8vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-[#131512]">
-              AI writes the brief.{" "}
-              <span className="text-[#126FF6]">You stay the judge.</span>
-            </h2>
-            <p className="mt-4 max-w-xl text-[18px] leading-relaxed text-[#45586b]">
-              Every finding carries the source it came from, so your team can
-              verify before a call instead of trusting a black box.
-            </p>
+    <section id="intelligence" className="px-4 py-12">
+      <div className="vos-shadow-soft mx-auto max-w-[1360px] rounded-[36px] bg-gradient-to-br from-[#0c1c33] via-[#0e2240] to-[#12305a] px-6 py-16 text-white sm:px-12">
+        <div className="mx-auto max-w-5xl">
+          <p className="font-mono text-[12px] font-medium uppercase tracking-[0.18em] text-[#8fc0ff]">
+            Research transparency
+          </p>
+          <h2 className="mt-3 text-[clamp(34px,4.5vw,60px)] font-bold leading-tight tracking-[-0.04em]">
+            AI writes the brief. You stay the judge.
+          </h2>
+          <p className="mt-4 max-w-xl text-lg text-[#c6d7eb]">
+            Every finding carries the source it came from, so your team can
+            verify before a call instead of trusting a black box.
+          </p>
 
-            {/* honest product facts */}
-            <div className="mt-12 grid gap-6 border-y border-[#c9dcec] py-10 sm:grid-cols-3">
-              {facts.map((f) => (
-                <div key={f.value}>
-                  <div className="text-[52px] font-semibold leading-none tracking-[-0.03em] text-[#126FF6]">
-                    {f.value}
-                  </div>
-                  <p className="mt-3 max-w-[240px] text-[14.5px] leading-relaxed text-[#45586b]">
-                    {f.label}
-                  </p>
+          {/* honest product facts */}
+          <div className="mt-10 grid gap-3 border-y border-white/12 py-8 sm:grid-cols-3">
+            {facts.map((f) => (
+              <div key={f.value} className="text-center sm:text-left">
+                <div className="font-mono text-[40px] font-medium leading-none text-[#9bc7ff]">
+                  {f.value}
                 </div>
-              ))}
-            </div>
-
-            <div className="mt-10 grid gap-3 md:grid-cols-3">
-              {items.map(({ icon: Icon, title, text }) => (
-                <article
-                  key={title}
-                  className="rounded-2xl border border-[#d7e6f2] bg-white p-5"
-                >
-                  <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#e6eef8] bg-[#f2f7ff] text-[#126FF6]">
-                    <Icon size={18} aria-hidden />
-                  </span>
-                  <h3 className="mt-4 font-semibold text-[#131512]">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#5f6660]">
-                    {text}
-                  </p>
-                </article>
-              ))}
-            </div>
-            <a
-              href="/privacy"
-              className="mt-7 inline-block text-sm font-medium text-[#126FF6] underline underline-offset-4 hover:text-[#0d61e0]"
-            >
-              Read the privacy policy
-            </a>
+                <p className="mt-2.5 text-[14px] leading-relaxed text-[#c6d7eb]">
+                  {f.label}
+                </p>
+              </div>
+            ))}
           </div>
+
+          <div className="mt-8 grid gap-3 md:grid-cols-3">
+            {items.map(({ icon: Icon, title, text }) => (
+              <article
+                key={title}
+                className="rounded-2xl border border-white/15 bg-white/[0.07] p-5"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/10 text-[#9bc7ff]">
+                  <Icon size={18} aria-hidden />
+                </span>
+                <h3 className="mt-4 font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#c6d7eb]">
+                  {text}
+                </p>
+              </article>
+            ))}
+          </div>
+          <a
+            href="/privacy"
+            className="mt-6 inline-block text-sm text-[#b6d5ff] underline underline-offset-4 hover:text-white"
+          >
+            Read the privacy policy
+          </a>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }
