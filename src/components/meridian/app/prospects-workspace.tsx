@@ -165,7 +165,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               </select>
             )}
             <div className="prospect-filters" role="group" aria-label="Prospect filter">
-              [["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
+              {[ ["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"] ].map(([key, label]) =>
                 <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
                   if (key === filter) return;
                   startListLoad(); setPage(1); setFilter(key);
