@@ -66,7 +66,7 @@ import { cn } from "@/lib/utils";
 import { PLANS } from "@/lib/plans";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
-export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects";
+export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "team";
 
 const workspaceGuides: Partial<Record<AppRoute, { title: string; description: string; next: string }>> = {
   campaigns: { title: "Campaign workspace", description: "Organize your target audiences and pick up research where you left off.", next: "Open a campaign to review its prospects and research progress." },
@@ -76,6 +76,7 @@ const workspaceGuides: Partial<Record<AppRoute, { title: string; description: st
   integrations: { title: "Connected tools", description: "Connect your data providers and email tools to your Meridian workspace.", next: "Use your own provider credentials and review connection status here." },
   settings: { title: "Account center", description: "Manage your workspace, plan usage and team access.", next: "Review your active campaign and research allowances in Plan and billing." },
   command: { title: "Command center", description: "Review the actions that need attention across your workspace.", next: "Open the relevant campaign to continue your work." },
+  team: { title: "Team dashboard", description: "Track how every rep is working the shared lead pool — calls, replies and meetings.", next: "Click a rep to review their leads and recent activity." },
   playbooks: { title: "Sales playbooks", description: "Keep repeatable targeting and outreach guidance in your workspace.", next: "Review your playbooks before starting a new campaign." },
   crm: { title: "CRM and analytics", description: "Track prospect status and campaign activity across your pipeline.", next: "Use the pipeline to identify leads that need a follow-up." },
   memory: { title: "Sales memory", description: "Keep useful workspace context available for future research.", next: "Review saved context as your targeting changes." },
@@ -108,6 +109,7 @@ const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
   meeting: "Meeting",
   playbooks: "Playbooks",
   prospects: "Prospects",
+  team: "Team Dashboard",
 };
 
 interface AppViewProps {
@@ -142,6 +144,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Workspace" },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Workspace" },
     { key: "command", label: "Command Center", icon: <Command className="h-4 w-4" />, target: "#/app/command", isNew: true, group: "Workspace" },
+    { key: "team", label: "Team Dashboard", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/team", isNew: true, group: "Workspace" },
     { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
     { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true, group: "Intelligence" },
     { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", isNew: true, group: "Intelligence" },
@@ -149,11 +152,11 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "System" },
   ];
   const NAV_GROUPS = ["Workspace", "Intelligence", "System"] as const;
-  const memberAllowedKeys = ["campaigns", "prospects", "settings"];
+  const memberAllowedKeys = ["campaigns", "prospects", "settings", "playbooks"];
 
   const isMember = user.accountRole === "MEMBER";
   useEffect(() => {
-    if (isMember && !["campaigns", "campaign", "prospects", "settings"].includes(route)) navigate("#/app/campaigns");
+    if (isMember && !["campaigns", "campaign", "prospects", "settings", "playbooks"].includes(route)) navigate("#/app/campaigns");
   }, [isMember, route, navigate]);
 
   const sidebar = (
@@ -382,6 +385,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
             {route === "command" && <CommandCenterView navigate={navigate} />}
+            {route === "team" && (user.accountRole === "MEMBER" ? <Overview user={user} navigate={navigate} /> : <TeamDashboardLazy navigate={navigate} />)}
             {route === "playbooks" && <PlaybooksView />}
             {route === "crm" && <CrmLazy navigate={navigate} />}
             {route === "meeting" && campaignId && <MeetingRoomLazy bookingId={campaignId} navigate={navigate} />}
@@ -407,6 +411,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
         onOpenChange={setPaletteOpen}
         navigate={navigate}
         onLogout={onLogout}
+        isAdmin={user.accountRole !== "MEMBER"}
       />
     </div>
   );
@@ -444,6 +449,9 @@ const CommandPaletteLazy = dynamicImport(() => import("@/components/meridian/app
   loading: () => null,
 });
 const MemoryLazy = dynamicImport(() => import("@/components/meridian/app/memory-view"), {
+  loading: () => <ViewLoader />,
+});
+const TeamDashboardLazy = dynamicImport(() => import("@/components/meridian/app/team-dashboard"), {
   loading: () => <ViewLoader />,
 });
 const CrmLazy = dynamicImport(() => import("@/components/meridian/app/crm-view"), {
