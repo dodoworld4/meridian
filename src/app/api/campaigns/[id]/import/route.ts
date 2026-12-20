@@ -7,11 +7,10 @@ import { getPlan } from "@/lib/plans";
 import { importSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { accountForUser } from "@/lib/account";
+import { findTeamDuplicates, loadTeamLeadIndex, type DuplicateCheckRow, type DuplicateHit } from "@/lib/team-pool";
 
 export const runtime = "nodejs";
-
-const normalized = (value: string | null | undefined) => (value || "").trim().toLowerCase();
-const nameKey = (name: string, company: string | null | undefined) => JSON.stringify([normalized(name), normalized(company)]);
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,33 +20,32 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (limited) return limited;
 
   try {
+    const membership = await accountForUser(user.id);
     const campaign = await db.campaign.findUnique({ where: { id } });
-    if (!campaign || campaign.userId !== user.id) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+    if (!membership || !campaign || (campaign.accountId !== membership.account.id && campaign.userId !== user.id)) {
+      return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+    }
     const parsed = await parseBody(req, importSchema);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    const existing = await db.prospect.findMany({
-      where: { campaignId: id },
-      select: { name: true, company: true, email: true, source: true },
-    });
-    const keys = new Set(existing.map(p => nameKey(p.name, p.company)));
-    const emails = new Set(existing.map(p => normalized(p.email)).filter(Boolean));
-    const remaining = user.account?.plan === "unlimited" ? Number.MAX_SAFE_INTEGER : Math.max(0, getPlan(user.plan).csvLeadsPerCampaign - existing.filter(p => p.source === "csv").length);
-    let duplicates = 0, skipped = 0, truncated = 0;
+    /* Duplicate protection is team-wide: a lead already owned by any rep in any
+       campaign of this account is skipped, not re-created. */
+    const index = await loadTeamLeadIndex(membership.account.id);
+    const seen = { emails: new Set<string>(), linkedins: new Set<string>(), nameKeys: new Set<string>() };
+    const teamDuplicates: DuplicateHit[] = [];
+    const remaining = user.account?.plan === "unlimited" ? Number.MAX_SAFE_INTEGER : Math.max(0, getPlan(user.plan).csvLeadsPerCampaign - (await db.prospect.count({ where: { campaignId: id, source: "csv" } })));
+    let skipped = 0, truncated = 0;
     const errors: string[] = [];
     const records: (Prisma.ProspectCreateManyInput & { id: string })[] = [];
-    for (const [index, row] of parsed.data.rows.entries()) {
+    for (const [index2, row] of parsed.data.rows.entries()) {
       if (!row.name) {
         skipped++;
-        if (errors.length < 5) errors.push("Data row " + (index + 1) + " has no prospect name.");
+        if (errors.length < 5) errors.push("Data row " + (index2 + 1) + " has no prospect name.");
         continue;
       }
-      const key = nameKey(row.name, row.company);
-      const email = normalized(row.email);
-      if (keys.has(key) || (email && emails.has(email))) { duplicates++; continue; }
+      const hits = findTeamDuplicates(index, [row as DuplicateCheckRow], seen);
+      if (hits.length) { teamDuplicates.push(...hits); continue; }
       if (records.length >= remaining) { truncated++; continue; }
-      keys.add(key);
-      if (email) emails.add(email);
       records.push({
         id: randomUUID(), campaignId: id, name: row.name, company: row.company || null,
         title: row.title || null, email: row.email || null, phone: row.phone || null,
@@ -70,8 +68,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       operations.push(db.campaign.update({ where: { id }, data: { sourceMix: mix, status: campaign.status === "draft" ? "active" : campaign.status } }));
       await db.$transaction(operations);
     }
-    await logAudit(user.id, AUDIT.CAMPAIGN_IMPORTED, campaign.name + ": " + records.length + " added, " + duplicates + " duplicates", req);
-    return NextResponse.json({ inserted: records.length, insertedIds: records.map(({ id }) => id), duplicates, skipped, truncated, errors });
+    await logAudit(user.id, AUDIT.CAMPAIGN_IMPORTED, campaign.name + ": " + records.length + " added, " + teamDuplicates.length + " team duplicates", req);
+    return NextResponse.json({
+      inserted: records.length,
+      insertedIds: records.map(({ id }) => id),
+      duplicates: teamDuplicates.length,
+      skipped,
+      truncated,
+      errors,
+      teamDuplicates: teamDuplicates.slice(0, 5).map((h) => ({ name: h.name, ownerName: h.ownerName, campaignName: h.campaignName })),
+      teamDuplicatesCount: teamDuplicates.length,
+    });
   } catch (err) {
     console.error("import error", err);
     return NextResponse.json({ error: "Import could not be saved. Please try again." }, { status: 500 });

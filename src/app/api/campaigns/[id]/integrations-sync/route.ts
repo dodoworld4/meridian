@@ -7,6 +7,7 @@ import { getSessionUser, unauthorized } from "@/lib/auth";
 import { accountForUser } from "@/lib/account";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { findTeamDuplicates, loadTeamLeadIndex, type DuplicateHit, type TeamLeadIndex } from "@/lib/team-pool";
 
 export const runtime = "nodejs";
 // Vercel serverless cap (all non-enterprise plans): 60s. AI helpers fail soft.
@@ -48,13 +49,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!user.apolloKey) {
       return NextResponse.json({ error: "Connect your Apollo API key in Integrations first." }, { status: 400 });
     }
-    return apolloSync(decryptSecret(user.apolloKey) || "", campaign, requested, activeHiring === true, user.id, req);
+    return apolloSync(decryptSecret(user.apolloKey) || "", campaign, membership.account.id, requested, activeHiring === true, user.id, req);
   }
   if (provider === "lusha") {
     if (!user.lushaKey) {
       return NextResponse.json({ error: "Connect your Lusha API key in Integrations first." }, { status: 400 });
     }
-    return lushaSync(decryptSecret(user.lushaKey) || "", campaign, requested, user.id, req);
+    return lushaSync(decryptSecret(user.lushaKey) || "", campaign, membership.account.id, requested, user.id, req);
   }
   return NextResponse.json({ error: "Unknown provider. Use 'apollo' or 'lusha'." }, { status: 400 });
 }
@@ -161,6 +162,7 @@ function apolloError(status: number, step: "search" | "enrichment") {
 async function apolloSync(
   apiKey: string,
   campaign: { id: string; name: string; icpJson: string | null; filtersJson: string | null; sourceMix: string | null },
+  accountId: string,
   requested: number,
   activeHiring: boolean,
   userId: string,
@@ -176,15 +178,21 @@ async function apolloSync(
   const headers = { "Content-Type": "application/json", "X-Api-Key": apiKey };
   const deadline = AbortSignal.timeout(40_000);
   try {
-    const existing = await db.prospect.findMany({
-      where: { campaignId: campaign.id },
-      select: { name: true, company: true, notes: true },
-    });
-    const keys = new Set(existing.map((person) => `${person.name.trim()}|${person.company?.trim() || ""}`.toLowerCase()));
-    const seenIds = new Set(existing.flatMap((person) => {
+    /* Duplicate protection is team-wide — Apollo person IDs and contact
+       identity are matched against every campaign in the account. */
+    const [teamIndex, accountLeads] = await Promise.all([
+      loadTeamLeadIndex(accountId),
+      db.prospect.findMany({
+        where: { campaign: { accountId } },
+        select: { notes: true },
+      }),
+    ]);
+    const seenIds = new Set(accountLeads.flatMap((person) => {
       const id = person.notes?.match(/^Apollo person ID: (\S+)/m)?.[1];
       return id ? [id] : [];
     }));
+    const seen = { emails: new Set<string>(), linkedins: new Set<string>(), nameKeys: new Set<string>() };
+    const teamSkipped: DuplicateHit[] = [];
     const candidates: string[] = [];
     const limit = Math.min(100, Math.max(25, requested * 3));
     for (let page = 1; page <= 3 && candidates.length < requested * 3; page++) {
@@ -220,9 +228,8 @@ async function apolloSync(
         if (prospects.length >= requested) break;
         if (!person?.id || !ids.includes(person.id) || !person.name?.trim() || !person.title?.trim() ||
             !person.organization?.name?.trim() || person.match_confidence === "low" || person.match_confidence === "none") continue;
-        const key = `${person.name.trim()}|${person.organization.name.trim()}`.toLowerCase();
-        if (keys.has(key)) continue;
-        keys.add(key);
+        const dupHits = findTeamDuplicates(teamIndex, [{ name: person.name.trim(), company: person.organization.name.trim(), email: person.email ?? null, linkedinUrl: person.linkedin_url ?? null }], seen);
+        if (dupHits.length) { teamSkipped.push(...dupHits); continue; }
         const industry = person.organization.industry?.trim();
         const industryMatch = industry && industries.some((value) => (apolloIndustries[value.toLowerCase()] || value.toLowerCase()) === industry.toLowerCase());
         const reason = [
@@ -250,14 +257,17 @@ async function apolloSync(
       }
     }
     if (warning && !prospects.length) return NextResponse.json({ error: warning }, { status: 502 });
-    if (!prospects.length) return NextResponse.json({ inserted: 0, provider: "apollo", found: candidates.length });
+    if (!prospects.length) {
+      if (teamSkipped.length) return NextResponse.json({ inserted: 0, provider: "apollo", found: candidates.length, teamSkippedCount: teamSkipped.length, teamSkipped: teamSkipped.slice(0, 5) });
+      return NextResponse.json({ inserted: 0, provider: "apollo", found: candidates.length });
+    }
     const mix = campaign.sourceMix ? (campaign.sourceMix.includes("apollo") ? campaign.sourceMix : `${campaign.sourceMix}, apollo`) : "apollo";
     const [saved] = await db.$transaction([
       db.prospect.createMany({ data: prospects }),
       db.campaign.update({ where: { id: campaign.id }, data: { sourceMix: mix, status: "active" } }),
     ]);
     await logAudit(userId, AUDIT.INTEGRATION_SYNC, `apollo -> ${campaign.name}: ${saved.count} leads`, req);
-    return NextResponse.json({ inserted: saved.count, provider: "apollo", found: candidates.length, warning });
+    return NextResponse.json({ inserted: saved.count, provider: "apollo", found: candidates.length, warning, teamSkippedCount: teamSkipped.length, teamSkipped: teamSkipped.slice(0, 5) });
   } catch {
     return NextResponse.json({ error: "Apollo search did not complete. Check your Apollo connection and try again." }, { status: 502 });
   }
@@ -266,6 +276,7 @@ async function apolloSync(
 async function lushaSync(
   apiKey: string,
   campaign: { id: string; name: string; icpJson: string | null; sourceMix: string | null; status: string },
+  accountId: string,
   requested: number,
   userId: string,
   req: NextRequest
@@ -311,16 +322,16 @@ async function lushaSync(
     if (people.length === 0) {
       return NextResponse.json({ error: "Lusha returned no people for this ICP. Try broadening titles in the brief." }, { status: 502 });
     }
-    const existing = await db.prospect.findMany({ where: { campaignId: campaign.id }, select: { name: true, company: true } });
-    const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
+    const teamIndex: TeamLeadIndex = await loadTeamLeadIndex(accountId);
+    const seen = { emails: new Set<string>(), linkedins: new Set<string>(), nameKeys: new Set<string>() };
+    const teamSkipped: DuplicateHit[] = [];
     let inserted = 0;
     for (const person of people) {
       const name = person.fullName?.trim();
       const company = person.company?.name?.trim();
       if (!name) continue;
-      const key = `${name}|${company || ""}`.toLowerCase().trim();
-      if (keys.has(key)) continue;
-      keys.add(key);
+      const dupHits = findTeamDuplicates(teamIndex, [{ name, company, email: person.email ?? null, linkedinUrl: null }], seen);
+      if (dupHits.length) { teamSkipped.push(...dupHits); continue; }
       await db.prospect.create({
         data: {
           campaignId: campaign.id,
@@ -342,7 +353,7 @@ async function lushaSync(
     const mix = campaign.sourceMix ? (campaign.sourceMix.includes("lusha") ? campaign.sourceMix : `${campaign.sourceMix}, lusha`) : "lusha";
     await db.campaign.update({ where: { id: campaign.id }, data: { sourceMix: mix, status: "active" } });
     await logAudit(userId, AUDIT.INTEGRATION_SYNC, `lusha -> ${campaign.name}: ${inserted} leads`, req);
-    return NextResponse.json({ inserted, provider: "lusha", found: people.length });
+    return NextResponse.json({ inserted, provider: "lusha", found: people.length, teamSkippedCount: teamSkipped.length, teamSkipped: teamSkipped.slice(0, 5) });
   } catch (err) {
     console.error("lusha sync error", err);
     return NextResponse.json(

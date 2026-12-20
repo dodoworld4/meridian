@@ -6,6 +6,8 @@ import type { IcpAnalysis } from "@/lib/types";
 import { sourceCountSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
+import { accountForUser } from "@/lib/account";
+import { findTeamDuplicates, loadTeamLeadIndex, type DuplicateCheckRow } from "@/lib/team-pool";
 import type { Prospect } from "@prisma/client";
 
 export const runtime = "nodejs";
@@ -26,6 +28,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
   if (campaign.status === "archived") return NextResponse.json({ error: "Unarchive this campaign before sourcing leads." }, { status: 409 });
+  const membership = await accountForUser(user.id);
+  if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
   try {
     const parsed = await parseBody(req, sourceCountSchema);
     if (!parsed.ok) {
@@ -50,15 +54,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       // Keep the lightweight web query plan separate from full campaign analysis.
     }
 
-    // Dedupe against existing prospects (name+company, and email when present)
-    const existing = await db.prospect.findMany({
-      where: { campaignId: id },
-      select: { name: true, company: true, email: true },
-    });
-    const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
-    const emails = new Set(existing.map((p) => (p.email || "").toLowerCase().trim()).filter(Boolean));
+    // Duplicate protection is team-wide: email, LinkedIn URL or name+company match
+    // against every lead owned by any rep in any campaign of this account.
+    const teamIndex = await loadTeamLeadIndex(membership.account.id);
+    const seen = { emails: new Set<string>(), linkedins: new Set<string>(), nameKeys: new Set<string>() };
+    const teamSkipped: { name: string; ownerName: string | null }[] = [];
 
-    const finalCandidates = await generateProspects(icp, requested, keys, req.headers);
+    const finalCandidates = await generateProspects(icp, requested, new Set(teamIndex.nameKeys.keys()), req.headers);
     if (finalCandidates.length === 0) {
       return NextResponse.json(
         { error: "No matching prospects surfaced from the web results. Try broadening the industries, job titles or target region." },
@@ -71,8 +73,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const email = c.email?.slice(0, 160) || null;
       // A verified public email is useful enrichment, not a prerequisite
       // for saving a real prospect found in public web sources.
-      if (email && emails.has(email.toLowerCase())) continue;
-      if (email) emails.add(email.toLowerCase());
+      const hits = findTeamDuplicates(teamIndex, [{ name: c.name, company: c.company, email, linkedinUrl: c.linkedinUrl ?? null } as DuplicateCheckRow], seen);
+      if (hits.length) {
+        teamSkipped.push({ name: c.name.slice(0, 120), ownerName: hits[0].ownerName });
+        continue;
+      }
       const whyNote = c.whyMatch ? `Why matched: ${c.whyMatch}` : "";
       const sourceNote = c.emailSource ? `Public email found via ${c.emailSource}` : "";
       const prospect = await db.$transaction(async (tx) => {
@@ -129,6 +134,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       requested,
       planLimit: 75,
       emailOnly: false,
+      teamSkippedCount: teamSkipped.length,
+      teamSkipped: teamSkipped.slice(0, 5),
     });
   } catch (err) {
     console.error("source error", err);
