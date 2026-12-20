@@ -11,8 +11,9 @@ import ProspectReview from "@/components/meridian/app/prospect-review";
 import { cn } from "@/lib/utils";
 
 type Campaign = { id: string; name: string };
-type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt"> & { campaign: Campaign };
-type Results = { prospects: Row[]; campaigns: Campaign[]; total: number; pageSize: number };
+type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt" | "ownerName" | "lockedByName"> & { campaign: Campaign };
+type Member = { id: string; name: string | null; email: string; accountRole: string };
+type Results = { prospects: Row[]; campaigns: Campaign[]; members?: Member[]; total: number; pageSize: number };
 
 const selectClass = "h-9 min-w-0 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
 const wideLayout = "(min-width: 1024px)";
@@ -27,6 +28,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [campaign, setCampaign] = useState("");
+  const [owner, setOwner] = useState("all");
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
@@ -43,7 +45,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
 
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams({ q: query, campaign, filter, page: String(page) });
+    const params = new URLSearchParams({ q: query, campaign, filter, owner, page: String(page) });
     fetch("/api/prospects/workspace?" + params, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load your prospects.");
@@ -60,7 +62,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
       .catch(() => { if (!controller.signal.aborted) setListError("Could not load your prospects."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [query, campaign, filter, page, refresh]);
+  }, [query, campaign, owner, filter, page, refresh]);
 
   function startListLoad() {
     setListError("");
@@ -152,8 +154,18 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               <option value="">All campaigns</option>
               {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
+            {data && data.members && data.members.length > 0 && (
+              <select aria-label="Owner" className={selectClass} value={owner} onChange={(event) => {
+                startListLoad(); setPage(1); setOwner(event.target.value);
+              }}>
+                <option value="all">Whole team pool</option>
+                <option value="mine">My leads</option>
+                <option value="unassigned">Unassigned</option>
+                {data.members?.map((m) => <option key={m.id} value={m.id}>{m.name || m.email}{m.accountRole === "MEMBER" ? "" : " (admin)"}</option>)}
+              </select>
+            )}
             <div className="prospect-filters" role="group" aria-label="Prospect filter">
-              {[["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
+              [["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
                 <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
                   if (key === filter) return;
                   startListLoad(); setPage(1); setFilter(key);
@@ -176,7 +188,12 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                       <span className="min-w-0">
                         <span className="flex items-center gap-1.5 break-words text-sm font-semibold text-ink">{row.name}{row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}</span>
                         <span className="mt-1 block break-words text-xs leading-relaxed text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
-                        <span className="mt-1 block break-words text-xs text-inkfaint">{row.campaign.name}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 break-words text-xs text-inkfaint">
+                          <span>{row.campaign.name}</span>
+                          {row.ownerName && <span className="rounded-full border border-line2 bg-ink/5 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-inkmuted">{row.ownerName}</span>}
+                          {!row.ownerName && <span className="rounded-full border border-goldline bg-goldsoft px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-gold">Unassigned</span>}
+                          {row.lockedByName && <span className="rounded-full border border-line2 bg-ink/5 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-inkmuted">Being worked by {row.lockedByName}</span>}
+                        </span>
                       </span>
                       <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                         <ScoreChip score={row.score} />

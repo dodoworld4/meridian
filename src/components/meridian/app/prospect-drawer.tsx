@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Bookmark,
 } from "lucide-react";
+import { Lock, User, UsersRound } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource } from "@/components/meridian/app/ui-bits";
 import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
-import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
+import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto, type LockStateDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 import { BriefEmailEditor } from "./brief-email-editor";
 
@@ -47,12 +48,22 @@ interface Props {
 export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged, onPhoneImported }: Props) {
   const brief = useMemo(() => parseBrief(prospect?.briefJson || null), [prospect?.briefJson]);
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
+  /* Call lock: acquiring on open tells teammates "being worked by X"; it is
+     released when the drawer closes, when an activity is logged (server-side)
+     or automatically after 30 minutes. */
+  const [lock, setLock] = useState<LockStateDto | null>(null);
+  const [lockNotice, setLockNotice] = useState("");
 
-  // Load the pipeline timeline each time a prospect is opened
+  // Load the pipeline timeline + acquire the call lock each time a prospect is opened
   useEffect(() => {
     let alive = true;
     if (!prospect) {
-      const t = setTimeout(() => alive && setActivity(null), 0);
+      const t = setTimeout(() => {
+        if (!alive) return;
+        setActivity(null);
+        setLock(null);
+        setLockNotice("");
+      }, 0);
       return () => {
         alive = false;
         clearTimeout(t);
@@ -62,12 +73,43 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
       .getProspect(prospect.id)
       .then((r) => alive && setActivity(r.activity))
       .catch(() => alive && setActivity([]));
+    api
+      .lockProspect(prospect.id)
+      .then((r) => {
+        if (!alive) return;
+        setLock(r.lock);
+        setLockNotice("");
+      })
+      .catch((err) => {
+        if (!alive) return;
+        api
+          .getLockState(prospect.id)
+          .then((state) => alive && setLock(state))
+          .catch(() => alive && setLock(null));
+        setLockNotice(err instanceof Error ? err.message : "This lead is currently locked by a teammate.");
+      });
+    // Heartbeat: keep refreshing the 30-minute window while the drawer stays open.
+    const heartbeat = prospect ? setInterval(() => {
+      api.lockProspect(prospect.id).then((r) => alive && setLock(r.lock)).catch(() => undefined);
+    }, 4 * 60 * 1000) : null;
     return () => {
       alive = false;
+      if (heartbeat) clearInterval(heartbeat);
     };
   }, [prospect?.id]);
 
+  function handleClose() {
+    if (prospect && lock?.mine) {
+      api.unlockProspect(prospect.id).catch(() => undefined);
+    }
+    setLock(null);
+    setLockNotice("");
+    onClose();
+  }
+
   if (!prospect) return null;
+
+  const heldByOther = lock?.locked && !lock.mine;
 
   const apolloMatch = prospect.source === "apollo" ? prospect.notes?.match(/^Apollo match: (.+)$/m)?.[1] : undefined;
   const urgencyMeta = {
@@ -77,7 +119,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
   }[brief?.urgency || "low"];
 
   return (
-    <Sheet open={Boolean(prospect)} onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={Boolean(prospect)} onOpenChange={(o) => !o && handleClose()}>
       <SheetContent side="right" className="w-full overflow-y-auto border-line bg-bgbg p-0 sm:max-w-[640px] lg:max-w-[1000px] [&>button]:hidden">
         <div className="bg-noise" aria-hidden />
         <SheetHeader className="border-b border-line px-6 pb-5 pt-6">
@@ -95,7 +137,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Close brief"
               className="rounded-md p-1.5 text-inkfaint transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
             >
@@ -109,6 +151,15 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
             <TierBadge tier={prospect.tier} />
             <StatusBadge status={prospect.status} />
             <SourceChip source={prospect.source} />
+            {prospect.ownerName ? (
+              <Badge variant="outline" className="gap-1.5 border-line2 font-mono text-[10px] uppercase tracking-wider text-inkmuted">
+                <User className="h-3 w-3" /> Owner: {prospect.ownerName}
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="gap-1.5 border-goldline font-mono text-[10px] uppercase tracking-wider text-gold">
+                <UsersRound className="h-3 w-3" /> Unassigned
+              </Badge>
+            )}
             {brief && (
               <Badge variant="outline" className={cn("gap-1.5 font-mono text-[10px] uppercase tracking-wider", urgencyMeta.cls)}>
                 <Flame className="h-3 w-3" /> {urgencyMeta.label}
@@ -120,6 +171,22 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               <Bookmark className="h-3.5 w-3.5" /> {prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}
             </Button>
           </div>
+          {(heldByOther || lockNotice) && (
+            <div
+              role="status"
+              className={cn(
+                "mt-3 flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs leading-relaxed",
+                heldByOther ? "border-goldline bg-goldsoft text-inkmuted" : "border-destructive/40 bg-destructive/10 text-destructive"
+              )}
+            >
+              <Lock className="mt-0.5 h-3.5 w-3.5 flex-none" />
+              <span>
+                {heldByOther
+                  ? `Being worked by ${lock?.lockedByName || "a teammate"} — the lead is locked for about 30 minutes or until they log the call.`
+                  : lockNotice}
+              </span>
+            </div>
+          )}
           <div className="mt-3">
             <ProspectTracking key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} onPhoneImported={onPhoneImported} />
           </div>
