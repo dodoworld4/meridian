@@ -14,6 +14,15 @@
   overflow-x: hidden;
 }
 
+.vos-aurora:not(:has(canvas)) {
+  background:
+    radial-gradient(ellipse at 16% 18%, rgb(18 111 246 / 27%), transparent 55%),
+    radial-gradient(ellipse at 82% 26%, rgb(124 92 246 / 24%), transparent 56%),
+    radial-gradient(ellipse at 42% 13%, rgb(255 227 172 / 36%), transparent 51%);
+  background-repeat: no-repeat;
+  background-size: 100% min(100%, 900px);
+}
+
 .vos ::selection {
   background: rgba(18, 111, 246, 0.18);
 }
