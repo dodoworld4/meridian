@@ -44,7 +44,7 @@ export default function Nav({
   return (
     <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-4 sm:px-4">
       {/* data-compact flips on scroll: the pill narrows, drops a few pixels
-          of height and the backdrop blur deepens (see voiceos.css). */
+          of height and the backdrop blur deepens (see voiceos.css). */}
       <nav
         data-compact={compact}
         className="vos-glass-pill relative flex h-[60px] w-full max-w-[1400px] items-center justify-between rounded-[18px] py-2 pl-5 pr-2"
@@ -52,7 +52,7 @@ export default function Nav({
         <div className="flex items-center">
           <Logo />
 
-          {/* links sit next to the logo, Clay-style */
+          {/* links sit next to the logo, Clay-style */}
           <div className="ml-4 hidden items-center gap-0.5 md:flex">
             {links.map((l) => (
               <Link
@@ -80,7 +80,7 @@ export default function Nav({
             Start free trial
           </button>
 
-          {/* mobile: the menu button is always visible on top */
+          {/* mobile: the menu button is always visible on top */}
           <button
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
@@ -92,7 +92,7 @@ export default function Nav({
           </button>
         </div>
 
-        {/* mobile dropdown, frosted to match the pill */
+        {/* mobile dropdown, frosted to match the pill */}
         {open && (
           <div
             id="vos-mobile-menu"
