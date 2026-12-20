@@ -1,0 +1,1 @@
+<content of research-box.tsx>
