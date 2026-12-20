@@ -1,13 +1,16 @@
 /* ============================================================
-   VoiceOS-style landing — scoped under .vos
-   Every class is vos- prefixed so app-wide styles are untouched.
-   Single accent blue, hairline borders, layered soft shadows.
+   Meridian marketing look — Clay-inspired refresh
+   Light warm canvas, huge grotesque display type, hairline
+   white cards on pastel rounded section panels, Meridian blue
+   accent + lime secondary. Scoped under .vos so app-wide
+   styles are untouched.
    ============================================================ */
 
 .vos {
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont,
-    "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  color: #0a0a0a;
+  font-family: var(--font-dm-sans), var(--font-inter), -apple-system,
+    BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI",
+    system-ui, sans-serif;
+  color: #131512;
   background: #ffffff;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -23,41 +26,67 @@
   font-family: var(--font-dm-mono), ui-monospace, "SF Mono", monospace;
 }
 
-/* ---------- glass pill nav ---------- */
-/* True glassmorphism: see-through tint, backdrop blur, specular top edge. */
+/* ---------- frosted glass nav pill ---------- */
+/* True glassmorphism: translucent tint, backdrop blur, specular top edge.
+   Scrolling sets data-compact="true" — the pill narrows (max-width),
+   drops a few pixels of height and the blur deepens. */
 .vos-glass-pill {
-  max-width: 56rem;
   background: linear-gradient(
     115deg,
-    rgba(255, 255, 255, 0.58) 0%,
-    rgba(255, 255, 255, 0.3) 46%,
-    rgba(255, 255, 255, 0.5) 100%
+    rgba(255, 255, 255, 0.66) 0%,
+    rgba(255, 255, 255, 0.38) 46%,
+    rgba(255, 255, 255, 0.58) 100%
   );
-  backdrop-filter: blur(14px) saturate(155%);
-  -webkit-backdrop-filter: blur(14px) saturate(155%);
-  border: 1px solid rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.66);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     inset 0 -1px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 12px 40px rgba(15, 23, 42, 0.14),
-    0 0 0 1px rgba(15, 23, 42, 0.04);
-  transition: max-width 320ms cubic-bezier(0.2, 0.75, 0.25, 1), backdrop-filter 320ms, box-shadow 320ms;
+    0 1px 2px rgba(19, 21, 18, 0.06),
+    0 12px 32px -12px rgba(19, 21, 18, 0.16),
+    0 0 0 1px rgba(19, 21, 18, 0.04);
+  transition:
+    max-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 420ms ease,
+    backdrop-filter 420ms ease,
+    -webkit-backdrop-filter 420ms ease,
+    box-shadow 420ms ease;
 }
 
+/* Scrolled: the pill visibly narrows, drops a few pixels of height and
+   the glass deepens into a gradient blur — blue-tinged at the edges. */
 .vos-glass-pill[data-compact="true"] {
-  max-width: min(51rem, calc(100% - 10px));
-  backdrop-filter: blur(26px) saturate(175%);
-  -webkit-backdrop-filter: blur(26px) saturate(175%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 28px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  max-width: 1150px;
+  height: 52px;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(233, 243, 255, 0.64) 44%,
+    rgba(228, 240, 255, 0.58) 62%,
+    rgba(255, 255, 255, 0.8) 100%
+  );
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 28px rgba(19, 21, 18, 0.18),
+    0 0 0 1px rgba(18, 111, 246, 0.08);
 }
 
-@supports not (backdrop-filter: blur(1px)) {
-  .vos-glass-pill { background: #f8fbff; }
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .vos-glass-pill {
+    background: rgba(255, 255, 255, 0.94);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vos-glass-pill { transition: none; }
+  .vos-glass-pill {
+    transition: none;
+  }
 }
 
 /* nav links read as quiet pills on hover */
@@ -71,77 +100,7 @@
 }
 
 .vos-nav-link:hover {
-  background: rgba(15, 23, 42, 0.055);
-}
-
-/* ---------- hero sky glow ---------- */
-.vos-hero-light {
-  --light-x: 0px;
-  --light-y: 0px;
-  position: absolute;
-  inset: 0 0 auto;
-  height: clamp(38rem, 80svh, 56rem);
-  overflow: hidden;
-  pointer-events: none;
-  isolation: isolate;
-  background: linear-gradient(180deg, #eef4ff, #f8faff 74%, #fff);
-  mask-image: linear-gradient(#000 70%, transparent);
-}
-
-.vos-hero-fold {
-  position: absolute;
-  width: clamp(31rem, 63vw, 68rem);
-  aspect-ratio: 1.1;
-  transition: translate 680ms cubic-bezier(0.18, 0.75, 0.25, 1);
-  background:
-    radial-gradient(ellipse at 50% 52%, #8eb5ff 4%, transparent 42%),
-    repeating-conic-gradient(from 24deg at 50% 52%,
-      #4e74e9 0deg, #89a0fc 4deg, #e1ecff 10deg, #a5b8ff 14deg, #4e74e9 20deg);
-  mask-image: radial-gradient(ellipse at 50% 52%, #000 22%, #000d 44%, transparent 70%);
-  filter: blur(12px);
-}
-
-.vos-hero-fold-right {
-  inset: -24% -25% auto auto;
-  translate: var(--light-x) var(--light-y);
-  rotate: -24deg;
-  opacity: 0.82;
-}
-
-.vos-hero-fold-left {
-  inset: 3% auto auto -35%;
-  translate: calc(var(--light-x) * -0.48) calc(var(--light-y) * -0.52);
-  rotate: 68deg;
-  opacity: 0.54;
-  filter: blur(18px);
-}
-
-.vos-hero-light-center {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 45% 66% at 50% 46%, #fafcff 0%, #f9fbfff5 49%, #f7faff30 90%, transparent);
-}
-
-@media (max-width: 639px) {
-  .vos-hero-fold-right { right: -68%; opacity: 0.63; }
-  .vos-hero-fold-left { left: -78%; opacity: 0.48; }
-  .vos-hero-light-center { background: radial-gradient(ellipse 72% 58% at 50% 44%, #f9fbff 25%, #f9fbffae 74%, transparent); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vos-hero-fold { transition: none; translate: none; }
-}
-
-.vos-hero-glow {
-  background:
-    radial-gradient(
-      52% 44% at 50% 0%,
-      rgba(18, 111, 246, 0.09) 0%,
-      rgba(18, 111, 246, 0.04) 45%,
-      transparent 100%
-    ),
-    radial-gradient(30% 26% at 80% 10%, rgba(122, 182, 255, 0.16) 0%, transparent 100%),
-    radial-gradient(26% 22% at 18% 8%, rgba(122, 182, 255, 0.13) 0%, transparent 100%);
+  background: rgba(19, 21, 18, 0.055);
 }
 
 /* ---------- solid accent CTA ---------- */
@@ -159,30 +118,41 @@
     0 18px 40px -10px rgba(18, 111, 246, 0.6);
 }
 
+/* lime secondary CTA (Clay's "Get a demo" pill) */
+.vos-btn-lime {
+  background: #dde64f;
+  color: #24290a;
+  box-shadow: 0 1px 2px rgba(90, 104, 10, 0.25);
+}
+
+.vos-btn-lime:hover {
+  background: #d3df3e;
+}
+
 /* ---------- layered shadow recipes ---------- */
 .vos-shadow-soft {
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.05),
-    0 1px 2px rgba(15, 23, 42, 0.05),
-    0 8px 24px rgba(15, 23, 42, 0.08);
+    0 0 0 1px rgba(19, 21, 18, 0.06),
+    0 1px 2px rgba(19, 21, 18, 0.04),
+    0 10px 28px -8px rgba(19, 21, 18, 0.1);
 }
 
 .vos-shadow-lift {
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.06),
-    0 2px 4px rgba(15, 23, 42, 0.05),
-    0 16px 36px -12px rgba(15, 23, 42, 0.18);
+    0 0 0 1px rgba(19, 21, 18, 0.07),
+    0 2px 4px rgba(19, 21, 18, 0.05),
+    0 16px 36px -12px rgba(19, 21, 18, 0.16);
 }
 
 .vos-shadow-window {
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.1),
-    0 3px 6px rgba(15, 23, 42, 0.08),
-    0 18px 40px -12px rgba(15, 23, 42, 0.22),
-    0 48px 120px -24px rgba(15, 23, 42, 0.28);
+    0 0 0 1px rgba(19, 21, 18, 0.1),
+    0 3px 6px rgba(19, 21, 18, 0.07),
+    0 18px 40px -12px rgba(19, 21, 18, 0.2),
+    0 48px 120px -24px rgba(19, 21, 18, 0.26);
 }
 
-/* ---------- tinted section panels ---------- */
+/* ---------- tinted section panels (inner pages keep these) ---------- */
 .vos-panel-sky {
   background: linear-gradient(160deg, #dcf0ff99 0%, #f5faff66 60%, #f7fbff4d 100%);
 }
@@ -191,9 +161,35 @@
   background: linear-gradient(150deg, #f6f9ff 0%, #eaf3ff 100%);
 }
 
-/* per-page tinted panel: derives from the page's --page-accent variable */
-.vos-panel-page {
-  background: color-mix(in srgb, var(--page-accent, #126ff6) 6%, #ffffff);
+/* ---------- Clay-style eyebrow pill with stacked decoration ---------- */
+.vos-eyebrow {
+  position: relative;
+  isolation: isolate;
+}
+
+.vos-eyebrow::before,
+.vos-eyebrow::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+}
+
+.vos-eyebrow::before {
+  right: 22%;
+  border: 1px solid currentColor;
+  opacity: 0.28;
+  transform: translateX(10px);
+}
+
+.vos-eyebrow::after {
+  right: 26%;
+  background: currentColor;
+  opacity: 0.12;
+  transform: translateX(22px);
 }
 
 /* ---------- keyframes ---------- */
@@ -214,32 +210,65 @@
   animation-play-state: paused;
 }
 
-@keyframes vos-twinkle {
-  0%,
-  100% {
-    opacity: 0.15;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
 @keyframes vos-drift-a {
   0%,
   100% {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(24px, 12px) scale(1.06);
+    transform: translate(28px, 14px) scale(1.06);
   }
 }
 
 .vos-cloud-a {
-  animation: vos-drift-a 14s ease-in-out infinite;
+  animation: vos-drift-a 16s ease-in-out infinite;
 }
 
 .vos-cloud-b {
-  animation: vos-drift-a 18s ease-in-out infinite reverse;
+  animation: vos-drift-a 21s ease-in-out infinite reverse;
+}
+
+/* hero toys: gentle bob + tilt, staggered durations */
+@keyframes vos-float-a {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate(6px, -14px) rotate(2.5deg);
+  }
+}
+
+@keyframes vos-float-b {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(3deg);
+  }
+  50% {
+    transform: translate(-8px, -10px) rotate(-2deg);
+  }
+}
+
+@keyframes vos-float-c {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(10px, -16px) rotate(-3deg);
+  }
+}
+
+.vos-float-a {
+  animation: vos-float-a 7s ease-in-out infinite;
+}
+
+.vos-float-b {
+  animation: vos-float-b 9s ease-in-out infinite;
+}
+
+.vos-float-c {
+  animation: vos-float-c 11s ease-in-out infinite;
 }
 
 /* ---------- keycap ---------- */
@@ -253,7 +282,7 @@
   box-shadow:
     0 2px 0 #d5d9df,
     0 3px 2px rgba(0, 0, 0, 0.04),
-    0 10px 24px rgba(15, 23, 42, 0.14);
+    0 10px 24px rgba(19, 21, 18, 0.14);
   vertical-align: middle;
 }
 
@@ -268,7 +297,7 @@
 
 /* ---------- watermark ---------- */
 .vos-watermark {
-  color: #e9eaec;
+  color: #e7e4da;
   letter-spacing: -0.04em;
   user-select: none;
   line-height: 0.78;
@@ -291,7 +320,7 @@
   --bg2: #eef2f8;
   --line: #e5e7eb;
   --line2: #d5d9df;
-  --ink: #0a0a0a;
+  --ink: #131512;
   --inkmuted: #4b5563;
 }
 
@@ -309,19 +338,19 @@
   --bg2: #eef2f8;
   --line: #e5e7eb;
   --line2: #d5d9df;
-  --ink: #0a0a0a;
+  --ink: #131512;
   --inkmuted: #4b5563;
   --everbg: #f8fafd;
-  --everink: #0a0a0a;
+  --everink: #131512;
   --evermuted: #4b5563;
   --everline: #e5e7eb;
   /* replace the purple washes on the demo frame with blue ones */
   border-color: rgba(18, 111, 246, 0.14);
   background: rgba(18, 111, 246, 0.045);
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.06),
-    0 18px 40px -12px rgba(15, 23, 42, 0.22),
-    0 48px 120px -24px rgba(15, 23, 42, 0.26);
+    0 0 0 1px rgba(19, 21, 18, 0.06),
+    0 18px 40px -12px rgba(19, 21, 18, 0.22),
+    0 48px 120px -24px rgba(19, 21, 18, 0.26);
 }
 
 /* Readable article typography for legal pages */
@@ -342,7 +371,7 @@
 .vos-article h2 {
   font-size: 18px;
   font-weight: 600;
-  color: #0a0a0a;
+  color: #131512;
   margin-bottom: 0.5rem;
   letter-spacing: -0.01em;
 }
@@ -362,120 +391,17 @@
 @media (prefers-reduced-motion: reduce) {
   .vos-marquee-track,
   .vos-cloud-a,
-  .vos-cloud-b {
+  .vos-cloud-b,
+  .vos-float-a,
+  .vos-float-b,
+  .vos-float-c {
     animation: none;
   }
 }
 
-/* ---------- adaptive custom cursor (bra-ko-inspired) ----------
-   A difference-blend dot pinned to the pointer, plus an eased
-   contextual pill (TYPE / DRAG) that crossfades from the same centre.
-   Enabled only on fine pointers without reduced motion; the native
-   cursor is hidden while the layer is active. */
-html.vos-cursor-on,
-html.vos-cursor-on * {
-  cursor: none !important;
-}
-
-.vos-cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 9999;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: #ffffff;
-  mix-blend-mode: difference;
-  pointer-events: none;
-  will-change: transform;
-  transition:
-    width 0.18s ease,
-    height 0.18s ease,
-    margin 0.18s ease,
-    opacity 0.15s ease;
-}
-
-/* over links / buttons: dot grows into a hollow ring */
-.vos-cursor[data-state="click"],
-.vos-cursor[data-state="label"],
-.vos-cursor[data-state="drag"] {
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
-  background: transparent;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-}
-
-/* over text fields the dot shrinks and the TYPE pill takes over */
-.vos-cursor[data-state="text"] {
-  width: 4px;
-  height: 4px;
-  margin: -2px 0 0 -2px;
-}
-
-.vos-cursor-pill {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 9999;
-  margin: 16px 0 0 18px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: #101820;
-  color: #ffffff;
-  font-family: var(--font-dm-mono), ui-monospace, "SF Mono", monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  pointer-events: none;
-  will-change: transform;
-  opacity: 0;
-  transition: opacity 0.18s ease;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
-}
-
-.vos-cursor-pill__label::before {
-  content: "";
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: #126ff6;
-}
-
-/* ---------- lenis smooth scroll (recommended html state) ---------- */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
-
-.lenis.lenis-smooth iframe {
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.vos-cursor-on,
-  html.vos-cursor-on * {
-    cursor: auto !important;
-  }
-
-  .vos-cursor,
-  .vos-cursor-pill {
-    display: none;
-  }
+/* ---------- per-page tinted panel (research pages) ----------
+   Derives from the page's --page-accent variable so every page
+   carries its own colour, per the per-page palette requirement. */
+.vos-panel-page {
+  background: color-mix(in srgb, var(--page-accent, #126ff6) 6%, #ffffff);
 }
