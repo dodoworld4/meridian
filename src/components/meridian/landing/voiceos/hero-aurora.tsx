@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /*
  * HeroAurora — cemiar.webflow.io-style living hero backdrop.
@@ -14,9 +14,8 @@ import { useEffect, useRef } from "react";
  * Behaviour:
  *  - fine pointer: fields parallax toward the cursor + cursor glow +
  *    velocity-driven swirl
- *  - touch / coarse pointer: ambient drift only
- *  - prefers-reduced-motion: one static frame, no loop, no listeners
- *  - hidden tab: the rAF loop pauses until the page is visible again
+ *  - touch, narrow screens and reduced motion: static CSS glow
+ *  - offscreen or hidden tab: pause the animation
  */
 
 type Field = {
@@ -42,23 +41,39 @@ const FIELDS: Field[] = [
 ];
 
 const REST = { x: 0.5, y: 0.38 };
+const MEDIA = "(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+const INTERVAL = 1000 / 30;
+
+function subscribe(onChange: () => void) {
+  const query = window.matchMedia(MEDIA);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 export default function HeroAurora() {
+  const animated = useSyncExternalStore(subscribe, () => window.matchMedia(MEDIA).matches, () => false);
+  return (
+    <div aria-hidden="true" className="vos-aurora pointer-events-none absolute inset-0">
+      {animated && <AuroraCanvas />}
+    </div>
+  );
+}
+
+function AuroraCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const host = canvas?.parentElement;
+    const host = canvas?.parentElement?.parentElement;
     if (!canvas || !host) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
     let w = 0;
     let h = 0;
     let raf = 0;
+    let inView = false;
+    let lastPaint = -Infinity;
 
     /* Pointer target + eased position, normalised to the section (0..1). */
     const target = { ...REST };
@@ -70,12 +85,13 @@ export default function HeroAurora() {
       const rect = host.getBoundingClientRect();
       w = Math.max(1, Math.round(rect.width));
       h = Math.max(1, Math.round(rect.height));
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // The soft gradients can use a small backing store at any device pixel ratio.
+      const scale = Math.min(1, 1000 / w, 850 / h);
+      const width = Math.ceil(w * scale);
+      const height = Math.ceil(h * scale);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
     };
 
     const paint = (t: number) => {
@@ -132,14 +148,21 @@ export default function HeroAurora() {
     };
 
     const frame = (t: number) => {
-      pos.x += (target.x - pos.x) * 0.075;
-      pos.y += (target.y - pos.y) * 0.075;
-      paint(t);
+      if (t - lastPaint >= INTERVAL - 1) {
+        pos.x += (target.x - pos.x) * 0.14;
+        pos.y += (target.y - pos.y) * 0.14;
+        paint(t);
+        lastPaint = t;
+      }
       raf = requestAnimationFrame(frame);
     };
 
     const start = () => {
-      if (!raf && !reduced) raf = requestAnimationFrame(frame);
+      if (!raf && inView && !document.hidden) {
+        resize();
+        lastPaint = -Infinity;
+        raf = requestAnimationFrame(frame);
+      }
     };
 
     const stop = () => {
@@ -154,6 +177,7 @@ export default function HeroAurora() {
     let lastT = 0;
 
     const onMove = (event: PointerEvent) => {
+      if (!raf) return;
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       const rect = host.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -184,33 +208,24 @@ export default function HeroAurora() {
       else start();
     };
 
-    resize();
-
-    if (reduced) {
-      /* static wash, no loop and no pointer tracking */
-      paint(0);
-      const ro = new ResizeObserver(() => {
-        resize();
-        paint(0);
-      });
-      ro.observe(host);
-      return () => ro.disconnect();
-    }
-
-    start();
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (inView) start();
+      else stop();
+    });
+    visibility.observe(host);
     const ro = new ResizeObserver(() => {
-      resize();
+      if (inView) resize();
     });
     ro.observe(host);
-    if (finePointer) {
-      host.addEventListener("pointermove", onMove, { passive: true });
-      host.addEventListener("pointerleave", onLeave);
-    }
+    host.addEventListener("pointermove", onMove, { passive: true });
+    host.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       stop();
       ro.disconnect();
+      visibility.disconnect();
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);

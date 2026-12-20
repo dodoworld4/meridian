@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Target } from "lucide-react";
-import HeroDemo from "./hero-demo";
+import DeferredHeroDemo from "./deferred-hero-demo";
 import HeroAurora from "./hero-aurora";
 import { ResearchBox } from "./research-box";
 import { Reveal } from "./ui";
@@ -83,7 +83,7 @@ export default function Hero({
         <ResearchBox />
 
         <Reveal delay={0.34} className="mt-14 w-full">
-          <HeroDemo />
+          <DeferredHeroDemo />
           <p className="mt-3 text-center text-[11px] italic text-[#9aa0a6]">
             A sample research run, played live — select leads, run the agent,
             review the brief. This is the workspace you log into.
