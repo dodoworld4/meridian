@@ -27,6 +27,11 @@ export interface ProspectDto {
   id: string;
   campaignId: string;
   name: string;
+  ownerId?: string | null;
+  ownerName?: string | null;
+  lockedById?: string | null;
+  lockedByName?: string | null;
+  lockedAt?: string | null;
   title: string | null;
   company: string | null;
   email: string | null;
@@ -270,6 +275,51 @@ export interface TeamDto {
   seats: { included: number; used: number; available: number; planName: string; ownerEmail: string };
 }
 
+export interface TeamDashboardRep {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  assigned: number;
+  worked: number;
+  calls: number;
+  emails: number;
+  replies: number;
+  meetings: number;
+  notFit: number;
+  leadToCall: number | null;
+  callToReply: number | null;
+  replyToMeeting: number | null;
+}
+
+export interface TeamDashboardDto {
+  window: { label: string; from: string; to: string };
+  team: TeamDashboardRep & { unassigned: number };
+  reps: TeamDashboardRep[];
+  timeseries: { date: string; calls: number; emails: number }[];
+  outcomes: { status: string; label: string; count: number }[];
+  campaignsPerformance: { campaignId: string; name: string; leads: number; assigned: number; calls: number; replies: number; meetings: number; notFit: number }[];
+  unassigned: number;
+  members: { id: string; name: string | null; email: string; accountRole: string }[];
+  campaigns: { id: string; name: string }[];
+}
+
+export interface RepDetailDto {
+  rep: { id: string; name: string | null; email: string; accountRole: string; lastLoginAt: string | null };
+  metrics: TeamDashboardRep | null;
+  window: { label: string; from: string; to: string };
+  leads: { id: string; name: string; title: string | null; company: string | null; status: string; score: number; tier: string; lockedByName?: string | null; campaign: { id: string; name: string } }[];
+  activity: { id: string; type: string; message: string | null; createdAt: string; prospect: { name: string; company: string | null } }[];
+}
+
+export interface LockStateDto {
+  locked: boolean;
+  mine: boolean;
+  lockedById: string | null;
+  lockedByName: string | null;
+  lockedAt: string | null;
+}
+
 export interface DeliveryLogDto {
   at: string;
   ok: boolean;
@@ -416,6 +466,30 @@ export interface ImportRow {
 
 /* ---------------- fetch helpers ---------------- */
 
+async function downloadBlob(url: string, fallbackName: string): Promise<{ ok: boolean }> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    let message = `Export failed (${res.status})`;
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (data.error) message = data.error;
+    } catch {
+      /* not json */
+    }
+    throw new Error(message);
+  }
+  const disposition = res.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="?([^";]+)"?/);
+  const blob = await res.blob();
+  const url2 = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url2;
+  a.download = match?.[1] || fallbackName;
+  a.click();
+  URL.revokeObjectURL(url2);
+  return { ok: true };
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...options,
@@ -434,7 +508,27 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return data as T;
 }
 
-type ImportResult = { inserted: number; insertedIds: string[]; duplicates: number; skipped: number; truncated: number; errors: string[] };
+type ImportResult = {
+  inserted: number;
+  insertedIds: string[];
+  duplicates: number;
+  skipped: number;
+  truncated: number;
+  errors: string[];
+  teamDuplicates?: { name: string; ownerName: string | null; campaignName: string }[];
+  teamDuplicatesCount?: number;
+};
+
+type SourceResult = { prospects: ProspectDto[]; found: number; requested: number; planLimit: number; teamSkippedCount?: number; teamSkipped?: { name: string; ownerName: string | null }[] };
+
+type SyncResult = { inserted: number; provider: string; found: number; warning?: string; teamSkippedCount?: number; teamSkipped?: { name: string; ownerName: string | null }[] };
+
+export function describeTeamDuplicates(hits: { name: string; ownerName: string | null }[]): string {
+  if (!hits.length) return "";
+  const owners = [...new Set(hits.map((h) => h.ownerName || "another rep"))];
+  const ownerPart = owners.length === 1 ? `owned by ${owners[0]}` : `owned by ${owners.slice(0, 3).join(", ")}${owners.length > 3 ? "…" : ""}`;
+  return `${hits.length} lead${hits.length === 1 ? "" : "s"} skipped — already in the team pool, ${ownerPart}`;
+}
 
 async function importLeadRows(id: string, rows: ImportRow[], onProgress?: (done: number, total: number) => void): Promise<ImportResult> {
   const result: ImportResult = { inserted: 0, insertedIds: [], duplicates: 0, skipped: 0, truncated: 0, errors: [] };
@@ -450,6 +544,8 @@ async function importLeadRows(id: string, rows: ImportRow[], onProgress?: (done:
       result.skipped += part.skipped;
       result.truncated += part.truncated;
       result.errors.push(...part.errors.slice(0, Math.max(0, 5 - result.errors.length)));
+      result.teamDuplicatesCount = (result.teamDuplicatesCount ?? 0) + (part.teamDuplicatesCount ?? 0);
+      if (part.teamDuplicates?.length) result.teamDuplicates = [...(result.teamDuplicates ?? []), ...part.teamDuplicates].slice(0, 5);
     } catch (err) {
       throw new Error(`${result.inserted} leads saved before the import stopped. Retry the file to resume; existing leads will be skipped. ${err instanceof Error ? err.message : ""}`);
     }
@@ -504,7 +600,7 @@ export const api = {
       { method: "POST", body: JSON.stringify({ text }) }
     ),
   sourceLeads: (id: string, count: number) =>
-    request<{ prospects: ProspectDto[]; found: number; requested: number; planLimit: number }>(`/api/campaigns/${id}/source`, {
+    request<SourceResult>(`/api/campaigns/${id}/source`, {
       method: "POST",
       body: JSON.stringify({ count }),
     }),
@@ -515,7 +611,7 @@ export const api = {
       { method: "POST", body: JSON.stringify(prospectIds ? { prospectIds } : {}) }
     ),
   syncIntegration: (id: string, provider: "apollo" | "lusha", count: number, activeHiring = false) =>
-    request<{ inserted: number; provider: string; found: number; warning?: string }>(`/api/campaigns/${id}/integrations-sync`, {
+    request<SyncResult>(`/api/campaigns/${id}/integrations-sync`, {
       method: "POST",
       body: JSON.stringify({ provider, count, activeHiring }),
     }),
@@ -675,6 +771,41 @@ export const api = {
   patchWaitlist: (id: string, status: "new" | "contacted" | "archived") =>
     request<{ lead: WaitlistLeadDto }>(`/api/waitlist/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   submitWaitlist: (payload: WaitlistSubmitPayload) => request<{ ok: boolean }>("/api/waitlist", { method: "POST", body: JSON.stringify(payload) }),
+
+  /* -------- team lead pool + manager dashboard -------- */
+  getTeamDashboard: (params: { range: string; from?: string; to?: string; campaign?: string; rep?: string }) => {
+    const qs = new URLSearchParams({ range: params.range });
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+    if (params.campaign) qs.set("campaign", params.campaign);
+    if (params.rep) qs.set("rep", params.rep);
+    return request<TeamDashboardDto>(`/api/team/dashboard?${qs}`);
+  },
+  exportTeamDashboardCsv: (params: { range: string; from?: string; to?: string; campaign?: string; rep?: string }) => {
+    const qs = new URLSearchParams({ range: params.range });
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+    if (params.campaign) qs.set("campaign", params.campaign);
+    if (params.rep) qs.set("rep", params.rep);
+    return downloadBlob(`/api/team/dashboard/export?${qs}`, `meridian-team-dashboard-${new Date().toISOString().slice(0, 10)}.csv`);
+  },
+  getRepDetail: (repId: string, params: { range: string; from?: string; to?: string; campaign?: string }) => {
+    const qs = new URLSearchParams({ range: params.range });
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+    if (params.campaign) qs.set("campaign", params.campaign);
+    return request<RepDetailDto>(`/api/team/dashboard/rep/${repId}?${qs}`);
+  },
+  assignLeads: (campaignId: string, payload: { prospectIds?: string[]; ownerId?: string; mode?: "manual" | "round-robin"; unassignedOnly?: boolean }) =>
+    request<{ assigned: number; mode: string; breakdown: { ownerId: string; name: string; assigned: number }[] }>(`/api/campaigns/${campaignId}/assign`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  lockProspect: (id: string) =>
+    request<{ ok: boolean; lock: LockStateDto }>(`/api/prospects/${id}/lock`, { method: "POST", body: "{}" }),
+  unlockProspect: (id: string) =>
+    request<{ ok: boolean; released: boolean }>(`/api/prospects/${id}/lock`, { method: "DELETE" }),
+  getLockState: (id: string) => request<LockStateDto>(`/api/prospects/${id}/lock`),
 };
 
 /* ---------------- misc ---------------- */
