@@ -15,6 +15,7 @@ model User {
   accountRole String @default("ADMIN")
   account Account? @relation(fields: [accountId], references: [id])
   assignedProspects Prospect[] @relation("LeadOwner")
+  lockedProspects Prospect[] @relation("ProspectLocker")
   campaignAccess CampaignShare[]
   blockedAt DateTime?
   id           String     @id @default(cuid())
@@ -78,6 +79,10 @@ model Campaign {
 model Prospect {
   ownerId String?
   owner User? @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  /* Call lock: set while a rep has this lead open, so nobody dials the same lead twice. */
+  lockedById String?
+  lockOwner User? @relation("ProspectLocker", fields: [lockedById], references: [id], onDelete: SetNull)
+  lockedAt DateTime?
   id          String   @id @default(cuid())
   campaignId  String
   name        String
@@ -109,6 +114,9 @@ model Prospect {
   updatedAt   DateTime @updatedAt
 
   @@index([campaignId, score])
+  @@index([ownerId])
+  @@index([campaignId, ownerId])
+  @@index([lockedById])
 }
 
 /* Billing: checkout receipts for plan upgrades (sandbox payment provider) */
@@ -158,6 +166,9 @@ model ActivityEvent {
   createdAt  DateTime @default(now())
 
   @@index([prospectId, createdAt])
+  /* Manager dashboard: activity volume per campaign / per rep over a date range. */
+  @@index([campaignId, createdAt])
+  @@index([userId, createdAt, type])
 }
 
 /* Post-research layer: drafted + approved + simulated-sent outreach emails */
@@ -465,6 +476,8 @@ model Account {
   enterpriseBriefLimit Int?
   enterpriseCampaignLimit Int?
   enterpriseSeatLimit Int?
+  /* Cursor for round-robin lead distribution across members. */
+  roundRobinCursor Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   users User[]
