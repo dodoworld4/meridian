@@ -1,0 +1,79 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { outcomeLabels, outcomes, recentLeadSignal, rejectionReasons } from "@/lib/campaign-intelligence";
+import type { ProspectDto, ProspectPatch } from "@/lib/client-api";
+
+export function ProspectSignal({ prospect }: { prospect: Pick<ProspectDto, "recentSignal"> }) {
+  const signal = recentLeadSignal(prospect.recentSignal);
+  if (!signal) return <p className="mt-2 text-xs text-inkmuted">No recent signal</p>;
+  return (
+    <div className="mt-2 min-w-0 break-words text-xs text-inkmuted">
+      <span className="font-semibold text-ink">Signal</span>{" "}
+      <a className="underline" href={signal.url} target="_blank" rel="noreferrer">{signal.headline}</a>
+      {" · "}<time dateTime={signal.date}>{signal.date}</time>
+    </div>
+  );
+}
+
+export function ProspectTargetEvidence({ prospect }: { prospect: ProspectDto }) {
+  const evidence = prospect.targetAccountEvidence;
+  if (!evidence) return null;
+  return (
+    <section className="my-3 space-y-1 break-words rounded-lg border border-line p-3 text-xs">
+      <h3 className="font-semibold">Target account evidence</h3>
+      <p>{evidence.fit}/100 fit · {evidence.confidence} confidence · {evidence.reason}</p>
+      <p>{evidence.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 underline">Source {i + 1}</a>)}</p>
+      {[evidence.email, evidence.phone].filter((contact) => contact !== null).map((contact) => (
+        <p key={contact.value}><a href={contact.url} target="_blank" rel="noreferrer" className="underline">{contact.value}</a> · {contact.verification} when found</p>
+      ))}
+    </section>
+  );
+}
+
+export function ProspectOutcome({ prospect, onUpdate, disabled, compact = false }: {
+  prospect: Pick<ProspectDto, "outcome" | "outcomeReason" | "status">;
+  disabled?: boolean; compact?: boolean; onUpdate: (patch: ProspectPatch) => Promise<void>;
+}) {
+  const [reason, setReason] = useState<ProspectDto["outcomeReason"]>(prospect.outcomeReason);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const blocked = busy || disabled || prospect.status === "researching";
+  async function save(outcome: NonNullable<ProspectDto["outcome"]> | null) {
+    if (blocked) return;
+    setBusy(true); setError("");
+    try { await onUpdate({ outcome, outcomeReason: outcome === "not_a_fit" ? reason ?? null : null }); }
+    catch (err) { setError(err instanceof Error ? err.message : "Could not save the outcome."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="mt-2 min-w-0 space-y-2 text-xs">
+      {!compact && <label className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">Lead outcome</span>
+        <select className="rounded-md border border-line bg-popover px-2 py-1.5" disabled={blocked} value={prospect.outcome ?? ""}
+          onChange={(event) => void save((event.target.value || null) as NonNullable<ProspectDto["outcome"]> | null)}>
+          <option value="">No outcome yet</option>
+          {outcomes.map((outcome) => <option key={outcome} value={outcome}>{outcomeLabels[outcome]}</option>)}
+        </select>
+      </label>}
+      {compact && prospect.outcome && <p>{outcomeLabels[prospect.outcome]}{prospect.outcomeReason ? ` · ${prospect.outcomeReason}` : ""}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        {prospect.outcome !== "not_a_fit" ? <Button type="button" size="sm" variant="outline" disabled={blocked} onClick={() => void save("not_a_fit")}>Not a fit</Button>
+          : <Button type="button" size="sm" variant="outline" disabled={blocked} onClick={() => void save(null)}>Return to call list</Button>}
+        <label className="min-w-0">
+          <span className="sr-only">Optional Not a fit reason</span>
+          <select className="max-w-full rounded-md border border-line bg-popover px-2 py-1.5" disabled={blocked} value={reason ?? ""}
+            onChange={(event) => setReason((event.target.value || null) as ProspectDto["outcomeReason"])}>
+            <option value="">Optional reason</option>
+            {rejectionReasons.map((option) => <option key={option}>{option}</option>)}
+          </select>
+        </label>
+        {prospect.outcome === "not_a_fit" && reason !== prospect.outcomeReason && (
+          <Button type="button" size="sm" variant="ghost" disabled={blocked} onClick={() => void save("not_a_fit")}>Save reason</Button>
+        )}
+      </div>
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+    </div>
+  );
+}

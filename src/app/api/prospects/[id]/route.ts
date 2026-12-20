@@ -5,6 +5,8 @@ import { prospectUpdateSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
 import { accountForUser } from "@/lib/account";
+import { outcomeLabels } from "@/lib/campaign-intelligence";
+import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
 
@@ -63,7 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   try {
-    const data: { status?: string; notes?: string; contactedAt?: Date; watchedAt?: Date | null; email?: string | null; phone?: string | null } = {};
+    const data: Prisma.ProspectUpdateInput = {};
     if (body.status) {
       data.status = body.status;
       if (body.status === "contacted") data.contactedAt = new Date();
@@ -72,7 +74,26 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.phone !== undefined) data.phone = body.phone || null;
     if (body.notes !== undefined) data.notes = body.notes;
     if (body.watched !== undefined) data.watchedAt = body.watched ? new Date() : null;
-    const updated = await db.prospect.update({ where: { id: prospect.id }, data });
+    if (body.outcome !== undefined) {
+      if (prospect.status === "researching") return NextResponse.json({ error: "Wait for research to finish before changing the outcome." }, { status: 409 });
+      data.outcome = body.outcome;
+      data.outcomeReason = body.outcome === "not_a_fit" ? body.outcomeReason ?? null : null;
+    }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.prospect.update({
+        where: { id: prospect.id, ...(body.outcome !== undefined && { status: { not: "researching" } }) },
+        data,
+      });
+      if (body.outcome !== undefined && (body.outcome !== prospect.outcome || body.outcomeReason !== undefined)) {
+        const label = body.outcome ? outcomeLabels[body.outcome] : "Outcome cleared";
+        await tx.activityEvent.create({ data: {
+          prospectId: row.id, campaignId: row.campaignId, userId: user.id,
+          type: `outcome:${body.outcome ?? "cleared"}`,
+          message: body.outcomeReason ? `${label} · ${body.outcomeReason}` : label,
+        } });
+      }
+      return row;
+    });
 
     if (body.status && body.status !== prospect.status) {
       await logActivity(prospect.id, prospect.campaignId, user.id, "status", `Status changed ${STATUS_LABELS[prospect.status] || prospect.status} → ${STATUS_LABELS[body.status] || body.status}`);

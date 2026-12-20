@@ -5,6 +5,8 @@ import { analyzeIcp } from "@/lib/ai";
 import { parseFiltersJson } from "@/lib/filters";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { applyConfirmedBuyer, buyerContext } from "@/lib/campaign-intelligence";
+import { rejectionContext } from "@/lib/campaign-intelligence-server";
 
 export const runtime = "nodejs";
 // Vercel serverless cap (all non-enterprise plans): 60s. AI helpers fail soft.
@@ -25,7 +27,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   await db.campaign.update({ where: { id }, data: { status: "analyzing" } });
   try {
-    const icp = await analyzeIcp(campaign.name, campaign.brief, parseFiltersJson(campaign.filtersJson));
+    const context = buyerContext(campaign.brief, campaign.buyerIcp);
+    const learned = await rejectionContext(id);
+    const analysis = await analyzeIcp(campaign.name, [context, learned].filter(Boolean).join("\n"), parseFiltersJson(campaign.filtersJson), req.headers);
+    const icp = applyConfirmedBuyer(analysis, campaign.buyerIcp);
     if (!icp) {
       await db.campaign.update({ where: { id }, data: { status: "active" } });
       return NextResponse.json({ error: "The AI could not analyze your brief. Try rephrasing it with more detail about what you sell and who you sell to." }, { status: 502 });

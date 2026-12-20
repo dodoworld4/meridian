@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       db.campaign.findMany({
         where: { userId: user.id },
         select: {
-          prospects: { select: { id: true, status: true, tier: true, industry: true } },
+          prospects: { select: { id: true, status: true, tier: true, industry: true, outcome: true } },
           outreach: { select: { status: true, replyIntent: true, replyText: true } },
         },
       }),
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
     const prospects = campaigns.flatMap((c) => c.prospects);
     const outreach = campaigns.flatMap((c) => c.outreach);
     const researched = prospects.filter((p) => ["researched", "contacted", "qualified", "meeting"].includes(p.status)).length;
-    const hot = prospects.filter((p) => p.tier === "hot").length;
+    const hot = prospects.filter((p) => p.tier === "hot" && p.outcome !== "not_a_fit").length;
 
     const outreachByStatus: Record<string, number> = {};
     for (const s of OUTREACH_STATUSES) outreachByStatus[s] = outreach.filter((o) => o.status === s).length;

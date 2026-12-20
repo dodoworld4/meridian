@@ -60,6 +60,7 @@ model Campaign {
   /* Structured ICP filters chosen in the wizard (industries, seniorities, personas, geographies) */
   filtersJson String?
   icpJson   String?
+  buyerIcp  Json?
   sourceMix String?
   previewEvidenceJson String?
   /* Meeting Link booking page configuration (enabled, slotMin, hours, days, buffer) */
@@ -97,6 +98,10 @@ model Prospect {
   briefJson   String?
   sourceUrl   String?
   evidence    String?
+  targetAccountEvidence Json?
+  recentSignal Json?
+  outcome     String?
+  outcomeReason String?
   notes       String?
   contactedAt DateTime?
   watchedAt   DateTime?
@@ -109,6 +114,23 @@ model Prospect {
   updatedAt   DateTime @updatedAt
 
   @@index([campaignId, score])
+  @@index([campaignId, outcome])
+}
+
+model WebsiteIcpCache {
+  url       String   @id
+  result    Json
+  expiresAt DateTime
+}
+
+model TargetAccountRun {
+  id         String   @id @default(cuid())
+  userId     String
+  campaignId String
+  candidates Json
+  expiresAt  DateTime
+
+  @@index([expiresAt])
 }
 
 /* Billing: checkout receipts for plan upgrades (sandbox payment provider) */

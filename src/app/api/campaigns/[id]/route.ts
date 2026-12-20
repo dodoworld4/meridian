@@ -6,6 +6,8 @@ import { composeBrief, hasAnyFilter, normalizeFilters, parseFiltersJson } from "
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
 import { accountForUser } from "@/lib/account";
+import { withWebsiteSources } from "@/lib/campaign-intelligence-server";
+import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
 
@@ -50,7 +52,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = parsed.data;
 
   try {
-    const data: { name?: string; brief?: string; status?: string; icpJson?: null; filtersJson?: string } = {};
+    const data: Prisma.CampaignUpdateInput = {};
     /* `undefined` vs `""` matters: an absent field means "don't touch", an
        empty string means "clear it". Previously `if (body.name)` silently
        dropped empty renames and name-only patches wiped the ICP analysis. */
@@ -79,10 +81,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.status) data.status = body.status;
     /* Re-analysis is only needed when the targeting actually changed — a
        rename must not destroy a good ICP analysis. */
-    if (briefChanged || filtersChanged) data.icpJson = null;
+    if (briefChanged || filtersChanged || body.buyerIcp) data.icpJson = null;
+    if (body.buyerIcp) data.buyerIcp = await withWebsiteSources(body.buyerIcp, campaign.buyerIcp);
     const updated = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
-      if (campaign.status === "archived" && data.status && data.status !== "archived") {
+      if (campaign.status === "archived" && body.status && body.status !== "archived") {
         const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
         if (membership.plan !== "unlimited" && count >= membership.limits.campaigns) return null;
       }

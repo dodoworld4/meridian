@@ -31,6 +31,8 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FilterMultiSelect } from "@/components/meridian/app/filter-multi-select";
+import WebsiteIcpCard from "@/components/meridian/app/website-icp-card";
+import type { BuyerIcp } from "@/lib/campaign-intelligence";
 import { api, parseLeadFile, rowsToImport, type ParsedFile, type UserDto } from "@/lib/client-api";
 import type { IcpAnalysis as IcpAnalysisLocal } from "@/lib/types";
 import {
@@ -92,6 +94,8 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
+  const [buyerIcp, setBuyerIcp] = useState<BuyerIcp | null>(null);
+  const [reviewIcp, setReviewIcp] = useState(false);
   const [filters, setFilters] = useState<CampaignFilters>(EMPTY_FILTERS);
   const [notes, setNotes] = useState("");
   const [customBuyingSignals, setCustomBuyingSignals] = useState("");
@@ -165,7 +169,11 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       setError("Give your campaign a name so you can find it later.");
       return;
     }
-    if (!hasAnyFilter(filters) && notes.trim().length < 40) {
+    if (reviewIcp) {
+      setError("Confirm your ICP card, or continue with the existing targeting fields.");
+      return;
+    }
+    if (!buyerIcp && !hasAnyFilter(filters) && notes.trim().length < 40) {
       setError(
         "Write a couple of sentences about what you sell in the brief box — or pick at least one targeting filter below."
       );
@@ -176,7 +184,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       /* If the user only wrote a brief and never picked filters, let the AI
          derive the targeting first — plain words in, structured plan out. */
       let effectiveFilters = filters;
-      if (!hasAnyFilter(filters) && notes.trim().length >= 40) {
+      if (!buyerIcp && !hasAnyFilter(filters) && notes.trim().length >= 40) {
         const parsedFilters = await runParse();
         if (parsedFilters) effectiveFilters = parsedFilters;
       }
@@ -187,10 +195,10 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         /* Going back to Step 1 must UPDATE the campaign, not create a second
            one — the old code POSTed again and silently duplicated campaigns
            (burning the plan's active-campaign quota on the way). */
-        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters });
+        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters, buyerIcp: buyerIcp ?? undefined });
         id = campaign.id;
       } else {
-        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters);
+        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters, buyerIcp ?? undefined);
         id = campaign.id;
         setCampaignId(campaign.id);
       }
@@ -346,6 +354,15 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             Describe what you sell and who buys it. Start with an example or write your own brief, then review the targeting filters.
           </p>
 
+          <div className="mt-5">
+            <WebsiteIcpCard confirmed={buyerIcp} onChange={setBuyerIcp} onReview={setReviewIcp} onConfirm={(value) => {
+              setBuyerIcp(value);
+              if (!name.trim()) {
+                const domain = value.website ? new URL(value.website).hostname.replace(/^www\./, "") : "";
+                setName(domain ? `${domain} outreach`.slice(0, 120) : "New outbound campaign");
+              }
+            }} />
+          </div>
           <div className="wizard-examples mt-5 flex flex-wrap gap-2" role="group" aria-label="Example briefs">
             {EXAMPLES.map((ex) => (
               <button

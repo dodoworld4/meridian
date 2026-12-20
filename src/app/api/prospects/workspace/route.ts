@@ -4,11 +4,12 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { accountForUser } from "@/lib/account";
+import { callableOutcome } from "@/lib/campaign-intelligence-server";
 
 const filters = z.object({
   q: z.string().trim().max(120).catch(""),
   campaign: z.string().max(80).catch(""),
-  filter: z.enum(["all", "watchlist", "needs-research"]).catch("all"),
+  filter: z.enum(["all", "hot", "watchlist", "needs-research", "not-a-fit"]).catch("all"),
   page: z.coerce.number().int().min(1).max(10000).catch(1),
 });
 const pageSize = 25;
@@ -28,16 +29,23 @@ export async function GET(req: NextRequest) {
   }
   if (filter === "watchlist") where.watchedAt = { not: null };
   if (filter === "needs-research") where.briefJson = null;
+  if (filter === "hot") where.tier = "hot";
+  if (filter === "not-a-fit") where.outcome = "not_a_fit";
+  else if (filter !== "watchlist") {
+    const conditions = Array.isArray(where.AND) ? where.AND : [];
+    where.AND = [...conditions, { OR: [...callableOutcome.OR] }];
+  }
 
   const [prospects, total, campaigns] = await Promise.all([
     db.prospect.findMany({
       where, skip: (page - 1) * pageSize, take: pageSize,
       orderBy: [{ score: "desc" }, { id: "asc" }],
       select: { id: true, name: true, title: true, company: true, status: true, score: true,
-        watchedAt: true, sourceUrl: true, campaign: { select: { id: true, name: true } } },
+        watchedAt: true, sourceUrl: true, outcome: true, outcomeReason: true, recentSignal: true, ownerId: true,
+        campaign: { select: { id: true, name: true } } },
     }),
     db.prospect.count({ where }),
     db.campaign.findMany({ where: accessibleCampaign, orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
-  return NextResponse.json({ prospects, campaigns, total, pageSize }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ prospects: prospects.map(({ ownerId, ...lead }) => ({ ...lead, canEdit: membership.role === "ADMIN" || ownerId === user.id })), campaigns, total, pageSize }, { headers: { "Cache-Control": "private, no-store" } });
 }

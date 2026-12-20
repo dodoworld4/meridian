@@ -6,6 +6,8 @@ import { campaignCreateSchema, parseBody } from "@/lib/validation";
 import { composeBrief, normalizeFilters, parseFiltersJson } from "@/lib/filters";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { withWebsiteSources } from "@/lib/campaign-intelligence-server";
+import { inCallList } from "@/lib/campaign-intelligence";
 
 export const runtime = "nodejs";
 
@@ -19,7 +21,7 @@ export async function GET(req: NextRequest) {
     orderBy: { updatedAt: "desc" },
     include: {
       _count: { select: { prospects: true } },
-      prospects: { select: { tier: true, status: true, score: true } },
+      prospects: { select: { tier: true, status: true, score: true, outcome: true } },
     },
   });
   const data = campaigns.map((c) => ({
@@ -34,7 +36,7 @@ export async function GET(req: NextRequest) {
     bookingJson: null,
     hasIcp: Boolean(c.icpJson),
     prospectCount: c._count.prospects,
-    hot: c.prospects.filter((p) => p.tier === "hot").length,
+    hot: c.prospects.filter((p) => p.tier === "hot" && inCallList(p.outcome)).length,
     warm: c.prospects.filter((p) => p.tier === "warm").length,
     cold: c.prospects.filter((p) => p.tier === "cold").length,
     researched: c.prospects.filter((p) => p.status === "researched" || p.status === "contacted" || p.status === "qualified").length,
@@ -61,7 +63,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
-  const { name, brief, filters } = parsed.data;
+  const { name, brief, filters, buyerIcp } = parsed.data;
   const cleanFilters = normalizeFilters(filters);
 
   try {
@@ -69,11 +71,12 @@ export async function POST(req: NextRequest) {
        Campaign.brief so every downstream consumer (ICP analysis, sourcing, research,
        Apollo/Lusha sync) keeps consuming the exact same field with zero changes. */
     const composedBrief = composeBrief(cleanFilters, brief) || brief.trim();
+    const confirmed = buyerIcp ? await withWebsiteSources(buyerIcp) : undefined;
     const campaign = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
       const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
       if (membership.plan !== "unlimited" && count >= membership.limits.campaigns) return null;
-      return tx.campaign.create({ data: { userId: user.id, accountId: membership.account.id, name, brief: composedBrief, filtersJson: JSON.stringify(cleanFilters) } });
+      return tx.campaign.create({ data: { userId: user.id, accountId: membership.account.id, name, brief: composedBrief, filtersJson: JSON.stringify(cleanFilters), buyerIcp: confirmed } });
     });
     if (!campaign) return NextResponse.json({ error: `Your ${membership.plan} plan allows ${membership.limits.campaigns} active campaigns. Upgrade or archive one to continue.`, upgrade: true }, { status: 402 });
     await logAudit(user.id, AUDIT.CAMPAIGN_CREATED, campaign.name, req);

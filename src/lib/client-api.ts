@@ -4,6 +4,7 @@ import Papa from "papaparse";
 export { parseLeadFile, parseLeadText, rowsToImport, type ParsedFile } from "./lead-import";
 import type { IcpAnalysis, ResearchBrief } from "@/lib/types";
 import type { CampaignFilters } from "@/lib/filters";
+import type { BuyerIcp, BuyerInput, LeadSignal, TargetCandidate, PilotResults, outcomes, rejectionReasons } from "@/lib/campaign-intelligence";
 
 /* ---------------- DTOs ---------------- */
 
@@ -21,10 +22,17 @@ export interface UserDto {
   lastLoginAt: string | null;
 }
 
-export type ProspectPatch = Partial<{ status: string; notes: string; watched: boolean; email: string; phone: string }>;
+export type ProspectPatch = Partial<{
+  status: string; notes: string; watched: boolean; email: string; phone: string;
+  outcome: (typeof outcomes)[number] | null; outcomeReason: (typeof rejectionReasons)[number] | null;
+}>;
 
 export interface ProspectDto {
   id: string;
+  outcome?: (typeof outcomes)[number] | null;
+  outcomeReason?: (typeof rejectionReasons)[number] | null;
+  recentSignal?: LeadSignal | null;
+  targetAccountEvidence?: TargetCandidate | null;
   campaignId: string;
   name: string;
   title: string | null;
@@ -50,6 +58,7 @@ export interface ProspectDto {
 }
 
 export interface CampaignDto {
+  buyerIcp?: BuyerIcp | null;
   previewEvidenceJson?: string | null;
   id: string;
   name: string;
@@ -487,17 +496,23 @@ export const api = {
 
   listCampaigns: () => request<{ campaigns: CampaignSummaryDto[] }>("/api/campaigns"),
   getCampaign: (id: string) => request<{ campaign: CampaignDto; prospects: ProspectDto[] }>(`/api/campaigns/${id}`),
-  createCampaign: (name: string, brief: string, filters?: CampaignFilters) =>
+  createCampaign: (name: string, brief: string, filters?: CampaignFilters, buyerIcp?: BuyerInput) =>
     request<{ campaign: CampaignDto }>("/api/campaigns", {
       method: "POST",
-      body: JSON.stringify({ name, brief, filters: filters ?? {} }),
+      body: JSON.stringify({ name, brief, filters: filters ?? {}, buyerIcp }),
     }),
-  updateCampaign: (id: string, patch: Partial<{ name: string; brief: string; status: string; filters: CampaignFilters }>) =>
+  updateCampaign: (id: string, patch: Partial<{ name: string; brief: string; status: string; filters: CampaignFilters; buyerIcp: BuyerInput }>) =>
     request<{ campaign: CampaignDto }>(`/api/campaigns/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteCampaign: (id: string) => request<{ ok: boolean }>(`/api/campaigns/${id}`, { method: "DELETE" }),
 
   analyzeCampaign: (id: string) =>
     request<{ campaign: CampaignDto; icp: IcpAnalysis }>(`/api/campaigns/${id}/analyze`, { method: "POST", body: JSON.stringify({}) }),
+  websiteIcp: (website: string) => request<{ icp: BuyerIcp }>("/api/campaigns/website-icp", { method: "POST", body: JSON.stringify({ website }) }),
+  targetAccount: (campaignId: string, website: string) =>
+    request<{ runId: string | null; candidates: TargetCandidate[] }>(`/api/campaigns/${campaignId}/target-account`, { method: "POST", body: JSON.stringify({ action: "search", website }) }),
+  addTargetCandidates: (campaignId: string, runId: string, ids: string[]) =>
+    request<{ inserted: number; duplicates: number }>(`/api/campaigns/${campaignId}/target-account`, { method: "POST", body: JSON.stringify({ action: "add", runId, ids }) }),
+  pilotResults: () => request<{ results: PilotResults; scope: "account" | "assigned" }>("/api/pilot"),
   parseBrief: (text: string) =>
     request<{ filters: CampaignFilters; suggestedName: string | null; understood: string | null }>(
       "/api/campaigns/parse-brief",

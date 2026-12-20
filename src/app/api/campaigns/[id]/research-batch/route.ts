@@ -4,6 +4,9 @@ import { getSessionUser, unauthorized } from "@/lib/auth";
 import { researchProspect, tierForScore } from "@/lib/ai";
 import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
+import { applyConfirmedBuyer, buyerContext } from "@/lib/campaign-intelligence";
+import { callableOutcome, rejectionContext } from "@/lib/campaign-intelligence-server";
+import { Prisma } from "@prisma/client";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
 import { accountForUser, reserveBrief, releaseBrief } from "@/lib/account";
@@ -38,7 +41,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const pending = await db.prospect.findMany({
       where: {
         campaignId: id,
-        OR: [{ status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }],
+        AND: [{ OR: [...callableOutcome.OR] }, { OR: [{ status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }] }],
         ...(ids?.length ? { id: { in: ids } } : {}),
       },
       orderBy: [{ createdAt: "asc" }],
@@ -54,13 +57,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
     }
 
+    const context = buyerContext(campaign.brief, campaign.buyerIcp);
+    const learned = await rejectionContext(id);
+    const confirmed = applyConfirmedBuyer(icp, campaign.buyerIcp);
     const results: { id: string; name: string; score: number; tier: string; ok: boolean; error?: string }[] = [];
 
     const reserved: typeof pending = [];
     const months = new Map<string, Date>();
     let limitReason: string | undefined;
     for (const prospect of pending) {
-      const claimed = await db.prospect.updateMany({ where: { id: prospect.id, OR: [{ status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }] }, data: { status: "researching" } });
+      const claimed = await db.prospect.updateMany({ where: { id: prospect.id, AND: [{ OR: [...callableOutcome.OR] }, { OR: [{ status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }] }] }, data: { status: "researching" } });
       if (!claimed.count) continue;
       let result: Awaited<ReturnType<typeof reserveBrief>>;
       try { result = await reserveBrief(membership.account.id); }
@@ -76,7 +82,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const settled = await Promise.all(
       reserved.map(async (p) => {
         try {
-          const brief = await researchProspect(p, icp, campaign.brief, (system, prompt) =>
+          const brief = await researchProspect(p, confirmed, [learned, context].filter(Boolean).join("\n"), (system, prompt) =>
             completeResearchWithGateway(system, prompt, req.headers)
           );
           await db.prospect.update({
@@ -85,6 +91,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
               status: "researched",
               score: brief.score,
               tier: tierForScore(brief.score),
+              recentSignal: brief.recentSignal ?? Prisma.DbNull,
               briefJson: JSON.stringify(brief),
             },
           });
@@ -110,7 +117,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const remaining = await db.prospect.count({
-      where: { campaignId: id, status: { in: ["new", "researching"] } },
+      where: { campaignId: id, status: { in: ["new", "researching"] }, OR: [...callableOutcome.OR] },
     });
 
     return NextResponse.json({ researched: okCount, results, remaining, limitReason });

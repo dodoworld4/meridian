@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
 import ProspectReview from "@/components/meridian/app/prospect-review";
+import { ProspectOutcome, ProspectSignal } from "./prospect-intelligence";
 import { cn } from "@/lib/utils";
 
 type Campaign = { id: string; name: string };
-type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt"> & { campaign: Campaign };
+type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt" | "outcome" | "outcomeReason" | "recentSignal"> & { campaign: Campaign; canEdit: boolean };
 type Results = { prospects: Row[]; campaigns: Campaign[]; total: number; pageSize: number };
 
 const selectClass = "h-9 min-w-0 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
@@ -153,7 +154,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             <div className="prospect-filters" role="group" aria-label="Prospect filter">
-              {[["all", "All prospects"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"]].map(([key, label]) =>
+              {[["all", "Call list"], ["hot", "Hot leads"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"], ["not-a-fit", "Not a fit"]].map(([key, label]) =>
                 <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
                   if (key === filter) return;
                   startListLoad(); setPage(1); setFilter(key);
@@ -184,6 +185,14 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                         <ChevronRight className="size-4 text-inkfaint" aria-hidden />
                       </span>
                     </button>
+                    <div className="px-4 pb-3">
+                      <ProspectSignal prospect={row} />
+                      {row.canEdit && <ProspectOutcome prospect={row} compact onUpdate={async (patch) => {
+                        const { prospect } = await api.updateProspect(row.id, patch);
+                        setSelected((current) => current?.id === row.id ? prospect : current);
+                        setRefresh((n) => n + 1);
+                      }} />}
+                    </div>
                   </li>
                 ))}
               </ul>

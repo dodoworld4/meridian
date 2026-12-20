@@ -188,7 +188,7 @@ export interface RawSearchHit {
   date: string;
 }
 
-export async function tavilySearch(query: string, num = 8, recencyDays?: number | null, timeoutMs = 20_000): Promise<RawSearchHit[]> {
+export async function tavilySearch(query: string, num = 8, recencyDays?: number | null, timeoutMs = 20_000, options?: { excludeDomains?: string[]; topic?: "news" }): Promise<RawSearchHit[]> {
   const key = process.env.TAVILY_API_KEY;
   if (!key) throw new UpstreamError("TAVILY_API_KEY is not set.", 500);
   const body: Record<string, unknown> = {
@@ -196,6 +196,8 @@ export async function tavilySearch(query: string, num = 8, recencyDays?: number 
     max_results: Math.min(Math.max(num, 1), 10),
     search_depth: "basic",
     include_answer: false,
+    ...(options?.excludeDomains && { exclude_domains: options.excludeDomains }),
+    ...(options?.topic && { topic: options.topic }),
   };
   if (recencyDays) {
     body.time_range = recencyDays <= 7 ? "week" : recencyDays <= 31 ? "month" : "year";

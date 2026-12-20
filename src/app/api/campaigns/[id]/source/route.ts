@@ -7,6 +7,8 @@ import { sourceCountSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
 import type { Prospect } from "@prisma/client";
+import { applyConfirmedBuyer, buyerContext } from "@/lib/campaign-intelligence";
+import { rejectionContext } from "@/lib/campaign-intelligence-server";
 
 export const runtime = "nodejs";
 // Vercel serverless cap (all non-enterprise plans): 60s. AI helpers fail soft.
@@ -42,8 +44,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         icp = null;
       }
     }
-    if (!icp || !icp.searchQueries?.length) {
-      icp = await analyzeIcp(campaign.name, campaign.brief, null, req.headers);
+    const learned = await rejectionContext(id);
+    if (!icp || !icp.searchQueries?.length || learned) {
+      const context = buyerContext(campaign.brief, campaign.buyerIcp);
+      const fresh = await analyzeIcp(campaign.name, [context, learned].filter(Boolean).join("\n"), null, req.headers);
+      if (fresh) icp = fresh;
       if (!icp) {
         return NextResponse.json({ error: "The research provider could not process your brief. Please retry shortly." }, { status: 502 });
       }
@@ -58,7 +63,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
     const emails = new Set(existing.map((p) => (p.email || "").toLowerCase().trim()).filter(Boolean));
 
-    const finalCandidates = await generateProspects(icp, requested, keys, req.headers);
+    icp = applyConfirmedBuyer(icp, campaign.buyerIcp) ?? icp;
+    const finalCandidates = await generateProspects(icp, requested, keys, req.headers, learned);
     if (finalCandidates.length === 0) {
       return NextResponse.json(
         { error: "No matching prospects surfaced from the web results. Try broadening the industries, job titles or target region." },

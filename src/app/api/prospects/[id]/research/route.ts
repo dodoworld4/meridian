@@ -7,6 +7,9 @@ import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/audit";
 import { accountForUser, reserveBrief, releaseBrief } from "@/lib/account";
+import { applyConfirmedBuyer, buyerContext, inCallList } from "@/lib/campaign-intelligence";
+import { callableOutcome, rejectionContext } from "@/lib/campaign-intelligence-server";
+import { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
 // Vercel serverless cap (all non-enterprise plans): 60s. AI helpers fail soft.
@@ -26,9 +29,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!prospect || !membership || membership.role !== "ADMIN" || prospect.campaign.accountId !== membership.account.id) {
     return NextResponse.json({ error: "Prospect not found." }, { status: 404 });
   }
+  if (!inCallList(prospect.outcome)) return NextResponse.json({ error: "Restore this lead to the call list before researching it." }, { status: 409 });
   const previousStatus = prospect.status === "researching" ? (prospect.briefJson ? "researched" : "new") : prospect.status;
   const running = await db.prospect.updateMany({
-    where: { id, OR: [{ status: { not: "researching" } }, { updatedAt: { lt: new Date(Date.now() - 120_000) } }] },
+    where: { id, AND: [{ OR: [...callableOutcome.OR] }, { OR: [{ status: { not: "researching" } }, { updatedAt: { lt: new Date(Date.now() - 120_000) } }] }] },
     data: { status: "researching" },
   });
   if (!running.count) return NextResponse.json({ error: "Research is already running for this prospect." }, { status: 409 });
@@ -53,7 +57,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         icp = null;
       }
     }
-    const brief = await researchProspect(prospect, icp, prospect.campaign.brief, (system, prompt) =>
+    const context = buyerContext(prospect.campaign.brief, prospect.campaign.buyerIcp);
+    const learned = await rejectionContext(prospect.campaignId);
+    const brief = await researchProspect(prospect, applyConfirmedBuyer(icp, prospect.campaign.buyerIcp), [learned, context].filter(Boolean).join("\n"), (system, prompt) =>
       completeResearchWithGateway(system, prompt, req.headers)
     );
     const updated = await db.prospect.update({
@@ -62,6 +68,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         status: previousStatus === "new" ? "researched" : previousStatus,
         score: brief.score,
         tier: tierForScore(brief.score),
+        recentSignal: brief.recentSignal ?? Prisma.DbNull,
         briefJson: JSON.stringify(brief),
       },
     });
