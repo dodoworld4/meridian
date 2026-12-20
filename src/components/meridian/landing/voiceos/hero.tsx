@@ -2,6 +2,8 @@
 
 import { ArrowRight } from "lucide-react";
 import { Reveal } from "./ui";
+import HeroAurora from "./hero-aurora";
+import { ResearchBox } from "./research-box";
 
 type NavTarget = "pricing" | "login" | "signup" | "app";
 
@@ -75,6 +77,9 @@ export default function Hero({
       <section className="relative overflow-hidden">
         {/* sky */}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#9ECFEB_0%,#C4E4DF_34%,#E4F1DF_62%,#EDF3E1_100%)]" />
+        {/* cemiar-style living background: drifting aurora fields that lean
+            toward the cursor, with a warm glow tracking the pointer */}
+        <HeroAurora />
         {/* soft sun glow */}
         <div className="pointer-events-none absolute left-1/2 top-[-260px] h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-white/55 blur-[110px]" />
 
@@ -250,6 +255,10 @@ export default function Hero({
               ))}
             </div>
           </Reveal>
+
+          {/* Ask your AI: describe an ICP, watch the agent run, get 3
+              sample prospects with source-linked briefs. Free, no signup. */}
+          <ResearchBox />
 
           <p className="mt-7 text-center text-[12.5px] text-[#8a8f88]">
             0 emails sent automatically, ever · 100% of claims in a brief link

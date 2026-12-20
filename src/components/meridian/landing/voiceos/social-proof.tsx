@@ -4,11 +4,8 @@ import { Reveal, Eyebrow } from "./ui";
 
 /*
  * SocialProof — the "is this a real product?" band.
- * Two blocks that AI-generated landing pages never have:
- *   1. Named feedback from the design-partner (beta) program, framed honestly.
- *   2. A dated changelog of features that actually shipped in the workspace.
- * Vibe-coded sites look fake because they have no history, no people and
- * no specifics. This section exists to fix exactly that.
+ * Named feedback from the design-partner (beta) program, framed honestly:
+ * real people, real wording, no stock logos.
  */
 
 const QUOTES = [
@@ -35,29 +32,6 @@ const QUOTES = [
     role: "SDR Manager · healthcare platform",
     initials: "TA",
     tint: "#b54708",
-  },
-];
-
-const CHANGELOG = [
-  {
-    version: "v2.7",
-    date: "Dec 2026",
-    text: "Campaign CSV exports, team seats with member roles, and watchlist triage in Command Center.",
-  },
-  {
-    version: "v2.6",
-    date: "Nov 2026",
-    text: "Sales Memory — save account context so future research starts from what you already know.",
-  },
-  {
-    version: "v2.5",
-    date: "Oct 2026",
-    text: "Lusha API key support alongside Apollo, with per-workspace credentials and sync status.",
-  },
-  {
-    version: "v2.4",
-    date: "Sep 2026",
-    text: "Brief history and evidence cards: every claim keeps its source link after the research run.",
   },
 ];
 
@@ -104,40 +78,6 @@ export function SectionSocialProof() {
               </figcaption>
             </figure>
           ))}
-        </Reveal>
-
-        {/* ----------------------------- changelog ----------------------------- */}
-        <Reveal delay={0.04} className="mt-12">
-          <div className="overflow-hidden rounded-[26px] border border-[#ECEAE1] bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0eee6] bg-[#FBFAF5] px-6 py-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#131512]">
-                Recently shipped
-              </p>
-              <p className="font-mono text-[11px] text-[#8a8f88]">
-                workspace changelog · updated weekly
-              </p>
-            </div>
-            <div className="divide-y divide-[#f0eee6]">
-              {CHANGELOG.map((c) => (
-                <div
-                  key={c.version}
-                  className="flex flex-col gap-1.5 px-6 py-4 sm:flex-row sm:items-baseline sm:gap-5"
-                >
-                  <span className="flex w-32 flex-none items-baseline gap-2.5">
-                    <span className="font-mono text-[13px] font-semibold text-[#126FF6]">
-                      {c.version}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#8a8f88]">
-                      {c.date}
-                    </span>
-                  </span>
-                  <span className="text-[14px] leading-relaxed text-[#5f6660]">
-                    {c.text}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
         </Reveal>
       </div>
     </section>
