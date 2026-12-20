@@ -3,7 +3,11 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
-const HeroDemo = dynamic(() => import("./hero-demo"), { ssr: false });
+function DemoPlaceholder() {
+  return <div aria-hidden="true" className="h-10 rounded-t-[22px] border-b border-[#e2e6ec] bg-[#f7f9fc]" />;
+}
+
+const HeroDemo = dynamic(() => import("./hero-demo"), { ssr: false, loading: DemoPlaceholder });
 
 export default function DeferredHeroDemo() {
   const host = useRef<HTMLDivElement>(null);
@@ -22,8 +26,8 @@ export default function DeferredHeroDemo() {
   }, []);
 
   return (
-    <div ref={host} data-hero-dashboard className="relative mx-auto min-h-[476px] w-[min(1180px,96vw)] overflow-hidden rounded-t-[22px] bg-white/75">
-      {nearViewport ? <HeroDemo /> : <div aria-hidden="true" className="h-10 border-b border-[#e2e6ec] bg-[#f7f9fc]" />}
+    <div ref={host} data-hero-dashboard className="relative mx-auto min-h-[512px] w-[min(1180px,96vw)] rounded-t-[22px] bg-white/75">
+      {nearViewport ? <HeroDemo /> : <DemoPlaceholder />}
     </div>
   );
 }
