@@ -40,12 +40,23 @@ function accountKey(company: string) {
 export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
+  /* Team playbooks: members read the playbooks owned by their account admin;
+     writes (POST) stay admin-only because members never pass the route allowlist. */
+  let ownerId = user.id;
+  if (user.accountRole === "MEMBER" && user.accountId) {
+    const admin = await db.user.findFirst({
+      where: { accountId: user.accountId, accountRole: "ADMIN" },
+      select: { id: true },
+      orderBy: { createdAt: "asc" },
+    });
+    ownerId = admin?.id ?? user.id;
+  }
   const playbooks = await db.gtmPlaybook.findMany({
-    where: { userId: user.id },
+    where: { userId: ownerId },
     orderBy: { createdAt: "desc" },
     include: { matches: { orderBy: { createdAt: "desc" }, take: 50 } },
   });
-  return NextResponse.json({ playbooks });
+  return NextResponse.json({ playbooks, readOnly: ownerId !== user.id });
 }
 
 export async function POST(req: NextRequest) {

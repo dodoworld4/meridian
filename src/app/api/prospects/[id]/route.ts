@@ -22,8 +22,9 @@ async function getOwnedProspect(req: NextRequest, id: string) {
   if (!user) return { error: unauthorized() as NextResponse, user: null };
   const membership = await accountForUser(user.id);
   const prospect = await db.prospect.findUnique({ where: { id }, include: { campaign: { include: { shares: true } } } });
+  /* Team pool model: reps work only the leads assigned to them; admins see the whole pool. */
   if (!prospect || !membership || prospect.campaign.accountId !== membership.account.id ||
-    (membership.role !== "ADMIN" && prospect.ownerId !== user.id && !prospect.campaign.shares.some((share) => share.userId === user.id))) {
+    (membership.role !== "ADMIN" && prospect.ownerId !== user.id)) {
     return { error: NextResponse.json({ error: "Prospect not found." }, { status: 404 }), user: null };
   }
   return { prospect, user, membership };
@@ -35,13 +36,29 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { prospect, error } = await getOwnedProspect(req, id);
   if (error) return error;
 
-  const activity = await db.activityEvent.findMany({
-    where: { prospectId: prospect.id, type: { not: "apollo-phone-request" } },
-    orderBy: { createdAt: "desc" },
-    take: 30,
-    select: { id: true, type: true, message: true, createdAt: true },
+  const [activity, owned] = await Promise.all([
+    db.activityEvent.findMany({
+      where: { prospectId: prospect.id, type: { not: "apollo-phone-request" } },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: { id: true, type: true, message: true, createdAt: true },
+    }),
+    db.prospect.findUnique({
+      where: { id: prospect.id },
+      select: { lockedById: true, lockedAt: true, lockOwner: { select: { id: true, name: true, email: true } }, owner: { select: { id: true, name: true, email: true } } },
+    }),
+  ]);
+  return NextResponse.json({
+    prospect: {
+      ...prospect,
+      ownerId: owned?.owner?.id ?? null,
+      ownerName: owned?.owner?.name || owned?.owner?.email || null,
+      lockedById: owned?.lockedById ?? null,
+      lockedByName: owned?.lockedAt && owned.lockedById ? owned.lockOwner?.name || owned.lockOwner?.email || "another rep" : null,
+      lockedAt: owned?.lockedAt ?? null,
+    },
+    activity,
   });
-  return NextResponse.json({ prospect, activity });
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -14,12 +14,17 @@ export async function GET(req: NextRequest) {
   if (!user) return unauthorized();
   const membership = await accountForUser(user.id);
   if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
+  /* Team pool: reps see campaigns shared with them or where they own leads. */
+  const campaignScope = membership.role === "ADMIN"
+    ? { accountId: membership.account.id }
+    : { accountId: membership.account.id, OR: [{ shares: { some: { userId: user.id } } }, { prospects: { some: { ownerId: user.id } } }] };
   const campaigns = await db.campaign.findMany({
-    where: membership.role === "ADMIN" ? { accountId: membership.account.id } : { accountId: membership.account.id, shares: { some: { userId: user.id } } },
+    where: campaignScope,
     orderBy: { updatedAt: "desc" },
     include: {
       _count: { select: { prospects: true } },
-      prospects: { select: { tier: true, status: true, score: true } },
+      /* Members' summary chips reflect their own pool, not teammates' leads. */
+      prospects: { where: membership.role === "ADMIN" ? undefined : { ownerId: user.id }, select: { tier: true, status: true, score: true } },
     },
   });
   const data = campaigns.map((c) => ({
@@ -33,7 +38,7 @@ export async function GET(req: NextRequest) {
     icpJson: null,
     bookingJson: null,
     hasIcp: Boolean(c.icpJson),
-    prospectCount: c._count.prospects,
+    prospectCount: membership.role === "ADMIN" ? c._count.prospects : c.prospects.length,
     hot: c.prospects.filter((p) => p.tier === "hot").length,
     warm: c.prospects.filter((p) => p.tier === "warm").length,
     cold: c.prospects.filter((p) => p.tier === "cold").length,

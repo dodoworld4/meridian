@@ -14,7 +14,12 @@ async function getOwnedCampaign(req: NextRequest, id: string) {
   if (!user) return { error: unauthorized() as NextResponse, user: null };
   const membership = await accountForUser(user.id);
   const campaign = await db.campaign.findUnique({ where: { id }, include: { shares: true } });
-  if (!campaign || !membership || campaign.accountId !== membership.account.id || (membership.role !== "ADMIN" && !campaign.shares.some((share) => share.userId === user.id))) {
+  /* Team pool: reps can open a campaign when it is shared with them OR when they own leads in it. */
+  const ownsLeads = membership && membership.role !== "ADMIN"
+    ? await db.prospect.count({ where: { campaignId: id, ownerId: user.id } })
+    : 0;
+  if (!campaign || !membership || campaign.accountId !== membership.account.id ||
+    (membership.role !== "ADMIN" && !campaign.shares.some((share) => share.userId === user.id) && ownsLeads === 0)) {
     return { error: NextResponse.json({ error: "Campaign not found." }, { status: 404 }), user: null };
   }
   return { campaign, user, membership };
@@ -22,15 +27,24 @@ async function getOwnedCampaign(req: NextRequest, id: string) {
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { campaign, error } = await getOwnedCampaign(req, id);
+  const { campaign, user, membership, error } = await getOwnedCampaign(req, id);
   if (error) return error;
+  /* Team pool: reps see only the leads assigned to them inside a shared campaign. */
   const prospects = await db.prospect.findMany({
-    where: { campaignId: id },
+    where: membership && membership.role !== "ADMIN" ? { campaignId: id, ownerId: user?.id } : { campaignId: id },
     orderBy: [{ score: "desc" }, { createdAt: "asc" }],
+    include: {
+      owner: { select: { id: true, name: true, email: true } },
+      lockOwner: { select: { id: true, name: true, email: true } },
+    },
   });
   return NextResponse.json({
     campaign: { ...campaign, filters: parseFiltersJson(campaign.filtersJson) },
-    prospects,
+    prospects: prospects.map(({ owner, lockOwner, ...prospect }) => ({
+      ...prospect,
+      ownerName: owner?.name || owner?.email || null,
+      lockedByName: prospect.lockedById ? lockOwner?.name || lockOwner?.email || "another rep" : null,
+    })),
   });
 }
 
