@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["iad1"],
+  "regions": [
+    "iad1"
+  ],
   "functions": {
     "src/app/api/**/route.ts": {
       "maxDuration": 60
@@ -11,10 +13,20 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "DENY" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
       ]
     }
-  ]
+  ],
+  "buildCommand": "node -e 'const refs=[\"POSTGRES_PRISMA_URL\",\"POSTGRES_URL_NON_POOLING\"];for(const key of refs){const url=new URL(process.env[key]);if(!(url.hostname===\"db.qjxhowerxzyyzrppcgua.supabase.co\"||(url.hostname.endsWith(\".pooler.supabase.com\")&&decodeURIComponent(url.username).endsWith(\".qjxhowerxzyyzrppcgua\"))))throw new Error(\"Unexpected Meridian database for \"+key);}console.log(\"Verified the production database for release 67.\");' && node node_modules/prisma/build/index.js migrate deploy && npm run build"
 }
