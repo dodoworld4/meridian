@@ -1,38 +1,24 @@
 "use client";
 
-import { ArrowRight, MessageCircle, Sparkles, Search } from "lucide-react";
+import { ArrowRight, MessageCircle, Search, Sparkles } from "lucide-react";
 import { Reveal, Eyebrow } from "./ui";
 
-/* ------------------------- ask-your-AI deep links ------------------------- */
-
-/*
- * One tailored prompt per platform, each written from the rep's seat
- * ("I am an SDR…") for how that AI is used: ChatGPT answers workflow
- * questions, Claude stress-tests claims, and Perplexity searches the
- * live web (so it gets the comparison-style query with the site linked).
- * All prefilled, so one click starts the convo.
- */
+const site = "https://meridian-one-flame.vercel.app";
 const askLinks = [
   {
-    label: "Ask ChatGPT",
-    icon: <Sparkles size={16} />,
-    href: `https://chatgpt.com/?q=${encodeURIComponent(
-      "I am an SDR running outbound at a B2B company. What is Meridian (an AI prospect research tool that turns public buying signals into researched briefs with sources), and how would it change my weekly prospecting workflow versus manual LinkedIn and Google research?"
-    )}`,
+    name: "Ask ChatGPT",
+    Icon: Sparkles,
+    href: `https://chatgpt.com/?q=${encodeURIComponent(`What does Meridian (${site}) do for B2B sales teams, and where would it fit in a workflow that already uses Apollo?`)}`,
   },
   {
-    label: "Ask Claude",
-    icon: <MessageCircle size={16} />,
-    href: `https://claude.ai/new?q=${encodeURIComponent(
-      "I am an SDR evaluating Meridian for my sales team: it researches prospects from public data and prepares briefs with available source links and verification notes. What questions should I ask before trusting an AI research tool like this for outbound?"
-    )}`,
+    name: "Ask Claude",
+    Icon: MessageCircle,
+    href: `https://claude.ai/new?q=${encodeURIComponent(`Help me evaluate Meridian (${site}) for prospect research. What should I check in its sources, fit assessment and email drafts during a trial?`)}`,
   },
   {
-    label: "Ask Perplexity",
-    icon: <Search size={16} />,
-    href: `https://www.perplexity.ai/search?q=${encodeURIComponent(
-      "I am an SDR researching Meridian — the AI prospect research tool for outbound sales teams. Reviews, pricing, and how it compares to Clay, Apollo and manual LinkedIn research"
-    )}`,
+    name: "Ask Perplexity",
+    Icon: Search,
+    href: `https://www.perplexity.ai/search?q=${encodeURIComponent(`Use ${site} as the product reference. Compare Meridian's prospect research workflow with Apollo and Clay and cite your sources.`)}`,
   },
 ];
 
@@ -44,79 +30,55 @@ export function SectionFinalCta({
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
 }) {
   return (
-    <section id="cta" className="px-3 pb-16 pt-10 sm:px-4">
-      <div className="mx-auto max-w-[1360px]">
-        {/* green landscape bookend, echoing the hero */}
+    <section id="cta" className="px-4 pb-24 pt-16">
+      <div className="mx-auto max-w-5xl text-center">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[44px] bg-[linear-gradient(180deg,#B5DFF1_0%,#CFE9D6_40%,#4C925B_78%,#2E7C48_100%)] px-6 py-24 text-center sm:py-28">
-            {/* clouds */}
-            <div className="vos-cloud-a pointer-events-none absolute left-[8%] top-10 h-14 w-64 rounded-full bg-white/55 blur-2xl" />
-            <div className="vos-cloud-b pointer-events-none absolute right-[10%] top-20 h-12 w-72 rounded-full bg-white/50 blur-2xl" />
-            {/* tiny hills on the horizon */}
-            <svg
-              viewBox="0 0 1440 240"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full"
-            >
-              <path
-                d="M0,120 C220,60 480,110 760,80 C1020,55 1220,100 1440,70 L1440,240 L0,240 Z"
-                fill="#3D8C51"
-                opacity="0.85"
-              />
-              <path
-                d="M0,180 C260,120 520,160 820,140 C1100,122 1300,150 1440,135 L1440,240 L0,240 Z"
-                fill="#277040"
-              />
-            </svg>
-
-            <div className="relative">
-              <Eyebrow tone="white">Ready when you are</Eyebrow>
-              <h2 className="mx-auto mt-6 max-w-3xl text-[clamp(44px,6vw,84px)] font-semibold leading-[1.02] tracking-[-0.03em] text-white drop-shadow-[0_2px_18px_rgba(18,58,34,0.28)]">
-                Your next call starts with a brief.
-              </h2>
-              <p className="mx-auto mt-5 max-w-xl text-[19px] leading-relaxed text-white/95">
-                Bring one lead. Leave with{" "}
-                <span className="font-semibold">research and a draft</span>.
-              </p>
-
-              <div className="mt-9 flex justify-center">
-                <button
-                  onClick={() => onNavigate(signedIn ? "app" : "signup")}
-                  className="inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full bg-white px-8 text-[16.5px] font-semibold text-[#131512] shadow-[0_1px_2px_rgba(21,74,42,0.14),0_14px_34px_-10px_rgba(21,74,42,0.35)] transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  {signedIn ? "Open workspace" : "Start free trial"}
-                  <ArrowRight size={17} className="opacity-70" />
-                </button>
-              </div>
-              <p className="mt-5 text-[13px] font-medium text-white/85">
-                Start for free today. No credit card required.
-              </p>
-            </div>
-          </div>
+          <Eyebrow>Ready when you are</Eyebrow>
+          <h2 className="mt-4 text-[clamp(40px,6vw,76px)] font-semibold leading-[1.12] tracking-[-0.025em] text-[#101318]">
+            Your next call
+            <br className="hidden sm:block" /> starts with a brief.
+          </h2>
         </Reveal>
 
-        {/* ask-your-AI strip on cream */}
-        <Reveal delay={0.08} className="mt-5">
-          <div className="rounded-[36px] bg-[#F4F1E8] px-6 py-9 text-center">
-            <h3 className="text-[20px] font-semibold tracking-[-0.01em] text-[#131512]">
-              Still deciding? Ask your AI.
-            </h3>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-              {askLinks.map((l) => (
-                <a
-                  key={l.label}
-                  href={l.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#ECEAE1] bg-white px-5 text-[14.5px] font-medium text-[#131512] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-12px_rgba(19,21,18,0.25)]"
-                >
-                  {l.icon}
-                  {l.label}
+        <Reveal delay={0.1}>
+          <p className="mt-6 text-[clamp(22px,3vw,30px)] text-[#8a94a3]">
+            Bring one lead. Leave with{" "}
+            <span className="font-bold text-[#101318]">
+              research and a draft
+            </span>
+            .
+          </p>
+        </Reveal>
+
+        <Reveal delay={0.18}>
+          <div className="mt-10">
+            <button
+              onClick={() => onNavigate(signedIn ? "app" : "signup")}
+              data-magnetic
+              className="vos-btn-blue inline-flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full px-8 text-[16.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5"
+            >
+              {signedIn ? "Open workspace" : "Start free trial"}
+              <ArrowRight size={17} className="opacity-90" />
+            </button>
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] text-[#8a94a3]">
+              <span>Free to start — no credit card</span>
+              <span className="h-1 w-1 rounded-full bg-[#d3d8de]" />
+              <span>Every claim linked to its source</span>
+            </p>
+          </div>
+        </Reveal>
+        <Reveal delay={0.1} className="mt-14">
+          <section aria-labelledby="ask-meridian-ai" className="rounded-3xl border border-[#dbe8fa] bg-gradient-to-br from-[#edf5ff] via-white to-[#eeedff] px-5 py-9 shadow-sm">
+            <h3 id="ask-meridian-ai" className="text-xl font-semibold text-[#101318]">Still deciding? Ask your AI.</h3>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#475569]">Open a prepared question about Meridian in the assistant you use.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {askLinks.map(({ name, Icon, href }) => (
+                <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dbe4f0] bg-white px-5 text-sm font-medium text-[#183458] transition-colors hover:border-[#126ff6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#126ff6]">
+                  <Icon size={16} aria-hidden /> {name}
                 </a>
               ))}
             </div>
-          </div>
+          </section>
         </Reveal>
       </div>
     </section>
