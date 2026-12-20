@@ -3,8 +3,6 @@
 import { Target, Users, FileSearch, Mail, Link2 } from "lucide-react";
 import { Reveal, Eyebrow } from "./ui";
 
-/* ========================= how it works — 4 steps ========================= */
-
 /* tiny inline mock-visuals so each card shows, not just tells */
 
 function VisualList() {
@@ -139,17 +137,17 @@ const steps = [
 
 export function SectionSteps() {
   return (
-    <section id="workflow" className="px-3 py-14 sm:px-4">
-      <div className="vos-panel-sky mx-auto max-w-[1360px] rounded-[48px] px-6 py-20 sm:px-14 sm:py-24 lg:px-20">
+    <section id="workflow" className="px-3 py-12 sm:px-4">
+      <div className="mx-auto max-w-[1360px] rounded-[44px] bg-[#F5F6E3] px-6 py-16 sm:px-14 sm:py-20 lg:px-20">
         <div className="mx-auto max-w-6xl">
           <Reveal className="text-center">
-            <Eyebrow>How Meridian works</Eyebrow>
-            <h2 className="mt-4 text-[clamp(40px,5.6vw,68px)] font-bold leading-[1.04] tracking-[-0.03em] text-[#101318]">
+            <Eyebrow tone="lime">How Meridian works</Eyebrow>
+            <h2 className="mt-6 text-[clamp(40px,5.6vw,72px)] font-semibold leading-[1.02] tracking-[-0.03em] text-[#131512]">
               From a raw lead list
               <br />
               to a prepared first email.
             </h2>
-            <p className="mx-auto mt-5 max-w-xl text-[18px] text-[#5f6b7c]">
+            <p className="mx-auto mt-5 max-w-xl text-[18px] text-[#5f6660]">
               One workspace for the research and follow-through before outreach.
               You review the evidence and decide who deserves a conversation.
             </p>
@@ -158,19 +156,19 @@ export function SectionSteps() {
           <div className="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {steps.map((s, i) => (
               <Reveal key={s.n} delay={i * 0.1} className="h-full">
-                <div className="group flex h-full flex-col rounded-3xl border border-white/70 bg-white/85 p-7 shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_14px_36px_-16px_rgba(15,23,42,0.16)] backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_24px_50px_-16px_rgba(15,23,42,0.24)]">
+                <div className="group flex h-full flex-col rounded-[22px] border border-[#ECEAE1] bg-white p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_0_0_1px_rgba(19,21,18,0.06),0_24px_50px_-16px_rgba(19,21,18,0.2)]">
                   <div className="flex items-center justify-between">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#eaf2ff] text-[#126FF6] shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#eaf2ff] text-[#126FF6]">
                       {s.icon}
                     </span>
-                    <span className="font-mono text-[13px] font-medium tracking-wide text-[#a9b6c8]">
+                    <span className="font-mono text-[13px] font-medium tracking-wide text-[#b0b4ad]">
                       {s.n}
                     </span>
                   </div>
-                  <h3 className="mt-5 text-[18px] font-semibold text-[#101318]">
+                  <h3 className="mt-5 text-[18px] font-semibold text-[#131512]">
                     {s.title}
                   </h3>
-                  <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#6b7280]">
+                  <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#6f756e]">
                     {s.text}
                   </p>
                   <div className="mt-auto">{s.visual}</div>
