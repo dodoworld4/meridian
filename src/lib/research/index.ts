@@ -7,6 +7,7 @@ import type { ResearchBrief } from "@/lib/types";
 import { researchSettings } from "./settings";
 import { providers, type ResearchProspectInput } from "./types";
 import { webSearch } from "./web-search";
+import { companySite } from "./urls";
 import { quickBrief } from "./quick-brief";
 
 interface ResearchOptions {
@@ -21,7 +22,7 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
   const { id, name, title, company, location, industry, companySize, website, icp } = prospect;
   const sellerContext = options.sellerContext || "";
   const inputKey = createHash("sha256").update(JSON.stringify([
-    2, name, title, company, location, industry, companySize, website, icp, prospect.recentSignal, sellerContext, enabled,
+    3, name, title, company, location, industry, companySize, website, icp, prospect.recentSignal, sellerContext, enabled,
   ])).digest("hex");
 
   if (id && !options.force) {
@@ -32,9 +33,18 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
   }
 
   const query = [name, company, title, industry].filter(Boolean).join(" ");
-  const { evidence, outcomes } = await webSearch(query, {
-    prospect, prospectResearch: true, includeEvidence: true, limit: 12, retry: options.batch,
+  const { evidence: results, outcomes } = await webSearch(query, {
+    prospect, prospectResearch: true, includeEvidence: true, limit: 12, retry: options.batch, fresh: options.force,
   });
+  const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const terms = [company, name].filter(Boolean).map(term => normalize(term!)).filter(Boolean);
+  const host = companySite(website)?.hostname.replace(/^www\./, "");
+  const evidence = results.filter(hit => {
+    const domain = new URL(hit.url).hostname;
+    const text = " " + normalize(hit.title + " " + hit.snippet) + " ";
+    return (host && (domain === host || domain.endsWith("." + host))) || terms.some(term => text.includes(" " + term + " "));
+  });
+  if (!evidence.length) throw new Error("No public research evidence found.");
   let brief: ResearchBrief;
   try {
     brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);

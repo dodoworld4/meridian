@@ -37,7 +37,11 @@ export async function accountUsage(accountId: string, plan: AccountPlan) {
 }
 
 export async function reserveBrief(accountId: string) {
-  return db.$transaction(async tx => {
+  return db.$transaction(tx => chargeBrief(tx, accountId));
+}
+
+// Reuse the account lock when saving a result and advancing a job atomically.
+export async function chargeBrief(tx: Prisma.TransactionClient, accountId: string) {
     const rows = await tx.$queryRaw<Array<{plan:string; trialEndsAt:Date; planExpiresAt:Date|null; enterpriseBriefLimit:number|null}>>
       `SELECT "plan", "trialEndsAt", "planExpiresAt", "enterpriseBriefLimit" FROM "Account" WHERE "id" = ${accountId} FOR UPDATE`;
     const account = rows[0];
@@ -51,7 +55,6 @@ export async function reserveBrief(accountId: string) {
     if (account.plan !== "unlimited" && used >= limit) return { ok: false, reason: "Research brief limit reached. Choose a plan to continue." };
     await tx.accountUsage.upsert({where:{accountId_month:{accountId,month}},create:{accountId,month,briefs:1},update:{briefs:{increment:1}}});
     return {ok:true,month};
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
 
 export async function releaseBrief(accountId:string,month:Date) {

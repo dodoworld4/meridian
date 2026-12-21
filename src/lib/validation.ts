@@ -85,7 +85,7 @@ export const integrationKeysSchema = z
 /* Campaigns                                                           */
 /* ------------------------------------------------------------------ */
 
-const filterList = z.array(z.string().trim().min(1).max(90)).max(14, "Too many values selected (max 14).");
+const filterList = z.array(z.string().trim().min(1).max(110)).max(14, "Too many values selected (max 14).");
 
 export const campaignFiltersSchema = z
   .object({
@@ -138,6 +138,7 @@ export const campaignUpdateSchema = z
   });
 
 export const sourceCountSchema = z.object({
+  researchAfter: z.boolean().optional(),
   count: z.number().int().min(1).max(250).optional(),
   offset: z.number().int().min(0).max(250).optional(),
 });

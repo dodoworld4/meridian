@@ -16,9 +16,12 @@ const TYPE_LABELS: Record<string, string> = {
   tech: "Tech",
   leadership: "Leadership",
   risk: "Risk",
+  launch: "Launch",
+  acquisition: "Acquisition",
+  "public update": "Public update",
 };
 
-const TYPE_ORDER = ["hiring", "funding", "expansion", "tech", "leadership", "risk"];
+const TYPE_ORDER = Object.keys(TYPE_LABELS);
 
 const SEVERITY_DOT: Record<string, string> = {
   high: "bg-[color:var(--amber)]",
@@ -66,6 +69,7 @@ function SignalCard({ signal }: { signal: SignalDto }) {
           </div>
           <h3 className="mt-1.5 font-semibold text-sm leading-snug tracking-tight">{signal.headline}</h3>
           <p className="mt-1 text-xs leading-relaxed text-inkmuted">{signal.detail}</p>
+          {signal.sourceUrl && <a className="text-xs text-gold underline" href={signal.sourceUrl} target="_blank" rel="noopener noreferrer">View source</a>}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-inkfaint">
             <span className="font-medium text-inkmuted">{signal.prospect.name}</span>
             {signal.prospect.company && <span>{signal.prospect.company}</span>}
@@ -78,7 +82,7 @@ function SignalCard({ signal }: { signal: SignalDto }) {
   );
 }
 
-export default function SignalsPanel({ campaignId }: { campaignId: string }) {
+export default function SignalsPanel({ campaignId, canRefresh }: { campaignId: string; canRefresh: boolean }) {
   const { toast } = useToast();
   const [data, setData] = useState<SignalsDto | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,18 +104,19 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
     void load();
   }, [load]);
 
+  const checking = data?.job?.status === "queued" || data?.job?.status === "running";
+  useEffect(() => {
+    if (!checking) return;
+    const timer = setTimeout(() => void load(), 4000);
+    return () => clearTimeout(timer);
+  }, [checking, data, load]);
+
   async function refresh() {
     setRefreshing(true);
     try {
       const res = await api.refreshSignals(campaignId);
       setData(res);
-      toast({
-        title: res.added > 0 ? `${res.added} signal${res.added === 1 ? "" : "s"} added from research` : "No new signals in saved briefs",
-        description:
-          res.added > 0
-            ? "Open the prospect brief to review its sources."
-            : "Research or refresh a prospect brief to look for new evidence.",
-      });
+      toast({ title: "Checking public sources in the background" });
     } catch (err) {
       toast({
         title: "Signal refresh failed",
@@ -139,19 +144,19 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="mono-label">SIGNAL FEED</p>
-          <p className="mt-1 text-xs text-inkmuted">Find relevant triggers in saved prospect briefs. Refresh prospect research when you need current web evidence, then update this feed.</p>
+          <p className="mt-1 text-xs text-inkmuted">Meridian checks watched and researched leads daily for public updates from the last 30 days. Refresh to check now.</p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
-          <Button
+          {canRefresh && <Button
             variant="outline"
             size="sm"
             className="h-8 gap-1.5 border-line2 bg-transparent text-inkmuted hover:border-goldline hover:bg-goldsoft hover:text-gold"
-            disabled={refreshing}
+            disabled={refreshing || checking}
             onClick={() => void refresh()}
           >
-            {refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-            Refresh signals
-          </Button>
+            {refreshing || checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            {checking ? "Checking sources…" : "Refresh signals"}
+          </Button>}
           {data.lastRefreshAt && (
             <span className="font-mono text-[10px] uppercase tracking-wider text-inkfaint">Updated {timeAgo(data.lastRefreshAt)}</span>
           )}
@@ -159,6 +164,9 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
       </div>
 
       {/* Counts chip row */}
+      {data.job && <p className="mt-3 text-sm text-inkmuted" role="status">
+        {data.job.cursor} of {data.job.total} checked · {data.job.saved} new signals. {data.job.warning}
+      </p>}
       {(chipTypes.length > 0 || data.watched > 0) && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {chipTypes.map((t) => (
@@ -185,7 +193,7 @@ export default function SignalsPanel({ campaignId }: { campaignId: string }) {
           <EmptyState
             icon={<Radar className="h-5 w-5" />}
             title="No signals yet"
-            description="Research prospects first. Then refresh Signals to pick up relevant triggers from their saved briefs."
+            description="Watch or research a prospect to start monitoring. Only dated updates with public sources appear here."
           />
         ) : (
           <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1">

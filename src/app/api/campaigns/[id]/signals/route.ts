@@ -2,17 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { guard } from "@/lib/rate-limit";
-import { logAudit } from "@/lib/audit";
-import { createHash } from "node:crypto";
+import { JobError, startJob, jobStatus } from "@/lib/research/jobs";
+import { accountForUser } from "@/lib/account";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
-
-/* ---------------- constants ---------------- */
-
-const FEED_SIZE = 100; // rows returned to the UI
-const MAX_PER_REFRESH = 5; // new saved triggers per refresh call
-
+const FEED_SIZE = 100;
 const PROSPECT_SELECT = { id: true, name: true, title: true, company: true, score: true, tier: true, status: true } as const;
 
 interface SignalProspect {
@@ -34,6 +28,8 @@ interface SignalRow {
   detail: string;
   severity: string;
   detectedAt: Date;
+  sourceUrl: string | null;
+  publishedAt: Date | null;
 }
 
 /* The Signal model stores prospectId as a scalar (no Prisma relation), so the
@@ -58,6 +54,8 @@ function toDto(signal: SignalRow, prospect: SignalProspect | undefined) {
     detail: signal.detail,
     severity: signal.severity,
     detectedAt: signal.detectedAt.toISOString(),
+    sourceUrl: signal.sourceUrl,
+    publishedAt: signal.publishedAt?.toISOString() ?? null,
     prospect: prospect ?? { ...ORPHAN_PROSPECT, id: signal.prospectId },
   };
 }
@@ -72,7 +70,7 @@ async function loadFeed(campaignId: string) {
 
   const prospectIds = Array.from(new Set(signals.map((s) => s.prospectId)));
   const prospects = prospectIds.length
-    ? await db.prospect.findMany({ where: { id: { in: prospectIds } }, select: PROSPECT_SELECT })
+    ? await db.prospect.findMany({ where: { campaignId, id: { in: prospectIds } }, select: PROSPECT_SELECT })
     : [];
   const prospectById = new Map<string, SignalProspect>(prospects.map((p) => [p.id, p]));
 
@@ -82,34 +80,9 @@ async function loadFeed(campaignId: string) {
   for (const row of rows) counts[row.type] = (counts[row.type] || 0) + 1;
 
   const watched = await db.prospect.count({ where: { campaignId, watchedAt: { not: null } } });
-  const lastRefreshAt = signals.length > 0 ? signals[0].detectedAt.toISOString() : null;
-
-  return { signals: rows, lastRefreshAt, counts, watched };
-}
-
-const SIGNAL_TYPES = {
-  hiring: /\b(hiring|job postings?|open roles?|recruiting)\b/i,
-  funding: /\b(funding|raised|seed round|series [a-e]|investment round)\b/i,
-  expansion: /\b(expansion|new office|new market|expanded)\b/i,
-  tech: /\b(migration|adopted|implemented|platform switch)\b/i,
-  leadership: /\b(appointed|promoted|named|joins? as|new leadership)\b/i,
-  risk: /\b(layoffs?|outage|churn|vendor evaluation)\b/i,
-};
-
-function readTriggers(json: string | null): string[] {
-  if (!json) return [];
-  try {
-    const brief = JSON.parse(json);
-    if (!Array.isArray(brief?.sources) || !brief.sources.some(
-      (source: { url?: unknown } | null) => typeof source?.url === "string" && /^https?:\/\//i.test(source.url)
-    )) return [];
-    if (!Array.isArray(brief.triggerEvents)) return [];
-    return brief.triggerEvents.flatMap((trigger: unknown) =>
-      typeof trigger === "string" && trigger.trim() ? [trigger.replace(/\s+/g, " ").trim().slice(0, 320)] : []
-    );
-  } catch {
-    return [];
-  }
+  const job = await jobStatus(campaignId, "signals");
+  const lastRefreshAt = job?.status === "completed" ? job.updatedAt.toISOString() : null;
+  return { signals: rows, lastRefreshAt, counts, watched, job };
 }
 
 /* GET — signal feed for a campaign: newest 100 rows + per-type counts + watched-lead count */
@@ -118,8 +91,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
 
-  const campaign = await db.campaign.findUnique({ where: { id } });
-  if (!campaign || campaign.userId !== user.id) {
+  const member = await accountForUser(user.id);
+  const campaign = await db.campaign.findUnique({ where: { id }, include: { shares: true } });
+  if (!member || !campaign || campaign.accountId !== member.account.id ||
+      (member.role !== "ADMIN" && !campaign.shares.some(s => s.userId === user.id))) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
 
@@ -127,61 +102,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   return NextResponse.json(feed);
 }
 
-/* POST — add up to five signals from saved research briefs */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
-
-  const limited = guard(req, { name: "signals", max: 40, windowMs: 60_000, userId: user.id, scope: "user" });
+  const limited = guard(req, { name: "signals", max: 6, windowMs: 600_000, userId: user.id, scope: "user" });
   if (limited) return limited;
-
-  const campaign = await db.campaign.findUnique({ where: { id } });
-  if (!campaign || campaign.userId !== user.id) {
-    return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
-  }
-
   try {
-    const [candidates, existing] = await Promise.all([
-      db.prospect.findMany({
-        where: { campaignId: id, briefJson: { not: null }, status: { in: ["researched", "contacted", "qualified"] } },
-        orderBy: [{ watchedAt: { sort: "desc", nulls: "last" } }, { score: "desc" }],
-        select: { id: true, briefJson: true },
-      }),
-      db.signal.findMany({ where: { campaignId: id }, select: { id: true } }),
-    ]);
-    const seen = new Set(existing.map((row) => row.id));
-    const checkedAt = new Date();
-    const planned: Array<{
-      id: string; userId: string; campaignId: string; prospectId: string;
-      type: string; headline: string; detail: string; severity: string; detectedAt: Date;
-    }> = [];
-    for (const lead of candidates) {
-      if (planned.length >= MAX_PER_REFRESH) break;
-      for (const trigger of readTriggers(lead.briefJson)) {
-        const type = Object.entries(SIGNAL_TYPES).find(([, pattern]) => pattern.test(trigger))?.[0];
-        if (!type) continue;
-        const signalId = createHash("sha256").update(JSON.stringify([id, lead.id, trigger.toLowerCase()])).digest("hex");
-        if (seen.has(signalId)) continue;
-        planned.push({
-          id: signalId, userId: user.id, campaignId: id, prospectId: lead.id, type,
-          headline: trigger.length <= 96 ? trigger : trigger.slice(0, 93).trimEnd() + "…",
-          detail: trigger + " Review the sources in the prospect brief before using this in outreach.",
-          severity: "medium", detectedAt: checkedAt,
-        });
-        break;
-      }
-    }
-
-    const { count: added } = planned.length
-      ? await db.signal.createMany({ data: planned, skipDuplicates: true })
-      : { count: 0 };
-
-    await logAudit(user.id, "signals.refreshed", `${campaign.name}: ${added} saved research signals added`, req);
-    const feed = await loadFeed(id);
-    return NextResponse.json({ ...feed, added, lastRefreshAt: checkedAt.toISOString() });
+    await startJob(id, user.id, { phase: "signals" });
+    return NextResponse.json(await loadFeed(id), { status: 202 });
   } catch (err) {
-    console.error("signals refresh error", err);
-    return NextResponse.json({ error: "Signal refresh failed." }, { status: 500 });
+    if (err instanceof JobError) return NextResponse.json({ error: err.message }, { status: err.status });
+    return NextResponse.json({ error: "Could not start signal refresh." }, { status: 503 });
   }
 }

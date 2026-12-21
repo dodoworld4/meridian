@@ -52,8 +52,7 @@ import RepliesTab from "@/components/meridian/app/replies-tab";
 import MeetingsTab from "@/components/meridian/app/meetings-tab";
 import SignalsPanel from "@/components/meridian/app/signals-panel";
 import BookingTab from "@/components/meridian/app/booking-tab";
-import { useUiStore } from "@/components/meridian/app/store";
-import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type UserDto, type OutreachDto } from "@/lib/client-api";
+import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type CampaignJobDto, type UserDto, type OutreachDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
 const CSV_FIELD_LABELS: Record<string, string> = {
@@ -71,8 +70,6 @@ const CSV_FIELD_LABELS: Record<string, string> = {
 
 export default function CampaignDetail({ campaignId, user, navigate }: { campaignId: string; user: UserDto; navigate: (hash: string) => void }) {
   const { toast } = useToast();
-  const setAutoResearch = useUiStore((s) => s.setAutoResearch);
-  const autoResearchId = useUiStore((s) => s.autoResearchCampaignId);
 
   const [campaign, setCampaign] = useState<CampaignDto | null>(null);
   const [prospects, setProspects] = useState<ProspectDto[]>([]);
@@ -104,13 +101,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     });
   }, [campaignId]);
 
-  // research loop state
-  const [researching, setResearching] = useState(false);
-  const [progress, setProgress] = useState({ done: 0, total: 0, failed: 0 });
+  const [job, setJob] = useState<CampaignJobDto | null>(null);
+  const researching = job?.status === "queued" || job?.status === "running";
+  const progress = { done: job?.saved || 0, failed: job?.failed || 0, total: job?.total || 0 };
   const [singleResearch, setSingleResearch] = useState<ProspectDto | null>(null);
   const [stopping, setStopping] = useState(false);
   const researchLock = useRef(false);
-  const stopRef = useRef(false);
 
   const refresh = useCallback(() => {
     return api.getCampaign(campaignId).then(({ campaign, prospects }) => {
@@ -132,60 +128,57 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
   const pending = useMemo(() => prospects.filter((p) => inCallList(p.outcome) && (p.status === "new" || p.status === "researching")), [prospects]);
 
-  const runResearchLoop = useCallback(
-    async (targets: ProspectDto[]) => {
-      const ids = targets.filter((p) => inCallList(p.outcome) && (p.status === "new" || p.status === "researching")).map((p) => p.id);
-      if (researchLock.current || !ids.length) return;
-      researchLock.current = true;
-      stopRef.current = false;
-      setResearching(true);
-      setStopping(false);
-      let done = 0;
-      let failed = 0;
-      setProgress({ done, failed, total: ids.length });
-      try {
-        for (let offset = 0; offset < ids.length && !stopRef.current; offset += 3) {
-          const chunk = ids.slice(offset, offset + 3);
-          const result = await api.researchBatch(campaignId, chunk);
-          done += result.researched;
-          const retryIds = result.results.filter((r) => !r.ok).map((r) => r.id);
-          let saved = result.researched;
-          failed += chunk.length - saved;
-          setProgress({ done, failed, total: ids.length });
-          if ((offset + 3) % 12 === 0 || offset + 3 >= ids.length) await refresh();
-          if (!saved && retryIds.length === chunk.length) break;
-        }
-        toast({
-          title: stopRef.current ? "Research stopped" : done === ids.length ? "Research complete" : "Research finished with incomplete leads",
-          description: `${done} of ${ids.length} briefs saved.`,
-        });
-      } catch (err) {
-        toast({ title: "Research stopped", description: err instanceof Error ? err.message : "An error occurred", variant: "destructive" });
-        await refresh();
-      } finally {
-        researchLock.current = false;
-        setResearching(false);
-        setStopping(false);
-      }
-    },
-    [campaignId, refresh, toast]
-  );
-
-  // Auto-research after wizard launch
+  // Poll only for progress. Closing the campaign never interrupts the worker.
   useEffect(() => {
+    if (user.accountRole === "MEMBER") return;
     let alive = true;
-    (async () => {
-      const ps = await refresh();
-      if (!alive) return;
-      if (autoResearchId === campaignId && ps.length > 0 && ps.some((p) => p.status === "new" || p.status === "researching")) {
-        setAutoResearch(null);
-        void runResearchLoop(ps);
+    let timer: ReturnType<typeof setTimeout>;
+    let lastCursor = -1;
+    const check = async () => {
+      try {
+        const { job: current } = await api.researchStatus(campaignId);
+        if (!alive) return;
+        setJob(current);
+        if (!current || !["queued", "running"].includes(current.status)) {
+          if (current) await refresh();
+          return;
+        }
+        const position = current.cursor + current.found;
+        if (position > 0 && (lastCursor < 0 || position - lastCursor >= 12)) {
+          lastCursor = position;
+          await refresh();
+        }
+      } catch {
+        // A temporary connectivity issue must not end progress tracking.
       }
-    })();
-    return () => {
-      alive = false;
+      if (alive) timer = setTimeout(check, 3500);
     };
-  }, []);
+    void check();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [campaignId, refresh, user.accountRole, job?.id, researching, addOpen]);
+
+  async function queueResearch(ids?: string[]) {
+    if (researchLock.current || researching) return;
+    researchLock.current = true;
+    try {
+      const result = await api.researchBatch(campaignId, ids, !!ids);
+      setJob(result.job);
+      setSelected(new Set());
+    } catch (err) {
+      toast({ title: "Could not start research", description: err instanceof Error ? err.message : "", variant: "destructive" });
+    } finally { researchLock.current = false; }
+  }
+
+  async function stopResearch() {
+    if (!job) return;
+    setStopping(true);
+    try {
+      setJob((await api.stopResearch(campaignId, job.id)).job);
+      await refresh();
+    } catch {
+      toast({ title: "Could not stop the run. Try again.", variant: "destructive" });
+    } finally { setStopping(false); }
+  }
 
   async function researchOne(prospect: ProspectDto) {
     if (researchLock.current) return;
@@ -193,9 +186,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     setSingleResearch(prospect);
     setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, status: "researching" } : p)));
     try {
-      await api.researchProspect(prospect.id);
+      const { brief } = await api.researchProspect(prospect.id);
       await refresh();
-      toast({ title: `${prospect.name} researched`, description: "Review the sources and email draft in the brief." });
+      toast({ title: `${prospect.name} researched`, description: brief.generationMode === "evidence-only" ? "Preliminary evidence only. No brief charged." : "Review the sources and email draft in the brief." });
     } catch (err) {
       await refresh();
       toast({ title: "Research failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
@@ -293,6 +286,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
   async function runBulk(action: "status" | "delete" | "research", status?: string) {
     if (selected.size === 0 || researchLock.current) return;
+    if (action === "research") return queueResearch(Array.from(selected));
     setBulkBusy(true);
     try {
       const res = await api.bulkProspects(campaignId, action, Array.from(selected), status);
@@ -300,14 +294,11 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         title:
           action === "delete"
             ? `${res.affected} leads removed`
-            : action === "research"
-              ? `${res.affected} leads queued for research`
-              : `${res.affected} leads updated`,
+            : `${res.affected} leads updated`,
         description: action === "delete" ? "The audit log has recorded this action." : undefined,
       });
       setSelected(new Set());
-      const updated = await refresh();
-      if (action === "research") void runResearchLoop(updated.filter((p) => selected.has(p.id)));
+      await refresh();
     } catch (err) {
       toast({ title: "Bulk action failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
     } finally {
@@ -417,7 +408,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             <Pencil className="h-4 w-4" /> Edit campaign
           </Button>
           {pending.length > 0 ? (
-            <Button variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={() => void runResearchLoop(pending)} disabled={researching || Boolean(singleResearch)}>
+            <Button variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={() => void queueResearch()} disabled={researching || Boolean(singleResearch)}>
               {researching ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
               {researching ? "Researching…" : `Research all (${pending.length})`}
             </Button>
@@ -427,7 +418,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             Export CSV
           </Button>
           {researching && (
-            <Button variant="ghost" size="icon" aria-label="Stop research" disabled={stopping} onClick={() => { stopRef.current = true; setStopping(true); }}>
+            <Button variant="ghost" size="icon" aria-label="Stop research" disabled={stopping} onClick={() => void stopResearch()}>
               <X className="h-4 w-4" />
             </Button>
           )}
@@ -440,7 +431,15 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         {campaign.buyerIcp.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 text-xs underline">ICP source {i + 1}</a>)}
       </div>}
       {prospects.some((p) => !inCallList(p.outcome)) && <p className="mt-3 text-xs text-inkmuted">Meridian learned from {Math.min(20, prospects.filter((p) => !inCallList(p.outcome)).length)} rejected leads in this campaign.</p>}
-      {(researching || singleResearch) && (
+      {job && <div className="mt-4 rounded-lg border border-line p-3 text-sm" role="status">
+        {job.requested > 0 && <span>{job.found} of {job.requested} new contacts found. </span>}
+        {researching ? <span>{job.phase === "search" ? "Searching public sources." : "Research in progress."} You can close this tab.</span>
+          : <span>{job.status === "cancelled" ? "Stopped." : job.status === "failed" ? "Run interrupted." : "Complete."}
+            {job.phase === "research" && ` ${job.saved} of ${job.total} briefs saved.`}</span>}
+        {job.preliminary > 0 && <span> {job.preliminary} preliminary briefs saved without charge.</span>}
+        {job.warning && <p className="mt-1 text-inkmuted">{job.warning}</p>}
+      </div>}
+      {((researching && job?.phase === "research") || singleResearch) && (
         <div className="mt-5">
           {researching ? <ResearchProgress progress={progress} stopping={stopping} /> : <ResearchProgress name={singleResearch?.name} />}
         </div>
@@ -561,7 +560,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           <Button size="sm" variant="outline" className="h-8 border-line2 bg-transparent" disabled={bulkBusy} onClick={() => void runBulk("status", "qualified")}>
             <CheckCircle2 className="h-3.5 w-3.5" /> Mark qualified
           </Button>
-          <Button size="sm" variant="outline" className="h-8 border-goldline text-gold hover:bg-gold" disabled={bulkBusy} onClick={() => void runBulk("research")}>
+          <Button size="sm" variant="outline" className="h-8 border-goldline text-gold hover:bg-gold" disabled={bulkBusy || researching} onClick={() => void runBulk("research")}>
             <BrainCircuit className="h-3.5 w-3.5" /> Re-research
           </Button>
           <Button size="sm" variant="outline" className="h-8 border-destructive/40 text-destructive hover:bg-destructive/10" disabled={bulkBusy} onClick={() => void runBulk("delete")}>
@@ -624,7 +623,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </TabsContent>
 
         <TabsContent value="signals" className="mt-0">
-          <SignalsPanel campaignId={campaignId} />
+          <SignalsPanel campaignId={campaignId} canRefresh={user.accountRole !== "MEMBER"} />
         </TabsContent>
       </Tabs>
 
@@ -890,9 +889,9 @@ function AddLeadsDialog({
   async function runAi() {
     setBusy(true);
     try {
-      const res = await api.sourceLeads(campaignId, aiCount);
+      await api.sourceLeads(campaignId, aiCount);
       await onDone();
-      toast({ title: `${res.found} AI-sourced leads added`, description: res.warning || "Choose Research on a lead to create its brief. Discovery alone does not run research." });
+      toast({ title: "Lead search started", description: "New contacts will appear here as sources are checked." });
       onOpenChange(false);
     } catch (err) {
       toast({ title: "AI sourcing failed", description: err instanceof Error ? err.message : "", variant: "destructive" });

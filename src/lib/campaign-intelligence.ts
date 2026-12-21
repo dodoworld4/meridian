@@ -35,7 +35,7 @@ export const signalSchema = z.object({
   headline: z.string().min(1).max(220),
   url: sourceLink,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  kind: z.enum(["funding", "expansion", "launch", "leadership", "hiring", "public update"]),
+  kind: z.enum(["funding", "expansion", "launch", "leadership", "hiring", "tech", "risk", "acquisition", "public update"]),
 });
 export type LeadSignal = z.infer<typeof signalSchema>;
 export const contactSchema = z.object({

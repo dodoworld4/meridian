@@ -135,7 +135,7 @@ async function completeWithProvider(
 }
 
 /** Try configured providers in priority order; a quota or provider outage falls through to the next key. */
-export async function llmComplete(system: string, user: string, opts: { maxTokens?: number; temperature?: number; timeoutMs?: number } = {}): Promise<string> {
+export async function llmComplete(system: string, user: string, opts: { maxTokens?: number; temperature?: number; timeoutMs?: number; validate?: (raw: string) => boolean } = {}): Promise<string> {
   const providers = availableProviders();
   if (!providers.length) {
     throw new UpstreamError("No AI provider configured. Set GEMINI_API_KEY or GROQ_API_KEY (or an existing supported provider key).", 500);
@@ -148,10 +148,10 @@ export async function llmComplete(system: string, user: string, opts: { maxToken
     if (coolingDown(provider)) continue;
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    const timeout = Math.min(remaining, 5_000);
+    const timeout = Math.min(remaining, 10_000);
     try {
       const result = await completeWithProvider(provider, system, user, maxTokens, temperature, timeout);
-      if (result.trim()) { unavailableUntil.delete(provider); return result; }
+      if (result.trim() && (!opts.validate || opts.validate(result))) { unavailableUntil.delete(provider); return result; }
       throw new UpstreamError(`${provider} returned an empty response.`, 502);
     } catch (err) {
       lastError = err;
@@ -163,8 +163,7 @@ export async function llmComplete(system: string, user: string, opts: { maxToken
   throw new UpstreamError("All configured AI providers failed. Check provider keys, quotas and network access.", 502);
 }
 
-/** Generate the signed-in research brief through AI Gateway. */
-export async function completeResearchWithGateway(system: string, user: string, requestHeaders: Headers, timeoutMs = 12_000, maxTokens = 2400): Promise<string> {
+async function gatewayCompletion(system: string, user: string, requestHeaders: Headers, timeoutMs: number, maxTokens: number): Promise<string> {
   const token = process.env.AI_GATEWAY_API_KEY || requestHeaders.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
   if (!token) throw new UpstreamError("AI Gateway authentication is unavailable.", 503);
   if (coolingDown("gateway")) throw new UpstreamError("AI Gateway is temporarily unavailable.", 503);
@@ -250,4 +249,35 @@ export async function readPageHtml(url: string, timeoutMs = 8000): Promise<strin
   } catch {
     return null;
   }
+}
+
+/** One deadline across the gateway and configured direct providers, including JSON validation. */
+export async function completeResearchWithGateway(
+  system: string, user: string, headers: Headers, timeoutMs = 18_000, maxTokens = 2400,
+  validate: (raw: string) => boolean = raw => {
+    const value = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    return value && typeof value === "object" && Object.keys(value).length > 0;
+  },
+): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  const direct = availableProviders().some(p => !coolingDown(p));
+  const valid = (raw: string) => { try { return Boolean(validate(raw)); } catch { return false; } };
+  try {
+    const result = await gatewayCompletion(system, user, headers,
+      direct ? Math.min(6000, Math.ceil(timeoutMs / 3)) : timeoutMs, maxTokens);
+    if (valid(result)) return result;
+    throw new UpstreamError("Invalid gateway response.", 502);
+  } catch (error) {
+    const remaining = deadline - Date.now();
+    if (!direct || remaining <= 0) throw error;
+    return llmComplete(system, user, { maxTokens, temperature: 0.2, timeoutMs: remaining, validate: valid });
+  }
+}
+
+export function completeBrief(system: string, prompt: string, headers: Headers) {
+  return completeResearchWithGateway(system, prompt, headers, 22_000, 2800, raw => {
+    const brief = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    return Number.isFinite(brief.score) && typeof brief.scoreReasoning === "string" &&
+      brief.scoreReasoning.trim().length > 0 && Array.isArray(brief.questionsToAsk);
+  });
 }

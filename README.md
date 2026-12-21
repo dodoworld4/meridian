@@ -31,3 +31,13 @@ Meridian uses Next.js, TypeScript, Prisma, and PostgreSQL. Install Bun and provi
    ```
 
 3. Open [localhost:3000](http://localhost:3000).
+
+## Campaign search and research
+
+Vercel delivers the `meridian-research` topic to `/api/queues/research`. Each delivery processes one search round or up to four prospects. PostgreSQL records progress, results and brief charges together. The campaign view can be closed and reopened while work continues. Outside Vercel, Next.js runs the same worker after the response. Keep the development server running.
+
+Set a separate random `CRON_SECRET` in production. Vercel invokes `/api/cron/signals` daily at 03:00 UTC. The authenticated job checks watched, researched, contacted and qualified prospects, excludes rejected leads and archived campaigns, and recovers stalled jobs. Manual refresh starts a new search. Both use search-provider credits. Repeated checks deduplicate by campaign, lead, source URL and publication date.
+
+Configure Exa or Brave for open-web discovery. Firecrawl adds company pages. The gateway can use Vercel OIDC or an API key. Configured direct models handle fallback, and preliminary evidence-only briefs consume no brief allowance.
+
+Run `node --test scripts/*.test.cjs tests/*.test.cjs` for the automated suite. Set `TEST_RESEARCH_DB=1` to include a temporary embedded PostgreSQL cluster, the migration chain, and a 100-lead run with simulated providers.
