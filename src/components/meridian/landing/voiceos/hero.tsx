@@ -2,7 +2,7 @@
 
 import { ArrowRight, Target } from "lucide-react";
 import DeferredHeroDemo from "./deferred-hero-demo";
-import HeroAurora from "./hero-aurora";
+import SilverStreamHero from "./silver-stream-hero";
 import { ResearchBox } from "./research-box";
 import { Reveal } from "./ui";
 
@@ -19,15 +19,14 @@ export default function Hero({
 }) {
   return (
     <section className="relative overflow-hidden pt-32 sm:pt-36">
-      {/* Cemiar-style aurora: drifting colour fields that lean toward the
-          cursor, with a warm glow chasing the pointer (hero-aurora.tsx). */}
-      <HeroAurora />
-      {/* top sky wash that grounds the headline */}
-      <div className="vos-hero-glow pointer-events-none absolute inset-x-0 top-0 h-[620px]" />
+      {/* HorizonX "Silver Stream" shader stage: silver particle ribbons
+          flowing over a deep green-black field, fading into the white
+          page below the call-to-action row (silver-stream-hero.tsx). */}
+      <SilverStreamHero />
 
       <div className="relative flex flex-col items-center px-4 text-center">
         <Reveal>
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#e2e6ec] bg-white/85 py-1.5 pl-3 pr-4 text-[13px] font-medium text-[#374151] shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-sm">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] py-1.5 pl-3 pr-4 text-[13px] font-medium text-[#c7d6d3] shadow-[0_1px_2px_rgba(0,0,0,0.25)] backdrop-blur-sm">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#126FF6] opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#126FF6]" />
@@ -37,7 +36,7 @@ export default function Hero({
         </Reveal>
 
         <Reveal delay={0.08}>
-          <h1 className="mt-6 text-[clamp(52px,8.5vw,100px)] font-bold leading-[1.02] tracking-[-0.03em] text-[#0a0a0a]">
+          <h1 className="mt-6 text-[clamp(52px,8.5vw,100px)] font-bold leading-[1.02] tracking-[-0.03em] text-white">
             Know who to call.
             <br />
             <span className="bg-gradient-to-r from-[#126FF6] via-[#3d8bff] to-[#126FF6] bg-clip-text text-transparent">
@@ -47,7 +46,7 @@ export default function Hero({
         </Reveal>
 
         <Reveal delay={0.16}>
-          <p className="mx-auto mt-6 max-w-2xl text-[18px] leading-relaxed text-[#374151] sm:text-[20px]">
+          <p className="mx-auto mt-6 max-w-2xl text-[18px] leading-relaxed text-[#a9bcb9] sm:text-[20px]">
             Meridian takes your lead list, researches every prospect across
             public sources, and writes a one-page brief — every claim linked to
             where it came from — plus a draft first email that explains why
