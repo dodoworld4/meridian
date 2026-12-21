@@ -150,18 +150,10 @@
 }
 .motion-intro h1 { letter-spacing:-.031em; }
 @media (min-width:768px) { .motion-intro h1 em { margin-left:.12em; } }
-.meridian-app .workspace-guide { max-width:1016px; width:calc(100% - 64px); margin:24px auto 0; background:var(--panel); padding:0; border:1px solid var(--line); border-radius:14px; box-shadow:0 3px 10px #24104704; }
-.workspace-guide summary { color:var(--gold); display:flex; align-items:center; gap:9px; padding:12px 16px; list-style:none; cursor:pointer; font-size:14px; font-weight:600; }
-.workspace-guide summary::-webkit-details-marker { display:none; }
-.workspace-guide summary svg:last-child { margin-left:auto; }
-.workspace-guide[open] summary svg:last-child { rotate:90deg; }
-.workspace-guide > div { padding:0 16px 16px; font-size:14px; }
-.workspace-guide-description { margin:0; }
-.workspace-guide-next { background:var(--goldsoft); border:0; color:var(--gold); }
 .meridian-app aside { overflow-y:auto; overscroll-behavior:contain; }
-.meridian-app nav[aria-label="Application navigation"] button:not(.bg-lime):hover { background:var(--goldsoft); color:var(--gold); }
-.meridian-app nav[aria-label="Application navigation"] button.bg-lime { color:white; background:linear-gradient(110deg,#5830a2,#7846c1); }
-.meridian-app .workspace-banner { background:linear-gradient(112deg,#fff 12%,#faf7ff 54%,#e5d8ff); }
+.meridian-app nav[aria-label="Application navigation"] button:not(.bg-lime):hover { background:var(--bg2); color:var(--ink); }
+.meridian-app nav[aria-label="Application navigation"] button.bg-lime { color:white; background:var(--gold); }
+.meridian-app .workspace-banner { background:var(--panel); }
 .meridian-app .workspace-banner > :not(.workspace-rings) { position:relative; }
 .meridian-app .workspace-banner h1 { overflow-wrap:anywhere; }
 .campaign-tools,.prospect-filters { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
@@ -169,12 +161,12 @@
 .campaign-tools input,.campaign-tools select { min-height:42px; background:white; border:1px solid var(--line2); border-radius:10px; }
 .campaign-tools input { padding-left:36px; }
 .campaign-tools label svg { z-index:1; }
-.campaign-progress { margin-top:16px; height:5px; border-radius:5px; overflow:hidden; background:var(--bg2); }
-.campaign-progress span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8652d2,#5830a2); }
-.prospect-filters { gap:4px; padding:4px; background:var(--bg2); border-radius:12px; }
-.prospect-filters button { flex:auto; font-size:13px; padding:8px 10px; color:var(--inkmuted); border-radius:9px; font-weight:550; }
-.prospect-filters button:hover { color:var(--gold); }
-.prospect-filters button[aria-pressed=true] { color:var(--gold); background:white; box-shadow:0 1px 4px #34165c1f; }
+.campaign-progress { margin-top:16px; height:4px; border-radius:4px; overflow:hidden; background:var(--bg2); }
+.campaign-progress span { display:block; height:100%; border-radius:inherit; background:var(--gold); }
+.prospect-filters { gap:4px; padding:3px; background:var(--bg2); border-radius:8px; }
+.prospect-filters button { flex:auto; font-size:13px; padding:6px 10px; color:var(--inkmuted); border-radius:6px; font-weight:500; }
+.prospect-filters button:hover { color:var(--ink); }
+.prospect-filters button[aria-pressed=true] { color:var(--gold2); background:white; box-shadow:0 1px 2px rgba(24,24,27,.1); }
 .meridian-readable-public nav a:hover { color:var(--gold); text-decoration:underline; text-underline-offset:4px; }
 :where(button,summary,select,a):not(:disabled,[aria-disabled=true]) { cursor:pointer; }
 :where(.tour,.meridian-app,.meridian-readable-public,.meridian-royal-home) :where(button,a,input,textarea,select,summary):focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
@@ -221,6 +213,9 @@
     :is(button,a):not(:disabled,[aria-disabled=true]):hover > .lucide-arrow-up-right { translate:2px -2px; }
     :is(.tour-body nav,nav[aria-label="Application navigation"]) button:hover svg,.tour-people button:hover .tour-avatar { scale:1.1; rotate:-5deg; }
     .campaign-row:hover { border-color:var(--goldline); }
+    /* The tool keeps buttons anchored: no lift, no colored glow */
+    .meridian-app :is([data-slot=button],.workspace-action,.campaign-row):not(:disabled,[aria-disabled=true],[aria-busy=true]):hover { translate:none; box-shadow:none; }
+    .meridian-app .workspace-action:is(:hover,:focus-visible) { border-color:var(--line2); }
   }
 }
 @media (prefers-reduced-motion:reduce) {
@@ -229,7 +224,7 @@
   :is(button,a,summary,.workspace-action,.campaign-row,.tour *) { transition-duration:0s !important; }
 }
 .meridian-app > aside { position:sticky; top:0; align-self:start; height:100dvh; }
-.meridian-app .mono-label,.tour .mono-label { font-size:11px; letter-spacing:.12em; font-weight:550; }
+.meridian-app .mono-label,.tour .mono-label { font-size:10.5px; letter-spacing:.08em; font-weight:600; }
 .meridian-app .pipeline-overview .font-mono { font-size:11px; letter-spacing:0; }
 .meridian-app .workspace-step[data-current=true] { background:var(--lime); color:white; }
 .meridian-app .wizard-examples button[aria-pressed=true] { background:var(--goldsoft); color:var(--gold); border-color:var(--goldline); }
