@@ -51,7 +51,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
-import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, initialsOf } from "@/components/meridian/app/ui-bits";
+import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, LiveBadge, AmbienceToggle, initialsOf, type Ambience } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import ResearchHandoffCard from "./research-handoff-card";
@@ -95,6 +95,19 @@ interface AppViewProps {
 export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, navigate }: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // HorizonX-style ambience: Off / Wave / Space. Persisted per browser.
+  const [ambience, setAmbience] = useState<Ambience>(() => {
+    if (typeof window === "undefined") return "wave";
+    const saved = window.localStorage.getItem("hx-ambience");
+    return saved === "off" || saved === "space" || saved === "wave" ? saved : "wave";
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("hx-ambience", ambience);
+    } catch {
+      /* storage unavailable — ambience just resets on reload */
+    }
+  }, [ambience]);
   const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
   useEffect(() => { void fetch("/api/campaigns", { cache: "no-store" }).then(async (response) => { if (response.ok) setAccountUsage((await response.json()).usage); }); }, [route]);
 
@@ -194,14 +207,8 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                     >
                       <span className="app-nav-icon">{item.icon}</span>
                       {item.label}
-                      {item.isNew && (
-                        <span className="ml-auto rounded bg-goldsoft px-1.5 py-px text-[10px] font-medium text-gold2">
-                          new
-                        </span>
-                      )}
-                      {item.key === "campaigns" && route === "new" && (
-                        <span className="ml-auto rounded bg-goldsoft px-1.5 py-px text-[10px] font-medium text-gold2">new</span>
-                      )}
+                      {item.isNew && <LiveBadge className="ml-auto">new</LiveBadge>}
+                      {item.key === "campaigns" && route === "new" && <LiveBadge className="ml-auto">new</LiveBadge>}
                     </button>
                   );
                 })}
@@ -233,7 +240,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             <p className="mt-2 text-[11px] text-warning">Plan expired — existing data is still available.</p>
           )}
           {!isMember && (
-            <Button size="sm" className="btn-lime mt-3 w-full rounded-lg" onClick={() => navigate("#/pricing")}>
+            <Button size="sm" className="btn-lime hx-glow mt-3 w-full rounded-lg" onClick={() => navigate("#/pricing")}>
               Manage plan <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           )}
@@ -264,7 +271,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   );
 
   return (
-    <div className="meridian-app flex min-h-screen bg-bgbg">
+    <div className="meridian-app flex min-h-screen bg-bgbg" data-ambience={ambience}>
       {/* Desktop sidebar */}
       <aside className="hidden w-[248px] flex-none border-r border-everline bg-everbg lg:block">
         {sidebar}
@@ -286,7 +293,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </Sheet>
           <MeridianLogo markOnly />
         </div>
-        <Button size="sm" className="btn-lime rounded-full" onClick={() => navigate(isMember ? "#/app/campaigns" : "#/app/new")}>
+        <Button size="sm" className="btn-lime hx-glow rounded-full" onClick={() => navigate(isMember ? "#/app/campaigns" : "#/app/new")}>
           <Plus className="h-3.5 w-3.5" /> Campaign
         </Button>
       </div>
@@ -326,8 +333,9 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 {accountUsage.briefsUsed}/{accountUsage.plan === "unlimited" ? "∞" : accountUsage.briefLimit} briefs
               </span>
             )}
+            <AmbienceToggle value={ambience} onChange={setAmbience} />
             {!isMember && (
-              <Button size="sm" className="h-8 rounded-lg px-3" onClick={() => navigate("#/app/new")}>
+              <Button size="sm" className="hx-glow h-8 rounded-lg px-3" onClick={() => navigate("#/app/new")}>
                 <Plus className="h-3.5 w-3.5" /> New campaign
               </Button>
             )}
@@ -348,7 +356,10 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </div>
         </header>
 
-        <div className="relative pt-16 lg:pt-0">
+        <div className="relative isolate pt-16 lg:pt-0">
+          <div className="hx-aurora" aria-hidden="true">
+            <span className="hx-orb3" />
+          </div>
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
             {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
@@ -503,7 +514,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         <button
           type="button"
           onClick={() => navigate("#/app/new")}
-          className="workspace-action group rounded-2xl border border-goldline bg-goldsoft p-4 text-left transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-ring"
+          className="workspace-action hx-lift group rounded-2xl border border-goldline bg-goldsoft p-4 text-left transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Sparkles className="h-4 w-4 text-gold" />
           <p className="mt-2.5 font-medium tracking-tight">New campaign</p>
@@ -513,7 +524,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         <button
           type="button"
           onClick={() => navigate("#/app/prospects")}
-          className="workspace-action group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+          className="workspace-action hx-lift group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ListChecks className="h-4 w-4 text-inkmuted" />
           <p className="mt-2.5 font-medium tracking-tight">Work your prospects</p>
@@ -523,7 +534,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         <button
           type="button"
           onClick={() => navigate("#/app/integrations")}
-          className="workspace-action group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+          className="workspace-action hx-lift group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Plug className="h-4 w-4 text-inkmuted" />
           <p className="mt-2.5 font-medium tracking-tight">Connect data</p>
@@ -540,7 +551,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
               {plan.name} plan usage
             </p>
             {plan.id === "free" ? (
-              <Button size="sm" onClick={() => navigate("#/checkout?plan=pro")}>
+              <Button size="sm" className="hx-glow" onClick={() => navigate("#/checkout?plan=pro")}>
                 Upgrade to Pro <ArrowUpRight className="h-3.5 w-3.5" />
               </Button>
             ) : (
@@ -588,7 +599,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
                 key={c.id}
                 type="button"
                 onClick={() => navigate(`#/app/campaigns/${c.id}`)}
-                className="glass flex w-full items-center justify-between gap-4 rounded-2xl p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+                className="glass hx-lift flex w-full items-center justify-between gap-4 rounded-2xl p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium tracking-tight">{c.name}</p>
