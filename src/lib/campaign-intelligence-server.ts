@@ -1,7 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { completeResearchWithGateway, llmComplete, tavilySearch, UpstreamError, type RawSearchHit } from "@/lib/llm";
+import { webSearch, type SearchHit } from "@/lib/research/web-search";
+import { isLinkedInHost } from "@/lib/research/urls";
+import { completeResearchWithGateway, llmComplete, UpstreamError } from "@/lib/llm";
 import {
   buyerFields, buyerIcpSchema, confirmedBuyer, recentLeadSignal, sourceLink,
   type BuyerInput, type LeadSignal, type TargetCandidate,
@@ -10,10 +12,6 @@ import {
 const DAY = 86_400_000;
 export const callableOutcome = { OR: [{ outcome: null }, { outcome: { not: "not_a_fit" } }] } as const;
 
-function isLinkedIn(host: string) {
-  return /(^|\.)linkedin\.com$|(^|\.)lnkd\.in$/i.test(host);
-}
-
 export function publicWebsite(input: string) {
   try {
     const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(input) ? input : `https://${input}`);
@@ -21,7 +19,7 @@ export function publicWebsite(input: string) {
     if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.port ||
         !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ||
         /\.(?:local|internal|localhost|test|invalid|example|onion|arpa|corp|home|lan)$/.test(host) ||
-        isLinkedIn(host)) return null;
+        isLinkedInHost(host)) return null;
     return url.origin;
   } catch { return null; }
 }
@@ -34,7 +32,7 @@ function modelJson(raw: string): unknown {
 }
 
 const hostKey = (host: string) => host.toLowerCase().replace(/^www\./, "");
-const documentText = (hit: RawSearchHit) => `${hit.name} ${hit.snippet}`;
+const documentText = (hit: SearchHit) => `${hit.name} ${hit.snippet}`;
 const normalize = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const containsFacts = (text: string, phrase: string) => {
   const term = normalize(phrase);
@@ -48,24 +46,6 @@ function logWebsiteIcpFailure(step: string, error: unknown) {
     step,
     error: error instanceof Error ? error.name : "UnknownError",
     status: error instanceof UpstreamError ? error.status : undefined,
-  });
-}
-
-async function extractWebsitePages(website: string) {
-  const apiKey = process.env.TAVILY_API_KEY;
-  if (!apiKey) throw new UpstreamError("Website research is not configured", 503);
-  const paths = ["/", "/pricing", "/about", "/product"];
-  // Tavily fetches the public pages. Meridian never connects to a user-specified address.
-  const response = await fetch("https://api.tavily.com/extract", {
-    method: "POST", headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ urls: paths.map((path) => website + path), extract_depth: "basic", timeout: 10 }),
-    signal: AbortSignal.timeout(13_000),
-  });
-  if (!response.ok) throw new UpstreamError("Website extraction unavailable", response.status);
-  const body = z.object({ results: z.array(z.unknown()).max(20) }).parse(await response.json());
-  return body.results.flatMap((row) => {
-    const page = z.object({ url: sourceLink, raw_content: z.string() }).safeParse(row);
-    return page.success ? [{ url: page.data.url, text: page.data.raw_content }] : [];
   });
 }
 
@@ -96,26 +76,15 @@ async function websiteEvidence(website: string) {
   const host = hostKey(new URL(website).hostname);
   const sufficient = (pages: { text: string }[]) => pages.reduce((size, page) => size + page.text.length, 0) >= 220;
   let serviceError: unknown;
-  let tavilyUnavailable = false;
-  const extracted = await extractWebsitePages(website).catch((error) => {
-    logWebsiteIcpFailure("tavily_extract", error);
+  const hits = await webSearch(`site:${host} product services solutions customers use cases`, {
+    prospect: { website }, sitePaths: ["/pricing", "/about", "/product"], limit: 12,
+  }).catch(error => {
+    logWebsiteIcpFailure("web_search", error);
     serviceError = error;
-    tavilyUnavailable = error instanceof UpstreamError && [401, 403, 429, 432, 503].includes(error.status);
     return [];
   });
-  let pages = usableWebsitePages(extracted, host);
+  let pages = usableWebsitePages(hits.map(hit => ({ url: hit.url, text: hit.snippet })), host);
   if (sufficient(pages)) return pages;
-
-  if (!tavilyUnavailable) {
-    const hits = await tavilySearch(`site:${host} product services solutions customers use cases`, 5, null, 7_000, { includeDomains: [host] })
-      .catch((error) => {
-        logWebsiteIcpFailure("tavily_search", error);
-        serviceError = error;
-        return [];
-      });
-    pages = usableWebsitePages([...pages, ...hits.map((hit) => ({ url: hit.url, text: hit.snippet }))], host);
-    if (sufficient(pages)) return pages;
-  }
 
   const homepage = await readPublicHomepage(website).catch((error) => {
     logWebsiteIcpFailure("public_homepage_reader", error);
@@ -203,11 +172,11 @@ const proposed = z.object({
   phone: z.string().trim().min(7).max(60).nullish(),
 });
 
-export function checkedCandidate(raw: z.infer<typeof proposed>, hits: RawSearchHit[], website: string, id: string): TargetCandidate | null {
+export function checkedCandidate(raw: z.infer<typeof proposed>, hits: SearchHit[], website: string, id: string): TargetCandidate | null {
   const domain = hostKey(new URL(website).hostname);
-  const official = (hit: RawSearchHit) => hostKey(new URL(hit.url).hostname) === domain;
+  const official = (hit: SearchHit) => hostKey(new URL(hit.url).hostname) === domain;
   // Only accept sources that actually name the person and state the job title.
-  const cited = raw.refs.map((index) => hits[index]).filter((hit): hit is RawSearchHit =>
+  const cited = raw.refs.map((index) => hits[index]).filter((hit): hit is SearchHit =>
     !!hit && !!publicWebsite(hit.url) && containsFacts(documentText(hit), raw.name) &&
     containsFacts(documentText(hit), raw.title) &&
     (official(hit) || (containsFacts(documentText(hit), raw.company) && documentText(hit).toLowerCase().includes(domain))));
@@ -234,10 +203,10 @@ export function checkedCandidate(raw: z.infer<typeof proposed>, hits: RawSearchH
 
 export async function targetCandidates(website: string, context: string, feedback: string, headers: Headers) {
   const domain = new URL(website).hostname;
-  const options = { excludeDomains: ["linkedin.com", "lnkd.in"] };
+  const options = { limit: 8 };
   const searches = await Promise.allSettled([
-    tavilySearch(`site:${domain} team leadership executives ${context.match(/Personas: ([^;]+)/)?.[1]?.slice(0, 120) ?? ""}`, 8, null, 9000, options),
-    tavilySearch(`${domain} leadership team executives people buyer contacts about company`, 8, null, 9000, options),
+    webSearch(`site:${domain} team leadership executives ${context.match(/Personas: ([^;]+)/)?.[1]?.slice(0, 120) ?? ""}`, options),
+    webSearch(`${domain} leadership team executives people buyer contacts about company`, options),
   ]);
   if (searches.every((s) => s.status === "rejected")) throw new Error("Target account search unavailable");
   const hits = [...new Map(searches.flatMap((s) => s.status === "fulfilled" ? s.value : [])
@@ -261,7 +230,7 @@ export async function targetCandidates(website: string, context: string, feedbac
   });
 }
 
-export function signalFromHits(hits: RawSearchHit[], name: string, company: string): LeadSignal | undefined {
+export function signalFromHits(hits: SearchHit[], name: string, company: string): LeadSignal | undefined {
   const kinds = [
     ["funding", /\b(funding|raised|series [a-e]|investment round)\b/i],
     ["expansion", /\b(expands?|expansion|new office|opens? a)\b/i],

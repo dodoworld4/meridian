@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { researchProspect, tierForScore } from "@/lib/ai";
+import { tierForScore } from "@/lib/ai";
+import { researchProspect } from "@/lib/research";
 import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
@@ -59,9 +60,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
     const context = buyerContext(prospect.campaign.brief, prospect.campaign.buyerIcp);
     const learned = await rejectionContext(prospect.campaignId);
-    const brief = await researchProspect(prospect, applyConfirmedBuyer(icp, prospect.campaign.buyerIcp), [learned, context].filter(Boolean).join("\n"), (system, prompt) =>
-      completeResearchWithGateway(system, prompt, req.headers)
-    );
+    const brief = await researchProspect({ ...prospect, icp: applyConfirmedBuyer(icp, prospect.campaign.buyerIcp) }, {
+      sellerContext: [learned, context].filter(Boolean).join("\n"),
+      complete: (system, prompt) => completeResearchWithGateway(system, prompt, req.headers),
+    });
     const updated = await db.prospect.update({
       where: { id },
       data: {

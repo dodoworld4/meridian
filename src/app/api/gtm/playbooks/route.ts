@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { chatJson } from "@/lib/ai";
-import { tavilySearch } from "@/lib/llm";
+import { webSearch } from "@/lib/research/web-search";
 import { guard } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
   if (!playbook) return NextResponse.json({ error: "Playbook not found." }, { status: 404 });
   try {
     const [hits, accounts] = await Promise.all([
-      tavilySearch(playbook.query, 10, 31),
+      webSearch(playbook.query, { limit: 10, recencyDays: 31 }),
       db.prospect.findMany({
         where: { campaign: { userId: user.id }, company: { not: null } },
         distinct: ["company"],

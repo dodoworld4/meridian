@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "bun run db:up && next dev -p 3000 2>&1 | tee dev.log",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && next build && node scripts/apply-production-migrations.cjs",
     "start": "NODE_ENV=production bun .next/standalone/server.js 2>&1 | tee server.log",
     "postinstall": "prisma generate",
     "lint": "eslint .",

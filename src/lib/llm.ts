@@ -6,11 +6,12 @@
 /*   ANTHROPIC_API_KEY  -> Claude  (model: LLM_MODEL, default below)   */
 /*   DEEPSEEK_API_KEY   -> DeepSeek (OpenAI-compatible)                */
 /*   OPENAI_API_KEY     -> OpenAI-compatible (LLM_BASE_URL to override)  */
-/* Search: TAVILY_API_KEY                                              */
 /* ------------------------------------------------------------------ */
 
 import { lookup } from "node:dns/promises";
 import net from "node:net";
+import { hasWebSearch } from "@/lib/research/settings";
+import { isLinkedInHost } from "@/lib/research/urls";
 
 type Provider = "gemini" | "groq" | "anthropic" | "deepseek" | "openai";
 
@@ -36,7 +37,7 @@ function pickProvider(): Provider | null {
 
 export function aiConfigured(): { llm: boolean; search: boolean; provider: Provider | null; providers: Provider[] } {
   const providers = availableProviders();
-  return { llm: providers.length > 0, search: Boolean(process.env.TAVILY_API_KEY), provider: providers[0] ?? null, providers };
+  return { llm: providers.length > 0, search: hasWebSearch(), provider: providers[0] ?? null, providers };
 }
 
 export class UpstreamError extends Error {
@@ -181,49 +182,6 @@ export async function completeResearchWithGateway(system: string, user: string, 
   return content;
 }
 
-/* ---------------- Web search (Tavily) ---------------- */
-
-export interface RawSearchHit {
-  url: string;
-  name: string;
-  snippet: string;
-  host_name: string;
-  date: string;
-}
-
-export async function tavilySearch(query: string, num = 8, recencyDays?: number | null, timeoutMs = 20_000, options?: { includeDomains?: string[]; excludeDomains?: string[]; topic?: "news" }): Promise<RawSearchHit[]> {
-  const key = process.env.TAVILY_API_KEY;
-  if (!key) throw new UpstreamError("TAVILY_API_KEY is not set.", 500);
-  const body: Record<string, unknown> = {
-    query,
-    max_results: Math.min(Math.max(num, 1), 10),
-    search_depth: "basic",
-    include_answer: false,
-    ...(options?.includeDomains && { include_domains: options.includeDomains }),
-    ...(options?.excludeDomains && { exclude_domains: options.excludeDomains }),
-    ...(options?.topic && { topic: options.topic }),
-  };
-  if (recencyDays) {
-    body.time_range = recencyDays <= 7 ? "week" : recencyDays <= 31 ? "month" : "year";
-  }
-  const res = await fetchWithTimeout(
-    "https://api.tavily.com/search",
-    { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: JSON.stringify(body) },
-    timeoutMs
-  );
-  if (!res.ok) throw new UpstreamError(`tavily ${res.status}: ${(await res.text()).slice(0, 200)}`, res.status);
-  const data = (await res.json()) as { results?: Array<{ url: string; title?: string; content?: string; published_date?: string }> };
-  return (data.results || []).map((r) => {
-    let host = "";
-    try {
-      host = new URL(r.url).hostname.replace(/^www\./, "");
-    } catch {
-      /* ignore */
-    }
-    return { url: r.url, name: r.title || "", snippet: r.content || "", host_name: host, date: r.published_date || "" };
-  });
-}
-
 /* ---------------- Page reader (SSRF-safe) ---------------- */
 
 function isPrivateIp(ip: string): boolean {
@@ -252,6 +210,7 @@ export async function readPageHtml(url: string, timeoutMs = 8000): Promise<strin
     let current = new URL(url);
     // Follow redirects manually so every hop is checked against private ranges.
     for (let hop = 0; hop < 4; hop++) {
+      if (isLinkedInHost(current.hostname)) return null;
       if (current.protocol !== "http:" && current.protocol !== "https:") return null;
       if (current.port && !["80", "443"].includes(current.port)) return null;
       const addrs = await lookup(current.hostname, { all: true });

@@ -46,6 +46,14 @@ interface Props {
 
 export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged, onPhoneImported }: Props) {
   const brief = useMemo(() => parseBrief(prospect?.briefJson || null), [prospect?.briefJson]);
+  const citations = (field: string) => brief?.claimCitations?.[field]?.flatMap(({ claim, sourceUrls }) =>
+    sourceUrls.filter(url => /^https?:\/\//i.test(url)).map(url => ({ claim, url })))
+    .map(({ claim, url }, index) => (
+      <a key={index} href={url} target="_blank" rel="noopener noreferrer"
+        className="ml-2 text-xs text-gold underline" title={claim} aria-label={`Source ${index + 1} for ${claim}`}>
+        Source {index + 1}
+      </a>
+    ));
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
   // Load the pipeline timeline each time a prospect is opened
@@ -160,7 +168,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               <section>
                 <SectionTitle icon={<TrendingUp className="h-3.5 w-3.5" />} label="WHY CALL THEM NOW" />
                 <div className="mt-2.5 rounded-xl border border-goldline bg-goldsoft p-4">
-                  <p className="text-sm leading-relaxed text-ink">{brief.whyCallNow}</p>
+                  <p className="text-sm leading-relaxed text-ink">{brief.whyCallNow}{citations("whyCallNow")}</p>
                 </div>
               </section>
 
@@ -173,7 +181,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                       <Badge variant="outline" className="mb-2 border-line font-mono text-[9px] uppercase tracking-wider text-inkfaint">
                         {opener.type || "opener"}
                       </Badge>
-                      <p className="text-sm leading-relaxed text-inkmuted">&ldquo;{opener.text}&rdquo;</p>
+                      <p className="text-sm leading-relaxed text-inkmuted">&ldquo;{opener.text}&rdquo;{citations(`callOpeners.${i}`)}</p>
                       <div className="absolute right-3 top-3 opacity-60 transition-opacity group-hover:opacity-100">
                         <CopyButton text={opener.text} label="opener" />
                       </div>
@@ -185,7 +193,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               {/* Pitch angle */}
               <section>
                 <SectionTitle icon={<MessageSquareQuote className="h-3.5 w-3.5" />} label="REASON TO PITCH / ANGLE" />
-                <p className="mt-2.5 text-sm leading-relaxed text-inkmuted">{brief.pitchAngle}</p>
+                <p className="mt-2.5 text-sm leading-relaxed text-inkmuted">{brief.pitchAngle}{citations("pitchAngle")}</p>
               </section>
 
               {/* Icebreakers */}
@@ -194,7 +202,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                 <div className="mt-2.5 grid gap-2">
                   {brief.icebreakers.map((ice, i) => (
                     <div key={i} className="flex items-start justify-between gap-3 rounded-lg border border-line px-3.5 py-2.5">
-                      <p className="text-sm text-inkmuted">{ice}</p>
+                      <p className="text-sm text-inkmuted">{ice}{citations(`icebreakers.${i}`)}</p>
                       <CopyButton text={ice} label="icebreaker" />
                     </div>
                   ))}
@@ -286,13 +294,22 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                 </div>
               </section>
 
+              {!!brief.questionsToAsk?.length && (
+                <section>
+                  <SectionTitle icon={<ListChecks className="h-3.5 w-3.5" />} label="QUESTIONS TO ASK" />
+                  <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-sm text-inkmuted">
+                    {brief.questionsToAsk.map((question, i) => <li key={i}>{question}{citations(`questionsToAsk.${i}`)}</li>)}
+                  </ul>
+                </section>
+              )}
+
               {/* Best time + next steps */}
               <section className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-line p-4">
                   <p className="mono-label flex items-center gap-2 text-[9px]">
                     <Clock className="h-3 w-3 text-gold" /> BEST TIME TO CALL
                   </p>
-                  <p className="mt-2 text-sm text-inkmuted">{brief.bestTimeToCall}</p>
+                  <p className="mt-2 text-sm text-inkmuted">{brief.bestTimeToCall}{citations("bestTimeToCall")}</p>
                 </div>
                 <div className="rounded-xl border border-line p-4">
                   <p className="mono-label flex items-center gap-2 text-[9px]">
