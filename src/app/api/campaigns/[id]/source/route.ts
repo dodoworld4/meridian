@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { analyzeIcp, generateProspects } from "@/lib/ai";
+import { analyzeIcp } from "@/lib/ai";
+import { sourceCampaignLeads } from "@/lib/campaign-leads";
 import type { IcpAnalysis } from "@/lib/types";
 import { sourceCountSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
-import { logAudit, logActivity, AUDIT } from "@/lib/audit";
-import type { Prospect } from "@prisma/client";
-import { applyConfirmedBuyer, buyerContext } from "@/lib/campaign-intelligence";
+import { logAudit, AUDIT } from "@/lib/audit";
+import { applyConfirmedBuyer, buyerContext, confirmedBuyer } from "@/lib/campaign-intelligence";
+import { parseFiltersJson } from "@/lib/filters";
 import { rejectionContext } from "@/lib/campaign-intelligence-server";
 
 export const runtime = "nodejs";
@@ -45,14 +46,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
     }
     const learned = await rejectionContext(id);
-    if (!icp || !icp.searchQueries?.length || learned) {
+    if (confirmedBuyer(campaign.buyerIcp)) {
+      icp = applyConfirmedBuyer(icp, campaign.buyerIcp);
+    } else if (!icp || !icp.searchQueries?.length || !icp.targetIndustries?.length || learned) {
       const context = buyerContext(campaign.brief, campaign.buyerIcp);
-      const fresh = await analyzeIcp(campaign.name, [context, learned].filter(Boolean).join("\n"), null, req.headers);
+      const fresh = await analyzeIcp(campaign.name, [context, learned].filter(Boolean).join("\n"), parseFiltersJson(campaign.filtersJson), req.headers);
       if (fresh) icp = fresh;
       if (!icp) {
         return NextResponse.json({ error: "The research provider could not process your brief. Please retry shortly." }, { status: 502 });
       }
       // Keep the lightweight web query plan separate from full campaign analysis.
+    }
+    if (!icp) {
+      return NextResponse.json({ error: "The campaign needs an ICP before sourcing." }, { status: 422 });
     }
 
     // Dedupe against existing prospects (name+company, and email when present)
@@ -61,72 +67,47 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       select: { name: true, company: true, email: true },
     });
     const keys = new Set(existing.map((p) => `${p.name}|${p.company}`.toLowerCase().trim()));
-    const emails = new Set(existing.map((p) => (p.email || "").toLowerCase().trim()).filter(Boolean));
 
     icp = applyConfirmedBuyer(icp, campaign.buyerIcp) ?? icp;
-    const finalCandidates = await generateProspects(icp, requested, keys, req.headers, learned);
+    const finalCandidates = await sourceCampaignLeads(icp, requested, keys, req.headers, learned, parsed.data.offset ?? 0);
     if (finalCandidates.length === 0) {
       return NextResponse.json(
-        { error: "No matching prospects surfaced from the web results. Try broadening the industries, job titles or target region." },
-        { status: 502 }
+        { error: "No new named contacts could be supported by public sources for this targeting. Try a different buyer title or region." },
+        { status: 422 }
       );
     }
 
-    const created: Prospect[] = [];
-    for (const c of finalCandidates) {
-      const email = c.email?.slice(0, 160) || null;
-      // A verified public email is useful enrichment, not a prerequisite
-      // for saving a real prospect found in public web sources.
-      if (email && emails.has(email.toLowerCase())) continue;
-      if (email) emails.add(email.toLowerCase());
-      const whyNote = c.whyMatch ? `Why matched: ${c.whyMatch}` : "";
-      const sourceNote = c.emailSource ? `Public email found via ${c.emailSource}` : "";
-      const prospect = await db.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${id} FOR UPDATE`;
-        const existingProspect = await tx.prospect.findFirst({
-          where: {
-            campaignId: id,
-            OR: [
-              { name: { equals: c.name.slice(0, 120), mode: "insensitive" }, company: { equals: c.company.slice(0, 160), mode: "insensitive" } },
-              ...(email ? [{ email: { equals: email, mode: "insensitive" as const } }] : []),
-            ],
-          },
-          select: { id: true },
-        });
-        if (existingProspect) return "duplicate" as const;
-        return tx.prospect.create({
-        data: {
-          campaignId: id,
-          name: c.name.slice(0, 120),
-          title: c.title?.slice(0, 160) || null,
-          company: c.company.slice(0, 160),
-          location: c.location?.slice(0, 120) || null,
-          industry: c.industry?.slice(0, 120) || null,
-          companySize: c.companySize?.slice(0, 60) || null,
-          website: c.website?.slice(0, 200) || null,
-          linkedinUrl: c.linkedinUrl?.slice(0, 300) || null,
-          email,
-          source: "ai",
-          sourceUrl: c.sourceUrl || null,
-          status: "new",
-          score: 0,
-          tier: "pending",
-          notes: [whyNote, sourceNote, c.sourceUrl ? `Source: ${c.sourceUrl}` : "", c.website ? `Company website: ${c.website}` : "", !email ? "Email not publicly verified" : ""].filter(Boolean).join(" — ") || null,
-        },
-        });
+    const created = await db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${id} FOR UPDATE`;
+      const current = await tx.prospect.findMany({ where: { campaignId: id }, select: { name: true, company: true, email: true } });
+      const names = new Set(current.map(p => `${p.name}|${p.company}`.toLowerCase().trim()));
+      const usedEmails = new Set(current.flatMap(p => p.email ? [p.email.toLowerCase()] : []));
+      const data = finalCandidates.flatMap(c => {
+        const key = `${c.name}|${c.company}`.toLowerCase().trim();
+        const email = c.email?.slice(0, 160) || null;
+        if (names.has(key) || (email && usedEmails.has(email.toLowerCase()))) return [];
+        names.add(key);
+        if (email) usedEmails.add(email.toLowerCase());
+        return [{
+          campaignId: id, name: c.name.slice(0, 120), title: c.title?.slice(0, 160) || null,
+          company: c.company.slice(0, 160), location: c.location?.slice(0, 120) || null,
+          industry: c.industry?.slice(0, 120) || null, companySize: c.companySize?.slice(0, 60) || null,
+          website: c.website?.slice(0, 200) || null, email, source: "ai", sourceUrl: c.sourceUrl || null,
+          evidence: c.whyMatch || null,
+          notes: [c.whyMatch && `Why matched: ${c.whyMatch}`, c.sourceUrl && `Source: ${c.sourceUrl}`,
+            c.website && `Company website: ${c.website}`, !email && "Email not publicly verified"].filter(Boolean).join(" — "),
+        }];
       });
-      if (prospect === "duplicate") continue;
-      await logActivity(
-        prospect.id,
-        id,
-        user.id,
-        "created",
-        `Sourced by AI web research${email ? " with public email" : ""}${c.whyMatch ? ` — ${c.whyMatch.slice(0, 160)}` : ""}`
-      );
-      created.push(prospect);
-    }
+      if (!data.length) return [];
+      const rows = await tx.prospect.createManyAndReturn({ data });
+      await tx.activityEvent.createMany({ data: rows.map(p => ({
+        prospectId: p.id, campaignId: id, userId: user.id, type: "created", message: "Sourced by AI web research",
+      })) });
+      return rows;
+    }, { timeout: 12000 });
 
-    const mix = campaign.sourceMix ? `${campaign.sourceMix}, ai` : "ai";
+    const mix = campaign.sourceMix?.split(",").map(s => s.trim()).includes("ai")
+      ? campaign.sourceMix : campaign.sourceMix ? `${campaign.sourceMix}, ai` : "ai";
     await db.campaign.update({ where: { id }, data: { sourceMix: mix, status: "active" } });
     await logAudit(user.id, AUDIT.CAMPAIGN_AI_SOURCED, `${campaign.name}: ${created.length} leads`, req);
     return NextResponse.json({
@@ -138,6 +119,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
   } catch (err) {
     console.error("source error", err);
-    return NextResponse.json({ error: "AI sourcing failed. Please try again." }, { status: 500 });
+    const message = err instanceof Error && /^(Web search unavailable|Lead extraction is unavailable|Lead extraction returned an invalid response)/.test(err.message)
+      ? err.message : "AI sourcing failed. Please try again.";
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }

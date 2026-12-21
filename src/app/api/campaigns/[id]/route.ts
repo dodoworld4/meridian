@@ -7,6 +7,8 @@ import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
 import { accountForUser } from "@/lib/account";
 import { withWebsiteSources } from "@/lib/campaign-intelligence-server";
+import { applyConfirmedBuyer, confirmedBuyer } from "@/lib/campaign-intelligence";
+import { campaignDescription } from "@/lib/campaign-description";
 import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
@@ -82,7 +84,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     /* Re-analysis is only needed when the targeting actually changed — a
        rename must not destroy a good ICP analysis. */
     if (briefChanged || filtersChanged || body.buyerIcp) data.icpJson = null;
-    if (body.buyerIcp) data.buyerIcp = await withWebsiteSources(body.buyerIcp, campaign.buyerIcp);
+    if (body.buyerIcp) {
+      const buyer = await withWebsiteSources(body.buyerIcp, campaign.buyerIcp);
+      data.buyerIcp = buyer;
+      const notes = (body.brief ?? campaign.brief).split(/\nTargeting filters selected in Meridian:/)[0].trim();
+      const clean = body.filters ? normalizeFilters(body.filters) : parseFiltersJson(campaign.filtersJson) ?? normalizeFilters(null);
+      data.brief = composeBrief(clean, campaignDescription(notes, buyer));
+      data.icpJson = JSON.stringify(applyConfirmedBuyer(null, buyer));
+    } else if (briefChanged && confirmedBuyer(campaign.buyerIcp)) {
+      const clean = body.filters ? normalizeFilters(body.filters) : parseFiltersJson(campaign.filtersJson) ?? normalizeFilters(null);
+      data.brief = composeBrief(clean, campaignDescription((body.brief ?? "").split(/\nTargeting filters selected in Meridian:/)[0], campaign.buyerIcp));
+    }
     const updated = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
       if (campaign.status === "archived" && body.status && body.status !== "archived") {

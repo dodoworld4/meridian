@@ -901,7 +901,7 @@ function AddLeadsDialog({
     try {
       const res = await api.sourceLeads(campaignId, aiCount);
       await onDone();
-      toast({ title: `${res.found} AI-sourced leads added`, description: "Choose Research on a lead to create its brief. Discovery alone does not run research." });
+      toast({ title: `${res.found} AI-sourced leads added`, description: res.warning || "Choose Research on a lead to create its brief. Discovery alone does not run research." });
       onOpenChange(false);
     } catch (err) {
       toast({ title: "AI sourcing failed", description: err instanceof Error ? err.message : "", variant: "destructive" });

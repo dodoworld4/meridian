@@ -78,9 +78,11 @@ export function applyConfirmedBuyer(icp: IcpAnalysis | null, value: unknown): Ic
   const buyer = confirmedBuyer(value);
   if (!buyer) return icp;
   return {
-    marketSummary: icp?.marketSummary ?? "",
+    marketSummary: icp?.marketSummary || [buyer.targetIndustries.join(", "), buyer.companySize, buyer.targetRegions.join(", ")].filter(Boolean).join(" · "),
     pitchAngle: icp?.pitchAngle ?? buyer.productSummary,
-    searchQueries: icp?.searchQueries ?? [],
+    searchQueries: icp?.searchQueries?.length ? icp.searchQueries : [
+      [...buyer.targetRegions.slice(0, 2), ...buyer.targetIndustries.slice(0, 2), ...buyer.targetTitles.slice(0, 2), "leadership team"].join(" "),
+    ],
     discoveryQuestions: icp?.discoveryQuestions ?? [],
     productSummary: buyer.productSummary,
     targetIndustries: buyer.targetIndustries,

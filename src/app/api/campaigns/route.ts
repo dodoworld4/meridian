@@ -7,7 +7,8 @@ import { composeBrief, normalizeFilters, parseFiltersJson } from "@/lib/filters"
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
 import { withWebsiteSources } from "@/lib/campaign-intelligence-server";
-import { inCallList } from "@/lib/campaign-intelligence";
+import { inCallList, applyConfirmedBuyer } from "@/lib/campaign-intelligence";
+import { campaignDescription } from "@/lib/campaign-description";
 
 export const runtime = "nodejs";
 
@@ -70,13 +71,14 @@ export async function POST(req: NextRequest) {
     /* The composed brief (structured filters + optional free-form notes) is stored in
        Campaign.brief so every downstream consumer (ICP analysis, sourcing, research,
        Apollo/Lusha sync) keeps consuming the exact same field with zero changes. */
-    const composedBrief = composeBrief(cleanFilters, brief) || brief.trim();
     const confirmed = buyerIcp ? await withWebsiteSources(buyerIcp) : undefined;
+    const composedBrief = composeBrief(cleanFilters, campaignDescription(brief, confirmed)) || brief.trim();
+    const analysis = applyConfirmedBuyer(null, confirmed);
     const campaign = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
       const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
       if (membership.plan !== "unlimited" && count >= membership.limits.campaigns) return null;
-      return tx.campaign.create({ data: { userId: user.id, accountId: membership.account.id, name, brief: composedBrief, filtersJson: JSON.stringify(cleanFilters), buyerIcp: confirmed } });
+      return tx.campaign.create({ data: { userId: user.id, accountId: membership.account.id, name, brief: composedBrief, filtersJson: JSON.stringify(cleanFilters), buyerIcp: confirmed, ...(analysis && { icpJson: JSON.stringify(analysis) }) } });
     });
     if (!campaign) return NextResponse.json({ error: `Your ${membership.plan} plan allows ${membership.limits.campaigns} active campaigns. Upgrade or archive one to continue.`, upgrade: true }, { status: 402 });
     await logAudit(user.id, AUDIT.CAMPAIGN_CREATED, campaign.name, req);

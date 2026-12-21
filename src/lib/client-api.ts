@@ -518,11 +518,26 @@ export const api = {
       "/api/campaigns/parse-brief",
       { method: "POST", body: JSON.stringify({ text }) }
     ),
-  sourceLeads: (id: string, count: number) =>
-    request<{ prospects: ProspectDto[]; found: number; requested: number; planLimit: number }>(`/api/campaigns/${id}/source`, {
-      method: "POST",
-      body: JSON.stringify({ count }),
-    }),
+  sourceLeads: async (id: string, count: number) => {
+    const prospects: ProspectDto[] = [];
+    let warning: string | undefined;
+    for (let round = 0; round < 8 && prospects.length < count; round++) {
+      try {
+        const batch = await request<{ prospects: ProspectDto[]; found: number; requested: number; planLimit: number }>(`/api/campaigns/${id}/source`, {
+          method: "POST",
+          body: JSON.stringify({ count: Math.min(12, count - prospects.length), offset: round * 12 }),
+        });
+        prospects.push(...batch.prospects);
+        if (!batch.found) break;
+      } catch (error) {
+        if (!prospects.length) throw error;
+        warning = error instanceof Error ? error.message : "The remaining search could not finish.";
+        break;
+      }
+    }
+    if (prospects.length < count && !warning) warning = "Public sources supported fewer contacts than requested.";
+    return { prospects, found: prospects.length, requested: count, planLimit: 75, warning };
+  },
   importRows: importLeadRows,
   researchBatch: (id: string, prospectIds?: string[]) =>
     request<{ researched: number; results: { id: string; name: string; score: number; tier: string; ok: boolean; error?: string }[]; remaining: number }>(

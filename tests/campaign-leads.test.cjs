@@ -1,0 +1,62 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const ts = require("typescript");
+
+function load(file, mocks = {}) {
+  const input = fs.readFileSync(path.join(__dirname, "../src/lib", file + ".ts"), "utf8");
+  const js = ts.transpileModule(input, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const module = { exports: {} };
+  const localRequire = name => name in mocks ? mocks[name] : require(name);
+  new Function("require", "module", "exports", js)(localRequire, module, module.exports);
+  return module.exports;
+}
+
+const urls = load("research/urls");
+const icp = {
+  productSummary: "Sales intelligence software", targetIndustries: ["SaaS"], targetRegions: ["United States"],
+  targetTitles: ["VP Sales"], companySize: "50-200 employees", buyingSignals: ["hiring"],
+};
+const accountHit = { name: "Acme leadership", snippet: "Acme is a software company.", url: "https://acme.com/about", host: "acme.com", date: "" };
+const personHit = { name: "Jane Smith, VP Sales at Acme", snippet: "Jane Smith is VP Sales at Acme.", url: "https://acme.com/team", host: "acme.com", date: "" };
+
+test("discovers an account then finds an evidenced contact without requiring size or hiring proof", async () => {
+  let calls = 0;
+  const leads = load("campaign-leads", {
+    "server-only": {}, "./research/urls": urls,
+    "./research/web-search": { webSearch: async query => query.includes('"Acme"') ? [personHit] : [accountHit] },
+    "./ai": { discoveryJson: async () => ++calls === 1
+      ? { accounts: [{ company: "Acme", refs: [0] }], people: [] }
+      : { accounts: [], people: [{ name: "Jane Smith", title: "VP Sales", company: "Acme", refs: [0], reason: "Relevant sales leader", fit: "uncertain" }] } },
+  });
+  const result = await leads.sourceCampaignLeads(icp, 10, new Set(), new Headers());
+  assert.equal(result.length, 1);
+  assert.equal(result[0].sourceUrl, personHit.url);
+  assert.match(result[0].whyMatch, /unverified/);
+  assert.notDeepEqual(leads.leadSearchQueries(icp), leads.leadSearchQueries(icp, 12));
+});
+
+test("rejects invented and duplicate contacts", async () => {
+  const leads = load("campaign-leads", {
+    "server-only": {}, "./research/urls": urls,
+    "./research/web-search": { webSearch: async () => [personHit] },
+    "./ai": { discoveryJson: async () => ({ accounts: [], people: [
+      { name: "Invented Person", title: "VP Sales", company: "Acme", refs: [0], reason: "Fit", fit: "supported" },
+      { name: "Jane Smith", title: "VP Sales", company: "Acme", refs: [0], reason: "Fit", fit: "supported" },
+    ] }) },
+  });
+  assert.equal((await leads.sourceCampaignLeads(icp, 10, new Set(["jane smith|acme"]), new Headers())).length, 0);
+});
+
+test("website campaign descriptions retain the reviewed ICP and do not duplicate it on edits", () => {
+  const intelligence = load("campaign-intelligence");
+  const { campaignDescription } = load("campaign-description", { "./campaign-intelligence": intelligence });
+  const buyer = { website: "https://seller.com", sources: [], productSummary: "Sales intelligence software",
+    targetIndustries: ["SaaS"], targetRegions: ["United States"], targetTitles: ["VP Sales"],
+    companySize: "50-200 employees", painPoints: ["Manual research"], buyingSignals: ["Hiring"] };
+  const brief = campaignDescription("Our launch", buyer);
+  assert.match(brief, /Buyer titles: VP Sales/);
+  assert.match(brief, /Offer: Sales intelligence software/);
+  assert.equal(campaignDescription(brief, buyer), brief);
+});

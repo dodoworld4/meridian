@@ -20,7 +20,7 @@ export function publicWebsite(input: string) {
         !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ||
         /\.(?:local|internal|localhost|test|invalid|example|onion|arpa|corp|home|lan)$/.test(host) ||
         isLinkedInHost(host)) return null;
-    return url.origin;
+    return url.origin + (url.pathname === "/" ? "" : url.pathname.replace(/\/+$/, ""));
   } catch { return null; }
 }
 
@@ -62,7 +62,7 @@ function usableWebsitePages(rows: { url: string; text: string }[], host: string)
 
 async function readPublicHomepage(website: string) {
   // Send only the validated public origin. The reader handles DNS and fetching.
-  const response = await fetch(`https://r.jina.ai/${website}/`, {
+  const response = await fetch(`https://r.jina.ai/${website}`, {
     headers: { accept: "application/json", "x-timeout": "8", "x-token-budget": "12000" },
     redirect: "error",
     signal: AbortSignal.timeout(10_000),

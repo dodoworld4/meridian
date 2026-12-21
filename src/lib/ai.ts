@@ -1,4 +1,5 @@
 import { completeResearchWithGateway, llmComplete, readPageHtml } from "@/lib/llm";
+import { z } from "zod";
 import { recentLeadSignal } from "@/lib/campaign-intelligence";
 import { signalFromHits, signalPoints } from "@/lib/campaign-intelligence-server";
 import type { IcpAnalysis, ProspectCandidate, ResearchBrief, ResearchClaimCitation } from "@/lib/types";
@@ -203,11 +204,25 @@ export async function analyzeIcp(
   }
   const user = `Campaign: "${campaignName}"\n\nThe user's business description:\n"""\n${brief.slice(0, 4000)}\n"""${filterBlock}`;
   if (headers) {
-    const target = brief.split(/\b(?:to|for)\s+(?!\d)/i)[1] || brief;
-    const focus = target.split(/\s+(?:at|who|with|that)\s+/i)[0].slice(0,90);
-    const region = /\bindian?\b/i.test(target) ? "India" : "";
-    const queries = discoveryQueries(brief);
-    return {productSummary: brief, marketSummary: target, targetIndustries: [], targetTitles: [focus], targetRegions: region ? [region] : [], companySize: "", buyingSignals: [], painPoints: [], pitchAngle: "", discoveryQuestions: [], searchQueries: queries};
+    const strings = z.array(z.string().trim().min(1).max(500)).max(20);
+    const schema = z.object({
+      productSummary: z.string().min(1), marketSummary: z.string(), targetIndustries: strings,
+      targetTitles: strings, targetRegions: strings, companySize: z.string(), buyingSignals: strings,
+      painPoints: strings, pitchAngle: z.string(), discoveryQuestions: strings, searchQueries: strings,
+    });
+    const parsed = await discoveryJson<unknown>(ICP_SYSTEM, user, headers, 14000);
+    const valid = schema.safeParse(parsed);
+    if (valid.success) return valid.data;
+    // Preserve explicit targeting if the model is temporarily unavailable.
+    const roles = (filters?.personas?.length ? filters.personas : [])
+      .flatMap(persona => filters?.seniorities?.length
+        ? filters.seniorities.map(level => `${level} ${persona}`) : [persona]).slice(0, 8);
+    return {
+      productSummary: brief.slice(0, 350), marketSummary: (filters?.industries || []).join(", "),
+      targetIndustries: filters?.industries || [], targetTitles: roles.length ? roles : filters?.seniorities || [],
+      targetRegions: filters?.geographies || [], companySize: "", buyingSignals: [], painPoints: [],
+      pitchAngle: "", discoveryQuestions: [], searchQueries: discoveryQueries(brief),
+    };
   }
   return chatJson<IcpAnalysis>(ICP_SYSTEM, user);
 }
