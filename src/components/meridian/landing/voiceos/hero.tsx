@@ -2,7 +2,7 @@
 
 import { ArrowRight, Target } from "lucide-react";
 import DeferredHeroDemo from "./deferred-hero-demo";
-import SilverStreamHero from "./silver-stream-hero";
+import LightWarpHero from "./light-warp-hero";
 import { ResearchBox } from "./research-box";
 import { Reveal } from "./ui";
 
@@ -19,10 +19,11 @@ export default function Hero({
 }) {
   return (
     <section className="relative overflow-hidden pt-32 sm:pt-36">
-      {/* HorizonX "Silver Stream" shader stage: silver particle ribbons
-          flowing over a deep green-black field, fading into the white
-          page below the call-to-action row (silver-stream-hero.tsx). */}
-      <SilverStreamHero />
+      {/* HorizonX "Light Warp" shader stage: warm light streaks rushing
+          through a bent hourglass with chromatic fringes and stardust,
+          over a near-black field, fading into the white page below the
+          call-to-action row (light-warp-hero.tsx). */}
+      <LightWarpHero />
 
       <div className="relative flex flex-col items-center px-4 text-center">
         <Reveal>
