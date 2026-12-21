@@ -82,7 +82,7 @@ export async function webSearch(query: string, opts: WebSearchOptions & { includ
     const data = { resultJson: JSON.stringify(cached), expiresAt: new Date(now + researchSettings.cacheTtlMs) };
     try {
       await db.webSearchCache.upsert({ where: { key: cacheKey }, create: { key: cacheKey, ...data }, update: data });
-      if (now - lastCacheSweepAt >= 60 * 60 * 1_000) {
+      if (Math.random() < 0.01 && now - lastCacheSweepAt >= 60 * 60 * 1_000) {
         lastCacheSweepAt = now;
         await db.webSearchCache.deleteMany({ where: { expiresAt: { lt: new Date(now) } } });
       }

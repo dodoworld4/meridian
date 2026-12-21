@@ -148,6 +148,11 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
             </div>
           ) : (
             <div className="space-y-7">
+              {brief.generationMode === "evidence-only" && (
+                <p role="status" className="rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
+                  Preliminary source-only brief. Refresh research later for AI analysis. This preview uses no research credit.
+                </p>
+              )}
               <section className="rounded-xl border border-goldline bg-goldsoft p-4">
                 <h2 className="text-sm font-semibold">Use this brief before reaching out</h2>
                 <p className="mt-2 text-sm leading-relaxed text-inkmuted">Read the fit reasoning, open the research sources and check uncertain details. Edit your campaign draft beside the evidence and remove unsupported claims before using it.</p>

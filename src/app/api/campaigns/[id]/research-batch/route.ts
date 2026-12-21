@@ -85,20 +85,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         try {
           const brief = await researchProspect({ ...p, icp: confirmed }, {
             sellerContext: [learned, context].filter(Boolean).join("\n"), batch: true,
-            complete: (system, prompt) => completeResearchWithGateway(system, prompt, req.headers),
+            complete: (system, prompt) => completeResearchWithGateway(system, prompt, req.headers, 9000),
           });
+          const tier = brief.generationMode === "evidence-only" ? "pending" : tierForScore(brief.score);
           await db.prospect.update({
             where: { id: p.id },
             data: {
               status: "researched",
               score: brief.score,
-              tier: tierForScore(brief.score),
+              tier,
               recentSignal: brief.recentSignal ?? Prisma.DbNull,
               briefJson: JSON.stringify(brief),
             },
           });
+          if (brief.generationMode === "evidence-only") {
+            await releaseBrief(membership.account.id, months.get(p.id)!).catch(() => undefined);
+          }
           await logActivity(p.id, id, user.id, "researched", `AI brief generated — priority score ${brief.score}/100 (${tierForScore(brief.score)})`);
-          return { id: p.id, name: p.name, score: brief.score, tier: tierForScore(brief.score), ok: true as const };
+          return { id: p.id, name: p.name, score: brief.score, tier, ok: true as const };
         } catch (err) {
           console.error(`research failed for ${p.name}:`, err);
           await db.prospect.update({ where: { id: p.id }, data: { status: "new" } }).catch(() => undefined);

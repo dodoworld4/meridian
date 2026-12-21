@@ -15,6 +15,18 @@ import { isLinkedInHost } from "@/lib/research/urls";
 
 type Provider = "gemini" | "groq" | "anthropic" | "deepseek" | "openai";
 
+// Warm serverless instances should not repeatedly wait on a failing provider.
+const unavailableUntil = new Map<string, number>();
+function coolingDown(provider: string) {
+  return (unavailableUntil.get(provider) ?? 0) > Date.now();
+}
+function recordFailure(provider: string, error: unknown) {
+  const status = error instanceof UpstreamError ? error.status : 0;
+  const delay = status === 402 || status === 401 || status === 403 ? 300_000
+    : status === 429 || status === 503 ? 30_000 : 10_000;
+  unavailableUntil.set(provider, Date.now() + delay);
+}
+
 function availableProviders(): Provider[] {
   const forced = (process.env.LLM_PROVIDER || "").toLowerCase();
   const preferred: Provider[] = ["gemini", "groq", "anthropic", "deepseek", "openai"];
@@ -49,13 +61,7 @@ export class UpstreamError extends Error {
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, ms: number): Promise<Response> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
-  try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
-  } finally {
-    clearTimeout(t);
-  }
+  return fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
 }
 
 async function completeWithProvider(
@@ -136,18 +142,20 @@ export async function llmComplete(system: string, user: string, opts: { maxToken
   }
   const maxTokens = opts.maxTokens ?? 3000;
   const temperature = opts.temperature ?? 0.4;
-  const deadline = opts.timeoutMs === undefined ? undefined : Date.now() + opts.timeoutMs;
+  const deadline = Date.now() + (opts.timeoutMs ?? 12_000);
   let lastError: unknown;
   for (const provider of providers) {
-    const remaining = deadline === undefined ? 45_000 : deadline - Date.now();
+    if (coolingDown(provider)) continue;
+    const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    const timeout = Math.min(remaining, deadline === undefined ? 45_000 : 8_000);
+    const timeout = Math.min(remaining, 5_000);
     try {
       const result = await completeWithProvider(provider, system, user, maxTokens, temperature, timeout);
-      if (result.trim()) return result;
+      if (result.trim()) { unavailableUntil.delete(provider); return result; }
       throw new UpstreamError(`${provider} returned an empty response.`, 502);
     } catch (err) {
       lastError = err;
+      recordFailure(provider, err);
       console.warn("AI provider failed", { provider, status: err instanceof UpstreamError ? err.status : undefined, error: err instanceof Error ? err.name : "UnknownError" });
     }
   }
@@ -156,17 +164,18 @@ export async function llmComplete(system: string, user: string, opts: { maxToken
 }
 
 /** Generate the signed-in research brief through AI Gateway. */
-export async function completeResearchWithGateway(system: string, user: string, requestHeaders: Headers, timeoutMs = 25_000): Promise<string> {
+export async function completeResearchWithGateway(system: string, user: string, requestHeaders: Headers, timeoutMs = 12_000, maxTokens = 2400): Promise<string> {
   const token = process.env.AI_GATEWAY_API_KEY || requestHeaders.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
   if (!token) throw new UpstreamError("AI Gateway authentication is unavailable.", 503);
-
-  const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+  if (coolingDown("gateway")) throw new UpstreamError("AI Gateway is temporarily unavailable.", 503);
+  try {
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model: "openai/gpt-4.1-mini",
-      max_completion_tokens: 4000,
+      max_completion_tokens: maxTokens,
       temperature: 0.4,
       response_format: { type: "json_object" },
       messages: [{ role: "system", content: system }, { role: "user", content: user }],
@@ -179,7 +188,12 @@ export async function completeResearchWithGateway(system: string, user: string, 
   if (!content?.trim() || choice?.finish_reason === "length") {
     throw new UpstreamError("AI Gateway returned an incomplete research brief.", 502);
   }
-  return content;
+    unavailableUntil.delete("gateway");
+    return content;
+  } catch (error) {
+    recordFailure("gateway", error);
+    throw error;
+  }
 }
 
 /* ---------------- Page reader (SSRF-safe) ---------------- */

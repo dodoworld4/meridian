@@ -97,6 +97,9 @@ export default function ProspectReview({ prospect, loading, researching, saving,
           ))}
         </nav>
       </header>
+      {brief?.generationMode === "evidence-only" && <p role="status" className="m-4 rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
+        Preliminary source-only brief. Refresh research later for AI analysis. This preview uses no research credit.
+      </p>}
       <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="0" tabIndex={-1} aria-labelledby={sectionId + "-fit"}>
         <h3 id={sectionId + "-fit"} className="font-medium">Fit and timing</h3>
         {scoreReasoning && <p className="break-words text-sm leading-relaxed text-inkmuted">{scoreReasoning}</p>}
