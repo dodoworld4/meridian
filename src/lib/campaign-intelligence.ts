@@ -20,7 +20,10 @@ export const buyerFields = z.object({
   buyingSignals: tags,
 });
 export const buyerInput = buyerFields.extend({ website: sourceLink.nullable() });
-export const buyerIcpSchema = buyerInput.extend({ sources: z.array(sourceLink).max(4) });
+export const buyerIcpSchema = buyerInput.extend({
+  sources: z.array(sourceLink).max(4),
+  analysisMode: z.enum(["ai", "website-text"]).optional(),
+});
 export type BuyerInput = z.infer<typeof buyerInput>;
 export type BuyerIcp = z.infer<typeof buyerIcpSchema>;
 export const emptyBuyer: BuyerIcp = {
