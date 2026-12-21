@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { researchProspect, tierForScore } from "@/lib/ai";
+import { tierForScore } from "@/lib/ai";
+import { researchProspect } from "@/lib/research";
 import { completeResearchWithGateway } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { applyConfirmedBuyer, buyerContext } from "@/lib/campaign-intelligence";
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const ids = Array.isArray(body.prospectIds)
       ? body.prospectIds.filter((x) => typeof x === "string" && x.length <= 64).slice(0, 20)
       : undefined;
-    const limit = Math.min(Math.max(1, body.limit || BATCH_SIZE), 5);
+    const limit = Number.isInteger(body.limit) ? Math.min(Math.max(1, body.limit!), BATCH_SIZE) : BATCH_SIZE;
 
     const pending = await db.prospect.findMany({
       where: {
@@ -82,9 +83,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const settled = await Promise.all(
       reserved.map(async (p) => {
         try {
-          const brief = await researchProspect(p, confirmed, [learned, context].filter(Boolean).join("\n"), (system, prompt) =>
-            completeResearchWithGateway(system, prompt, req.headers)
-          );
+          const brief = await researchProspect({ ...p, icp: confirmed }, {
+            sellerContext: [learned, context].filter(Boolean).join("\n"), batch: true,
+            complete: (system, prompt) => completeResearchWithGateway(system, prompt, req.headers),
+          });
           await db.prospect.update({
             where: { id: p.id },
             data: {
@@ -104,7 +106,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           /* Distinguish rate limiting so the client research loop can show its
              friendlier "give it a minute" message instead of a generic failure. */
           const msg = err instanceof Error ? err.message : String(err ?? "");
-          const rateLimited = /429|rate[ _-]?limit|too many/i.test(msg);
+          const rateLimited = /429|432|rate[ _-]?limit|too many/i.test(msg);
           return { id: p.id, name: p.name, score: p.score, tier: p.tier, ok: false as const, error: rateLimited ? "rate limited" : "research failed" };
         }
       })

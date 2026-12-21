@@ -114,7 +114,35 @@ model Prospect {
   updatedAt   DateTime @updatedAt
 
   @@index([campaignId, score])
+  research ProspectResearch?
+
   @@index([campaignId, outcome])
+  @@index([campaignId, status, createdAt])
+}
+
+model ProspectResearch {
+  prospectId String   @id
+  inputKey   String
+  briefJson   String
+  expiresAt  DateTime
+  prospect   Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+}
+
+model ResearchProviderSlot {
+  provider  String
+  slot      Int
+  token     String
+  expiresAt DateTime
+
+  @@id([provider, slot])
+}
+
+model WebSearchCache {
+  key        String   @id
+  resultJson String
+  expiresAt  DateTime
+
+  @@index([expiresAt])
 }
 
 model WebsiteIcpCache {

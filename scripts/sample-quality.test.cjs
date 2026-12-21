@@ -9,7 +9,12 @@ const { renderToStaticMarkup } = require('react-dom/server');
 function load(path, mocks = {}, env = {}) {
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(code, { module, exports: module.exports, require: name => name in mocks ? mocks[name] : require(name), process: { env }, console, URL, Buffer, setTimeout, clearTimeout });
+  const requireModule = name => {
+    if (name in mocks) return mocks[name];
+    if (name === '@/lib/campaign-intelligence' || name === '@/lib/campaign-intelligence-server') return {};
+    return require(name);
+  };
+  vm.runInNewContext(code, { module, exports: module.exports, require: requireModule, process: { env }, console, URL, Buffer, setTimeout, clearTimeout });
   return module.exports;
 }
 const csv = load('src/lib/csv.ts');
@@ -41,11 +46,12 @@ function preview(hits, result, qualification = {verified:true,sources:[]}, user 
     '@/lib/auth': { getSessionUser: async () => user },
     '@/lib/plans': { isPaidPlan: plan => plan === 'pro' || plan === 'scale' },
     '@/lib/db': { db: { $transaction: async fn => fn({ $executeRaw: async () => 1 }) } },
-    '@/lib/llm': { tavilySearch: async () => hits },
+    '@/lib/research/settings': { hasWebSearch: () => true },
+    '@/lib/research/web-search': { webSearch: async () => hits },
     '@/lib/rate-limit': { guard: () => null, clientIp: () => 'test' },
     '@/lib/research-handoff-server': load('src/lib/research-handoff-server.ts'),
     '@/lib/validation': { parseBody: async (req, schema) => { const value = schema.safeParse(await req.json()); return value.success ? { ok: true, data: value.data } : { ok: false }; } },
-  }, { SESSION_SECRET: 'local-test-only', TAVILY_API_KEY: 'mock-not-a-key' });
+  }, { SESSION_SECRET: 'local-test-only' });
 }
 const brief = 'I sell group health to HR heads at 200 to 1000 employee Indian companies that are hiring.';
 const request = () => ({ json: async () => ({ brief }) });
@@ -99,7 +105,8 @@ test('signed-in campaign handoff stores person, evidence, source and suggested o
   const signed = handoff.issueResearchHandoff(brief, result, 'test-only');
   const api = load('src/app/api/campaigns/from-preview/route.ts', {
     '@/lib/auth': { getSessionUser: async () => ({ id: 'test-owner', plan: 'pro' }) },
-    '@/lib/db': { db: { $transaction: async fn => fn({ campaign: { findFirst: async () => null, count: async () => 0, create: async ({ data }) => { stored = data; return { id: data.id }; } } }) } },
+    '@/lib/account': { accountForUser: async () => ({ role: 'ADMIN', account: { id: 'test-account' }, plan: 'pro', limits: { campaigns: 10 } }) },
+    '@/lib/db': { db: { $transaction: async fn => fn({ $queryRaw: async () => [], campaign: { findFirst: async () => null, count: async () => 0, create: async ({ data }) => { stored = data; return { id: data.id }; } } }) } },
     '@/lib/plans': { getPlan: () => ({ campaigns: 10 }) },
     '@/lib/rate-limit': { guard: () => null },
     '@/lib/validation': { parseBody: async req => ({ ok: true, data: await req.json() }) },
@@ -122,8 +129,7 @@ test('provider failure is distinct from no match', async () => {
 test('campaign keeps a sourced person when one query fails and drops invented names', async () => {
   const sourceUrl = 'https://example.com/team';
   const person = {name:'Test Person', title:'HR Head', company:'Example India', sourceUrl, email:'test.person@example.com'};
-  const ai = load('src/lib/ai.ts', { '@/lib/filters': load('src/lib/filters.ts'), '@/lib/llm': {
-    tavilySearch: async q => { if (q === 'bad') throw Error(); return [{name:'Example India', snippet:'Test Person HR Head test.person@example.com', url:sourceUrl, host_name:'example.com'}]; },
+  const ai = load('src/lib/ai.ts', { '@/lib/filters': load('src/lib/filters.ts'), '@/lib/research/web-search': { webSearch: async q => { if (q === 'bad') throw Error(); return [{name:'Example India', snippet:'Test Person HR Head test.person@example.com', url:sourceUrl, host:'example.com'}]; } }, '@/lib/llm': {
     completeResearchWithGateway: async () => JSON.stringify({prospects:[{...person,name:'Fake Person'},person]}),
   }});
   const people = await ai.generateProspects({searchQueries:['bad','good'],targetTitles:['HR Head'],targetIndustries:[],targetRegions:['India'],buyingSignals:[],productSummary:""},2,new Set(),{});
@@ -142,8 +148,7 @@ test('company qualification requires both sourced size and recent hiring', async
   const hiring = 'Example India is hiring engineers for its Mumbai office.';
   const date = new Date().toISOString().slice(0,10);
   let missing = false;
-  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{
-    tavilySearch: async () => [{name:'Example India workforce',snippet:size,url:'https://example.com/about',date},{name:'Example India careers',snippet:hiring,url:'https://example.com/jobs',date}],
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/research/web-search': { webSearch: async () => [{name:'Example India workforce',snippet:size,url:'https://example.com/about',date},{name:'Example India careers',snippet:hiring,url:'https://example.com/jobs',date}] }, '@/lib/llm': {
     completeResearchWithGateway: async () => JSON.stringify({size:{index:0,quote:size,min:500,max:500},...(missing?{}:{hiring:{index:1,quote:hiring,date}})})
   }});
   const brief = 'Find companies with 200 to 1000 employees actively hiring';
@@ -153,7 +158,7 @@ test('company qualification requires both sourced size and recent hiring', async
 });
 
 test('discovery uses short role and location searches for constrained briefs', () => {
-  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{}});
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{}, '@/lib/research/web-search':{}});
   const queries = ai.discoveryQueries(brief);
   assert.ok(queries.length >= 3);
   assert.ok(queries.every(q => q.includes('India') && q.length < 120));

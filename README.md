@@ -21,7 +21,7 @@ Meridian is a B2B sales research workspace. Find named decision-makers, see the 
 
 Meridian uses Next.js, TypeScript, Prisma, and PostgreSQL. Install Bun and provision a development database before running migrations.
 
-1. Copy [`.env.example`](.env.example) to `.env`. Set the two PostgreSQL connection URLs and a session secret. To use web research, configure a supported model provider and Tavily.
+1. Copy [`.env.example`](.env.example) to `.env`. Set the two PostgreSQL connection URLs and a session secret. To use web research, configure a supported model and the server-side keys `EXA_API_KEY`, `BRAVE_API_KEY`, and `FIRECRAWL_API_KEY`.
 2. Install dependencies and prepare the database.
 
    ```sh

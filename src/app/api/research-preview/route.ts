@@ -5,7 +5,8 @@ import { z } from "zod";
 import { discoveryJson, discoveryQueries, verifyCompanyConstraints } from "@/lib/ai";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { tavilySearch } from "@/lib/llm";
+import { hasWebSearch } from "@/lib/research/settings";
+import { webSearch } from "@/lib/research/web-search";
 import { clientIp, guard } from "@/lib/rate-limit";
 import { issueResearchHandoff } from "@/lib/research-handoff-server";
 import { parseBody } from "@/lib/validation";
@@ -25,15 +26,6 @@ const match = z.object({
 });
 
 class PreviewLimit extends Error { constructor(readonly scope: "global" | "account") { super("Preview allowance reached"); } }
-
-async function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([work, new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); })]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function reservePreview(identity: string, secret: string, signedIn: boolean) {
   const day = new Date().toISOString().slice(0, 10);
@@ -77,21 +69,16 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return NextResponse.json({ error: "Describe what you sell and who buys it in 20 to 360 characters." }, { status: 400 });
 
   const secret = process.env.SESSION_SECRET;
-  if (!secret || !process.env.TAVILY_API_KEY) return NextResponse.json({ error: "Live research previews are temporarily unavailable." }, { status: 503 });
+  if (!secret || !hasWebSearch()) return NextResponse.json({ error: "Live research previews are temporarily unavailable." }, { status: 503 });
 
   try {
     if (!paid) await reservePreview(user ? "user:" + user.id : clientIp(req), secret, Boolean(user));
     const t = parsed.data.targeting;
     const brief = t ? [t.role + " at " + (t.industry || "") + " companies in " + t.location, t.size !== "any" ? "with " + t.size + " employees" : "", t.hiring ? "actively hiring" : ""].filter(Boolean).join(" ") : parsed.data.brief.replace(/\s+/g, " ");
-    const batches = await withDeadline(Promise.allSettled(discoveryQueries(brief).map(q => tavilySearch(q, 6, null, 7000))), 8000);
-    let recoveredHits: Awaited<ReturnType<typeof tavilySearch>> = [];
-    if (batches?.every(batch => batch.status === "rejected")) {
-      const retry = await withDeadline(tavilySearch(discoveryQueries(brief)[0], 5, null, 6000), 6500);
-      if (!retry) throw new Error("Search unavailable");
-      recoveredHits = retry;
-    }
-    const hits = batches?.flatMap(batch => batch.status === "fulfilled" ? batch.value : []).concat(recoveredHits).filter((hit, index, all) => all.findIndex(other => other.url === hit.url) === index);
-    if (!hits) return NextResponse.json({ error: "The search took too long. Try again with a more specific buyer." }, { status: 504 });
+    const batches = await Promise.allSettled(discoveryQueries(brief).map(query => webSearch(query, { limit: 6 })));
+    if (batches.length && batches.every(batch => batch.status === "rejected")) throw new Error("Web search unavailable");
+    const hits = batches.flatMap(batch => batch.status === "fulfilled" ? batch.value : [])
+      .filter((hit, index, all) => all.findIndex(other => other.url === hit.url) === index);
     const sources = hits.slice(0, 12).flatMap((hit) => {
       const url = safeSource(hit.url);
       const snippet = hit.snippet?.trim().slice(0, 1000);
