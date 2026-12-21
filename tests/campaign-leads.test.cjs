@@ -14,6 +14,7 @@ function load(file, mocks = {}) {
 }
 
 const urls = load("research/urls");
+const evidence = load("lead-evidence", { "./research/urls": urls });
 const icp = {
   productSummary: "Sales intelligence software", targetIndustries: ["SaaS"], targetRegions: ["United States"],
   targetTitles: ["VP Sales"], companySize: "50-200 employees", buyingSignals: ["hiring"],
@@ -24,7 +25,7 @@ const personHit = { name: "Jane Smith, VP Sales at Acme", snippet: "Jane Smith i
 test("discovers an account then finds an evidenced contact without requiring size or hiring proof", async () => {
   let calls = 0;
   const leads = load("campaign-leads", {
-    "server-only": {}, "./research/urls": urls,
+    "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
     "./research/web-search": { webSearch: async query => query.includes('"Acme"') ? [personHit] : [accountHit] },
     "./ai": { discoveryJson: async () => ++calls === 1
       ? { accounts: [{ company: "Acme", refs: [0] }], people: [] }
@@ -39,7 +40,7 @@ test("discovers an account then finds an evidenced contact without requiring siz
 
 test("rejects invented and duplicate contacts", async () => {
   const leads = load("campaign-leads", {
-    "server-only": {}, "./research/urls": urls,
+    "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
     "./research/web-search": { webSearch: async () => [personHit] },
     "./ai": { discoveryJson: async () => ({ accounts: [], people: [
       { name: "Invented Person", title: "VP Sales", company: "Acme", refs: [0], reason: "Fit", fit: "supported" },
@@ -47,6 +48,28 @@ test("rejects invented and duplicate contacts", async () => {
     ] }) },
   });
   assert.equal((await leads.sourceCampaignLeads(icp, 10, new Set(["jane smith|acme"]), new Headers())).length, 0);
+});
+
+test("uses explicit appointment evidence when all AI providers fail", async () => {
+  const hit = { name: "Convoso Appoints Jeff Ducharme as VP of Sales to Accelerate Growth | Convoso",
+    snippet: "Convoso announced the appointment.", url: "https://convoso.com/news/jeff", host: "convoso.com", date: "" };
+  const leads = load("campaign-leads", {
+    "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
+    "./research/web-search": { webSearch: async () => [hit] },
+    "./ai": { discoveryJson: async () => null },
+  });
+  const result = await leads.sourceCampaignLeads(icp, 10, new Set(), new Headers());
+  assert.equal(result.length, 1);
+  assert.equal(result[0].name, "Jeff Ducharme");
+  assert.equal(result[0].title, "VP of Sales");
+  assert.equal(result[0].company, "Convoso");
+  assert.equal(result[0].sourceUrl, hit.url);
+});
+
+test("does not infer an employer from an unrelated publisher", () => {
+  const result = evidence.evidenceLeads([{ name: "With Jane Smith as VP of Sales | News Daily",
+    snippet: "An interview about sales leadership.", url: "https://newsdaily.com/article", host: "newsdaily.com", date: "" }], icp);
+  assert.equal(result.people.length, 0);
 });
 
 test("website campaign descriptions retain the reviewed ICP and do not duplicate it on edits", () => {
