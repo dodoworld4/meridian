@@ -134,8 +134,8 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
     <section className="workspace-enter mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">Prospects</h1>
-          <p className="mt-2 max-w-xl text-sm text-inkmuted">Select a person to research or review their brief. Check fit, open the evidence and copy an email draft. To import more leads, open Campaigns and choose Add leads in a campaign.</p>
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
+          <p className="mt-1.5 max-w-xl text-sm text-inkmuted">Select a person to research, review their brief and prepare outreach.</p>
         </div>
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
       </header>
@@ -154,7 +154,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             <div className="prospect-filters" role="group" aria-label="Prospect filter">
-              {[["all", "Call list"], ["hot", "Hot leads"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"], ["not-a-fit", "Not a fit"]].map(([key, label]) =>
+              [["all", "Call list"], ["hot", "Hot leads"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"], ["not-a-fit", "Not a fit"]].map(([key, label]) =>
                 <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
                   if (key === filter) return;
                   startListLoad(); setPage(1); setFilter(key);
@@ -172,12 +172,12 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                   <li key={row.id}>
                     <button type="button" disabled={Boolean(opening)} onClick={() => void openProspect(row.id)}
                       aria-current={wide && (opening ?? selected?.id) === row.id ? "true" : undefined}
-                      className={cn("workspace-result flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-goldsoft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                      className={cn("workspace-result flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-bg2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                         wide && (opening ?? selected?.id) === row.id && "bg-goldsoft shadow-[inset_2px_0_0_var(--gold)]")}>
                       <span className="min-w-0">
                         <span className="flex items-center gap-1.5 break-words text-sm font-semibold text-ink">{row.name}{row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}</span>
-                        <span className="mt-1 block break-words text-xs leading-relaxed text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
-                        <span className="mt-1 block break-words text-xs text-inkfaint">{row.campaign.name}</span>
+                        <span className="mt-0.5 block break-words text-xs leading-relaxed text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
+                        <span className="mt-0.5 block break-words text-xs text-inkfaint">{row.campaign.name}</span>
                       </span>
                       <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                         <ScoreChip score={row.score} />
