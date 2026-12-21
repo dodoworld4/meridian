@@ -24,7 +24,7 @@ export function ScoreChip({ score, className }: { score: number; className?: str
     <span
       title={researched ? `Fit score ${score}/100` : "Not researched yet"}
       className={cn(
-        "inline-flex h-6 min-w-[34px] items-center justify-center gap-1 rounded-full border px-1.5 font-mono text-[11px] font-medium tabular-nums",
+        "inline-flex h-5 min-w-[30px] items-center justify-center gap-1 rounded-md border px-1.5 text-[11px] font-medium tabular-nums",
         style,
         className
       )}
@@ -45,7 +45,7 @@ export function TierBadge({ tier, className }: { tier: string; className?: strin
   };
   const t = map[tier] || map.pending;
   return (
-    <Badge variant="outline" className={cn("gap-1.5 rounded-full font-mono text-[10px] uppercase tracking-wider", t.cls, className)}>
+    <Badge variant="outline" className={cn("gap-1.5 rounded-md font-medium text-[10.5px] normal-case tracking-normal", t.cls, className)}>
       {t.icon}
       {t.label}
     </Badge>
@@ -66,7 +66,7 @@ const STATUS_META: Record<string, { label: string; cls: string; icon: React.Reac
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   const s = STATUS_META[status] || STATUS_META.new;
   return (
-    <Badge variant="outline" className={cn("gap-1.5 rounded-full font-mono text-[10px] uppercase tracking-wider", s.cls, className)}>
+    <Badge variant="outline" className={cn("gap-1.5 rounded-md font-medium text-[10.5px] normal-case tracking-normal", s.cls, className)}>
       {s.icon}
       {s.label}
     </Badge>
@@ -119,13 +119,13 @@ export function StatCard({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="glass rounded-2xl p-4 transition-colors hover:border-line2">
+    <div className="glass rounded-xl p-3.5">
       <div className="flex items-center justify-between">
-        <span className="mono-label text-[9.5px]">{label}</span>
+        <span className="mono-label">{label}</span>
         {icon}
       </div>
-      <div className={cn("mt-2 font-semibold tracking-tight text-2xl tabular-nums", accent && "text-gold")}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-inkfaint">{sub}</div>}
+      <div className={cn("mt-1.5 font-semibold tracking-tight text-xl tabular-nums", accent && "text-gold")}>{value}</div>
+      {sub && <div className="mt-0.5 text-[11.5px] text-inkfaint">{sub}</div>}
     </div>
   );
 }
@@ -139,11 +139,11 @@ export function UsageBar({ used, limit, label }: { used: number; limit: number; 
     <div>
       <div className="flex items-center justify-between text-xs">
         <span className="text-inkmuted">{label}</span>
-        <span className="font-mono text-inkfaint">
+        <span className="text-inkfaint tabular-nums">
           {used} / {unlimited ? "∞" : limit}
         </span>
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/10">
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/[0.07]">
         <div
           className={cn("h-full rounded-full transition-all", pct > 90 ? "bg-destructive" : "bg-gold")}
           style={{ width: `${Math.max(pct, used > 0 ? 4 : 0)}%` }}
@@ -183,7 +183,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 export function SourceChip({ source }: { source: string }) {
   const labels: Record<string, string> = { ai: "AI Web", csv: "CSV", apollo: "Apollo", lusha: "Lusha", manual: "Manual" };
   return (
-    <Badge variant="outline" className="rounded-full border-line bg-transparent font-mono text-[10px] uppercase tracking-wider text-inkfaint">
+    <Badge variant="outline" className="rounded-md border-line bg-transparent font-medium text-[10.5px] normal-case tracking-normal text-inkfaint">
       {labels[source] || source}
     </Badge>
   );
@@ -214,7 +214,7 @@ export function PublicEmailChip({ sourceHost, className }: { sourceHost?: string
     <span
       title={`Email found publicly on the web during sourcing${sourceHost ? ` \u2014 source: ${sourceHost}` : ""}`}
       className={cn(
-        "inline-flex h-5 max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-goldline bg-goldsoft px-1.5 font-mono text-[9px] uppercase tracking-wider text-gold",
+        "inline-flex h-5 max-w-full items-center gap-1 whitespace-nowrap rounded-md border border-goldline bg-goldsoft px-1.5 text-[10px] font-medium text-gold2",
         className
       )}
     >

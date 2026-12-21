@@ -144,7 +144,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
                       <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-ink/10">
                         <div
                           className="h-full rounded-full transition-all"
-                          style={{ width: `${width}%`, background: "linear-gradient(90deg, var(--amber), var(--gold))" }}
+                          style={{ width: `${width}%`, background: "var(--gold)" }}
                         />
                       </div>
                     </div>

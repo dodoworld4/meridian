@@ -53,3 +53,6 @@ server.log
 # Skills directory
 /skills/
 !.env.example
+
+# Local embedded postgres data (scripts/dev-db.mjs)
+db/pgdata/
