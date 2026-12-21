@@ -51,7 +51,7 @@ export async function webSearch(query: string, opts: WebSearchOptions & { includ
   const recencyDays = Number.isFinite(opts.recencyDays) && opts.recencyDays! > 0
     ? Math.min(3650, Math.ceil(opts.recencyDays!)) : undefined;
   const cacheKey = createHash("sha256").update(JSON.stringify([
-    2, input, name, title, company, location, industry, companySize, website, icp,
+    3, input, name, title, company, location, industry, companySize, website, icp,
     enabled, recencyDays, Boolean(opts.prospectResearch), opts.sitePaths, opts.runId,
   ])).digest("hex");
 

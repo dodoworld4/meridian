@@ -203,3 +203,25 @@ test("web search throws only when every eligible provider fails and never caches
   assert.deepEqual(await webSearch("Company hiring"), []);
   assert.equal(searchCache.size, 1);
 });
+
+test("generic searches keep the app name out of Exa and rank explicit executive titles", async () => {
+  let body;
+  const { load } = harness(async (url, init) => {
+    body = JSON.parse(init.body);
+    return Response.json({ results: [
+      { title: "Software executive team", url: "https://example.org/team", highlights: ["Executive leadership team"] },
+      { title: "Ann Blake, CFO at Example", url: "https://example.org/bio", highlights: ["Company CFO and board member"] },
+    ] });
+  }, { BRAVE_API_KEY: "" });
+  const hits = await load("web-search").webSearch("CFO software executive team");
+  assert.equal(body.query, "CFO software executive team");
+  assert.doesNotMatch(body.objective, /meridian/i);
+  assert.equal(hits[0].url, "https://example.org/bio");
+});
+
+test("limited evidence windows represent each successful query before taking second choices", () => {
+  const { load } = harness();
+  const batch = (...urls) => ({ status: "fulfilled", value: urls.map(url => ({ url })) });
+  const hits = load("merge-hits").mergeHits([batch("a","b","c"), { status: "rejected" }, batch("d","a"), batch("e")]);
+  assert.deepEqual(hits.map(h => h.url), ["a","d","e","b","c"]);
+});

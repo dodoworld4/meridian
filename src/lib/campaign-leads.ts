@@ -4,6 +4,7 @@ import { discoveryJson } from "./ai";
 import type { IcpAnalysis, ProspectCandidate } from "./types";
 import { webSearch, type SearchHit } from "./research/web-search";
 import { companySite, publicResearchUrl } from "./research/urls";
+import { mergeHits } from "./research/merge-hits";
 import { evidenceLeads } from "./lead-evidence";
 
 const normalize = (value: string) => value.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -96,8 +97,8 @@ async function extract(hits: SearchHit[], icp: IcpAnalysis, feedback: string, he
   };
 }
 
-function uniqueHits(hits: SearchHit[]) {
-  return [...new Map(hits.filter(h => publicResearchUrl(h.url)).map(h => [h.url, h])).values()].slice(0, 24);
+function uniqueHits(batches: PromiseSettledResult<SearchHit[]>[]) {
+  return mergeHits(batches).filter(hit => publicResearchUrl(hit.url)).slice(0, 24);
 }
 
 /** Discover accounts first, then look for public leadership evidence at those accounts. */
@@ -106,7 +107,7 @@ export async function sourceCampaignLeads(
 ): Promise<ProspectCandidate[]> {
   const searches = await Promise.allSettled(leadSearchQueries(icp, offset).map(query => webSearch(query, { limit: 8 })));
   if (searches.every(s => s.status === "rejected")) throw new Error("Web search unavailable. Please retry.");
-  const initial = uniqueHits(searches.flatMap(s => s.status === "fulfilled" ? s.value : []));
+  const initial = uniqueHits(searches);
   const first = await extract(initial, icp, feedback, headers);
   const found = new Map<string, ProspectCandidate>();
   const add = (rows: ProspectCandidate[]) => {
@@ -124,8 +125,8 @@ export async function sourceCampaignLeads(
     // Provider leases enforce the configured global concurrency limits.
     const wave = await Promise.allSettled(accounts.map(company =>
       webSearch(`"${company.replace(/"/g, "")}" ${titles} leadership team executive biography`, { limit: 6 })));
-    const extra = wave.flatMap(s => s.status === "fulfilled" ? s.value : []);
-    if (extra.length) add((await extract(uniqueHits(extra), icp, feedback, headers)).people);
+    const extra = uniqueHits(wave);
+    if (extra.length) add((await extract(extra, icp, feedback, headers)).people);
   }
   return [...found.values()].slice(0, Math.min(count, 12));
 }

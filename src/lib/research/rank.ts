@@ -16,6 +16,8 @@ export function rankEvidence(prospect: ResearchProspectInput, results: SearchRes
     query, prospect.title, prospect.industry, ...(prospect.icp?.buyingSignals || []),
   ].join(" ")).split(" ").filter(word => word.length > 3));
 
+  // Short titles like CFO were excluded from the ordinary keyword score.
+  const titleTerms = normalize(query).split(" ").filter(word => /^(?:c[a-z]{1,2}o|[se]?vp|hr)$/.test(word));
   const ranked = new Map<string, { item: RankedItem; score: number }>();
   for (const { source, items } of results) {
     for (const item of items) {
@@ -29,7 +31,7 @@ export function rankEvidence(prospect: ResearchProspectInput, results: SearchRes
       const matchesHost = host && (url.hostname === host || url.hostname.endsWith(`.${host}`));
       const relevance = (matchesHost ? 7 : 0) + (company && text.includes(` ${company} `) ? 6 : 0) +
         (name && text.includes(` ${name} `) ? 4 : 0) + Math.min(3, Array.from(terms).filter(word => words.has(word)).length);
-      const score = relevance + recency;
+      const score = relevance + recency + (titleTerms.some(title => words.has(title)) ? 4 : 0);
       const existing = ranked.get(key);
       const providers = Array.from(new Set([...(existing?.item.providers || []), source]));
       if (existing && existing.score >= score) {

@@ -11,6 +11,7 @@ function load(path, mocks = {}, env = {}) {
   const code = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
   const requireModule = name => {
     if (name in mocks) return mocks[name];
+    if (name === "@/lib/research/merge-hits") return load("src/lib/research/merge-hits.ts");
     if (name === '@/lib/campaign-intelligence' || name === '@/lib/campaign-intelligence-server') return {};
     return require(name);
   };
@@ -193,4 +194,12 @@ test('paid preview bypasses the daily research budget', async () => {
   const api = preview([], {prospects:[]}, {verified:true,sources:[]}, {id:'paid-test',plan:'pro'});
   const data = await (await api.POST(request())).json();
   assert.equal(data.kind,'empty');
+});
+
+test("buyer searches expand executive titles without confusing 'us' for a country", () => {
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{}, '@/lib/research/web-search':{}});
+  const queries = ai.discoveryQueries("We sell software for CFOs at software companies in the U.S.");
+  assert.ok(queries.every(q => q.includes("United States")));
+  assert.ok(queries.some(q => q.includes("chief financial officer")));
+  assert.ok(ai.discoveryQueries("Find us CFOs at companies in Canada").every(q => q.includes("Canada")));
 });
