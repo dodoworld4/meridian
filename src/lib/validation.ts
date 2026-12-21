@@ -139,6 +139,7 @@ export const campaignUpdateSchema = z
 
 export const sourceCountSchema = z.object({
   count: z.number().int().min(1).max(250).optional(),
+  offset: z.number().int().min(0).max(250).optional(),
 });
 
 /* ------------------------------------------------------------------ */

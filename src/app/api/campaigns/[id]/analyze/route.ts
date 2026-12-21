@@ -29,7 +29,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const context = buyerContext(campaign.brief, campaign.buyerIcp);
     const learned = await rejectionContext(id);
-    const analysis = await analyzeIcp(campaign.name, [context, learned].filter(Boolean).join("\n"), parseFiltersJson(campaign.filtersJson), req.headers);
+    const analysis = applyConfirmedBuyer(null, campaign.buyerIcp) ??
+      await analyzeIcp(campaign.name, [context, learned].filter(Boolean).join("\n"), parseFiltersJson(campaign.filtersJson), req.headers);
     const icp = applyConfirmedBuyer(analysis, campaign.buyerIcp);
     if (!icp) {
       await db.campaign.update({ where: { id }, data: { status: "active" } });

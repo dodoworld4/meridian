@@ -253,7 +253,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       if (sources.includes("ai")) {
         setLaunchLog((l) => [...l, `Sourcing ${aiCount} leads with AI web search…`]);
         const res = await api.sourceLeads(campaignId, aiCount);
-        setLaunchLog((l) => [...l, `AI sourcing done — ${res.found} leads added.`]);
+        setLaunchLog((l) => [...l, `AI sourcing done — ${res.found} leads added.${res.warning ? " " + res.warning : ""}`]);
       }
       if (sources.includes("csv")) {
         if (parsed && parsed.mapping.name) {
