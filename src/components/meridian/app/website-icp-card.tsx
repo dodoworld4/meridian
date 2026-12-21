@@ -82,6 +82,9 @@ export default function WebsiteIcpCard({ confirmed, onChange, onConfirm, onRevie
       {draft && (
         <div className="mt-4 space-y-4 border-t border-line pt-4">
           <p className="text-sm font-medium">{confirmed ? "ICP confirmed" : "Review and edit this ICP before saving"}</p>
+          {draft.analysisMode === "website-text" && (
+            <p role="status" className="text-xs text-inkmuted">This draft was extracted from website text. Review the suggested buyer fields before confirming.</p>
+          )}
           {draft.sources.length > 0 && (
             <p className="break-words text-xs text-inkmuted">Suggested from public pages. Buyer assumptions are unverified until reviewed.{" "}
               {draft.sources.map((source, i) => <a key={source} href={source} target="_blank" rel="noreferrer" className="mr-2 text-gold underline">Source {i + 1}</a>)}

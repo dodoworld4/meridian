@@ -3,7 +3,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { webSearch, type SearchHit } from "@/lib/research/web-search";
 import { isLinkedInHost } from "@/lib/research/urls";
-import { completeResearchWithGateway, llmComplete, UpstreamError } from "@/lib/llm";
+import { completeResearchWithGateway, UpstreamError } from "@/lib/llm";
+import { websiteProfileFromText } from "@/lib/website-profile";
 import {
   buyerFields, buyerIcpSchema, confirmedBuyer, recentLeadSignal, sourceLink,
   type BuyerInput, type LeadSignal, type TargetCandidate,
@@ -107,7 +108,7 @@ async function websiteEvidence(website: string) {
 export async function websiteIcp(website: string, headers: Headers) {
   let step = "cache_read";
   try {
-    const cached = await db.websiteIcpCache.findUnique({ where: { url: website } });
+    const cached = await db.websiteIcpCache.findUnique({ where: { url: website } }).catch(() => null);
     const previous = buyerIcpSchema.safeParse(cached?.result);
     if (cached && cached.expiresAt > new Date() && previous.success) return previous.data;
     step = "website_evidence";
@@ -123,18 +124,22 @@ export async function websiteIcp(website: string, headers: Headers) {
     };
     step = "ai_gateway";
     let suggestion: z.infer<typeof buyerFields>;
+    let analysisMode: "ai" | "website-text" = "ai";
     try {
-      suggestion = parse(await completeResearchWithGateway(system, evidence, headers, 6000, 1400));
+      suggestion = parse(await completeResearchWithGateway(system, evidence, headers, 5000, 1400));
     } catch (error) {
-      if (error instanceof WebsiteContentError) throw error;
       logWebsiteIcpFailure(step, error);
-      step = "ai_fallback";
-      suggestion = parse(await llmComplete(system, evidence, { maxTokens: 1400, temperature: 0.2, timeoutMs: 5000 }));
+      step = "website_text_fallback";
+      const draft = websiteProfileFromText(pages);
+      if (!draft) throw new WebsiteContentError("We couldn’t identify a clear offer on this site. Enter what you sell to complete the ICP.");
+      suggestion = buyerFields.parse(draft);
+      analysisMode = "website-text";
     }
-    const result = { ...suggestion, website, sources: pages.map((page) => page.url) };
-    const expiresAt = new Date(Date.now() + DAY);
+    const result = { ...suggestion, website, sources: pages.map((page) => page.url), analysisMode };
+    const expiresAt = new Date(Date.now() + (analysisMode === "ai" ? DAY : 5 * 60_000));
     step = "cache_write";
-    await db.websiteIcpCache.upsert({ where: { url: website }, create: { url: website, result, expiresAt }, update: { result, expiresAt } });
+    await db.websiteIcpCache.upsert({ where: { url: website }, create: { url: website, result, expiresAt }, update: { result, expiresAt } })
+      .catch(error => logWebsiteIcpFailure(step, error));
     return result;
   } catch (error) {
     if (!(error instanceof WebsiteContentError) && step !== "website_evidence") logWebsiteIcpFailure(step, error);
