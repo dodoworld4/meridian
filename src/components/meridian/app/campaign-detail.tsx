@@ -36,7 +36,6 @@ import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { ProspectOutcome, ProspectSignal } from "@/components/meridian/app/prospect-intelligence";
 import TargetAccountDialog from "@/components/meridian/app/target-account-dialog";
 import { inCallList } from "@/lib/campaign-intelligence";
-import { WorkflowGuide } from "./workflow-guide";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -381,12 +380,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}</h1>
-            <Badge variant="outline" className={cn("border-goldline bg-goldsoft font-mono text-[10px] uppercase tracking-wider text-gold")}>
+            <Badge variant="outline" className={cn("border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize")}>
               {campaign.status}
             </Badge>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-inkfaint">
-            {campaign.sourceMix && <span className="uppercase">sources: {campaign.sourceMix}</span>}
+            {campaign.sourceMix && <span>Sources: <span className="capitalize">{campaign.sourceMix}</span></span>}
             {campaign.icpJson && (
               <span className="inline-flex items-center gap-1 text-gold">
                 <CheckCircle2 className="h-3 w-3" /> ICP analyzed
@@ -396,7 +395,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           </div>
           {campaign.filters && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="mono-label mr-1 text-[9px]">TARGETING</span>
+              <span className="mono-label mr-1">Targeting</span>
               {[
                 ...campaign.filters.industries,
                 ...campaign.filters.seniorities,
@@ -440,14 +439,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </div>
       </div>
 
-      <WorkflowGuide />
       {campaign.buyerIcp && <div className="mt-3 rounded-lg border border-line p-3 text-sm">
         <p className="font-medium">Confirmed ICP · {campaign.buyerIcp.productSummary}</p>
         <p className="mt-1 break-words text-inkmuted">{[...campaign.buyerIcp.targetTitles, ...campaign.buyerIcp.targetIndustries, campaign.buyerIcp.companySize, ...campaign.buyerIcp.targetRegions].filter(Boolean).join(" · ")}</p>
         {campaign.buyerIcp.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 text-xs underline">ICP source {i + 1}</a>)}
       </div>}
       {prospects.some((p) => !inCallList(p.outcome)) && <p className="mt-3 text-xs text-inkmuted">Meridian learned from {Math.min(20, prospects.filter((p) => !inCallList(p.outcome)).length)} rejected leads in this campaign.</p>}
-      <p className="mt-3 text-sm text-inkmuted">Add leads first, then choose Research on a person or Research all for pending leads. Each lead researched uses one brief. Open a completed brief to review sources and copy its email draft.</p>
       {(researching || singleResearch) && (
         <div className="mt-5">
           {researching ? <ResearchProgress progress={progress} stopping={stopping} /> : <ResearchProgress name={singleResearch?.name} />}
@@ -544,7 +541,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           </SelectContent>
         </Select>
         <Select value={sortBy} onValueChange={setSortBy}>
-          <SelectTrigger className="h-8 w-[150px] border-line2 bg-ink/5 text-xs" aria-label="Sort prospects">
+          <SelectTrigger className="h-8 w-[172px] border-line2 bg-ink/5 text-xs" aria-label="Sort prospects">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -553,7 +550,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             <SelectItem value="name">Sort: Name</SelectItem>
           </SelectContent>
         </Select>
-        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-inkfaint">{visible.length} shown</span>
+        <span className="ml-auto text-xs text-inkfaint">{visible.length} shown</span>
       </div>
 
       {/* Bulk action bar */}
@@ -690,9 +687,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
 function MiniStat({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
   return (
-    <div className="glass rounded-xl px-4 py-3">
-      <p className="mono-label text-[9px]">{label}</p>
-      <p className={cn("mt-1 font-mono text-xl font-medium tabular-nums", accent && Number(value) > 0 && "text-gold")}>{value}</p>
+    <div className="glass rounded-xl px-3.5 py-2.5">
+      <p className="mono-label">{label}</p>
+      <p className={cn("mt-1 text-lg font-semibold tabular-nums", accent && Number(value) > 0 && "text-gold")}>{value}</p>
     </div>
   );
 }
@@ -723,7 +720,7 @@ function ProspectRow({
   disabled: boolean;
 }) {
   return (
-    <div className={cn("glass rounded-xl p-4 transition-colors hover:border-line2", selected && "border-goldline bg-goldsoft")}>
+    <div className={cn("glass rounded-xl px-4 py-3", selected && "border-goldline bg-goldsoft")}>
       <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
         <Checkbox
           checked={selected}
@@ -737,12 +734,11 @@ function ProspectRow({
             <button
               type="button"
               onClick={onOpenBrief}
-              className="font-semibold tracking-tight hover:text-gold focus-visible:outline-2 focus-visible:outline-ring"
+              className="text-sm font-semibold tracking-tight hover:text-gold focus-visible:outline-2 focus-visible:outline-ring"
             >
               {prospect.name}
             </button>
             <TierBadge tier={prospect.tier} />
-            <ScoreChip score={prospect.score} />
             <StatusBadge status={prospect.status} />
             <SourceChip source={prospect.source} />
           </div>
@@ -1014,7 +1010,7 @@ function AddLeadsDialog({
                     ))}
                   </SelectContent>
                 </Select>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-inkfaint">plan limit {plan.aiLeadsPerCampaign}</span>
+                <span className="text-xs text-inkfaint">plan limit {plan.aiLeadsPerCampaign}</span>
               </div>
               <Button className="mt-5 w-full" onClick={() => void runAi()} disabled={busy}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flame className="h-4 w-4" />}
