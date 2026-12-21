@@ -2142,3 +2142,218 @@
 
 /* Plan usage + progress bars: solid accent, no gradient */
 .meridian-app .campaign-progress span { background: var(--gold); }
+
+/* ================================================================
+   HorizonX drop — premium workspace chrome
+   Liquid-glass ambience, glow CTAs, card lifts, segmented toggles,
+   live badges. Inspired by the horizonx.so component language and
+   tuned to the workspace token palette (--gold, --line, --goldsoft).
+   Ambience modes live on the .meridian-app[data-ambience] root:
+   "off" = minimal, "wave" = aurora, "space" = aurora + floating orb.
+   ================================================================ */
+
+/* --- Ambient aurora + orb background ---------------------------- */
+.hx-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+[data-ambience="wave"] .hx-aurora,
+[data-ambience="space"] .hx-aurora { opacity: 1; }
+
+.hx-aurora::before {
+  content: "";
+  position: absolute;
+  top: -34%;
+  left: -12%;
+  width: 58vw;
+  height: 58vw;
+  max-width: 860px;
+  max-height: 860px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(18, 111, 246, 0.10), transparent 72%);
+  filter: blur(26px);
+  animation: hx-drift-a 26s ease-in-out infinite alternate;
+}
+.hx-aurora::after {
+  content: "";
+  position: absolute;
+  right: -14%;
+  bottom: -42%;
+  width: 52vw;
+  height: 52vw;
+  max-width: 780px;
+  max-height: 780px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(124, 58, 237, 0.09), transparent 72%);
+  filter: blur(28px);
+  animation: hx-drift-b 34s ease-in-out infinite alternate;
+}
+.hx-orb3 {
+  position: absolute;
+  right: 16%;
+  top: -20%;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(18, 111, 246, 0.13), rgba(124, 58, 237, 0.06) 55%, transparent 78%);
+  filter: blur(18px);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  animation: hx-float 19s ease-in-out infinite;
+}
+[data-ambience="space"] .hx-orb3 { opacity: 1; }
+
+@keyframes hx-drift-a {
+  from { translate: 0 0; scale: 1; }
+  50% { translate: 6vw 4vh; scale: 1.08; }
+  to { translate: 2vw 9vh; scale: 0.96; }
+}
+@keyframes hx-drift-b {
+  from { translate: 0 0; scale: 1; }
+  50% { translate: -5vw -6vh; scale: 1.1; }
+  to { translate: -8vw -2vh; scale: 0.94; }
+}
+@keyframes hx-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: -3vw 5vh; }
+}
+
+/* --- Glow CTA: gradient shadow + shine sweep --------------------- */
+.hx-glow {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 26px -12px rgba(18, 111, 246, 0.55);
+  transition: box-shadow 0.25s ease, translate 0.2s ease, background 0.2s ease;
+}
+.hx-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  translate: -130% 0;
+  transition: translate 0.65s ease;
+}
+.hx-glow:is(:hover, :focus-visible)::after { translate: 130% 0; }
+.hx-glow:is(:hover, :focus-visible) {
+  box-shadow: 0 14px 34px -12px rgba(18, 111, 246, 0.72);
+  translate: 0 -1px;
+}
+.hx-glow:active { translate: 0 0; }
+
+/* --- Card lift: glass cards float on hover ------------------------ */
+.hx-lift {
+  transition: translate 0.22s cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.hx-lift:is(:hover, :focus-visible) {
+  translate: 0 -2px;
+  box-shadow: 0 16px 32px -16px rgba(16, 24, 40, 0.18);
+  border-color: var(--line2);
+}
+.hx-lift:active { translate: 0 0; }
+
+/* --- Segmented control (HorizonX-style sliding thumb) ------------- */
+.hx-seg {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  height: 2rem;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+.hx-seg-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  border-radius: 999px;
+  background: var(--goldsoft);
+  border: 1px solid var(--goldline);
+  transition: translate 0.32s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.hx-seg-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--inkfaint);
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.hx-seg-item:hover { color: var(--inkmuted); }
+.hx-seg-item[aria-pressed="true"] { color: var(--gold2); font-weight: 600; }
+.hx-seg-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+/* --- Toggle switches: glow when checked ---------------------------- */
+.meridian-app [data-slot="switch"] { transition: box-shadow 0.25s ease, background-color 0.2s ease; }
+.meridian-app [data-slot="switch"][data-state="checked"] {
+  box-shadow: 0 0 0 1px var(--goldline), 0 4px 14px -4px rgba(18, 111, 246, 0.5);
+}
+.meridian-app [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
+  box-shadow: 0 1px 4px rgba(18, 111, 246, 0.45);
+}
+
+/* --- Live dot: pulsing "new" / activity marker --------------------- */
+.hx-live-dot {
+  position: relative;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.hx-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+  animation: hx-ping 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes hx-ping {
+  0% { transform: scale(0.6); opacity: 0.5; }
+  75%, 100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* --- Shimmer: quiet loading sweep for skeletons --------------------- */
+.hx-shimmer { position: relative; overflow: hidden; }
+.hx-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  translate: -100% 0;
+  background: linear-gradient(90deg, transparent, rgba(18, 111, 246, 0.08), transparent);
+  animation: hx-shimmer 1.7s ease infinite;
+}
+@keyframes hx-shimmer { to { translate: 100% 0; } }
+
+/* --- Reduced motion: kill every HorizonX effect --------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .hx-aurora,
+  .hx-aurora::before,
+  .hx-aurora::after,
+  .hx-orb3 { animation: none; transition: none; }
+  [data-ambience="space"] .hx-orb3 { opacity: 0; }
+  .hx-glow::after { transition: none; translate: -130% 0; }
+  .hx-glow:is(:hover, :focus-visible) { translate: none; box-shadow: 0 10px 26px -12px rgba(18, 111, 246, 0.55); }
+  .hx-lift:is(:hover, :focus-visible) { translate: none; }
+  .hx-seg-thumb { transition: none; }
+  .hx-live-dot::after { animation: none; opacity: 0; }
+  .hx-shimmer::after { animation: none; opacity: 0; }
+}
