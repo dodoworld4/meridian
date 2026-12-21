@@ -9,6 +9,7 @@ import { logAudit, logActivity, AUDIT } from "@/lib/audit";
 import type { Prospect } from "@prisma/client";
 import { applyConfirmedBuyer, buyerContext } from "@/lib/campaign-intelligence";
 import { rejectionContext } from "@/lib/campaign-intelligence-server";
+import { UpstreamError } from "@/lib/llm";
 
 export const runtime = "nodejs";
 // Vercel serverless cap (all non-enterprise plans): 60s. AI helpers fail soft.
@@ -67,8 +68,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const finalCandidates = await generateProspects(icp, requested, keys, req.headers, learned);
     if (finalCandidates.length === 0) {
       return NextResponse.json(
-        { error: "No matching prospects surfaced from the web results. Try broadening the industries, job titles or target region." },
-        { status: 502 }
+        { error: "No named prospects could be verified for this campaign. Try broader job titles, industries, or a wider region." },
+        { status: 422 }
       );
     }
 
@@ -137,6 +138,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       emailOnly: false,
     });
   } catch (err) {
+    if (err instanceof UpstreamError && err.status === 503) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
     console.error("source error", err);
     return NextResponse.json({ error: "AI sourcing failed. Please try again." }, { status: 500 });
   }
