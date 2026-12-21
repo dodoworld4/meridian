@@ -128,23 +128,26 @@ async function completeWithProvider(
 }
 
 /** Try configured providers in priority order; a quota or provider outage falls through to the next key. */
-export async function llmComplete(system: string, user: string, opts: { maxTokens?: number; temperature?: number } = {}): Promise<string> {
+export async function llmComplete(system: string, user: string, opts: { maxTokens?: number; temperature?: number; timeoutMs?: number } = {}): Promise<string> {
   const providers = availableProviders();
   if (!providers.length) {
     throw new UpstreamError("No AI provider configured. Set GEMINI_API_KEY or GROQ_API_KEY (or an existing supported provider key).", 500);
   }
   const maxTokens = opts.maxTokens ?? 3000;
   const temperature = opts.temperature ?? 0.4;
-  const timeout = 45_000;
+  const deadline = opts.timeoutMs === undefined ? undefined : Date.now() + opts.timeoutMs;
   let lastError: unknown;
   for (const provider of providers) {
+    const remaining = deadline === undefined ? 45_000 : deadline - Date.now();
+    if (remaining <= 0) break;
+    const timeout = Math.min(remaining, deadline === undefined ? 45_000 : 8_000);
     try {
       const result = await completeWithProvider(provider, system, user, maxTokens, temperature, timeout);
       if (result.trim()) return result;
       throw new UpstreamError(`${provider} returned an empty response.`, 502);
     } catch (err) {
       lastError = err;
-      console.error(`AI provider ${provider} failed; trying fallback if configured:`, err instanceof Error ? err.message : err);
+      console.warn("AI provider failed", { provider, status: err instanceof UpstreamError ? err.status : undefined, error: err instanceof Error ? err.name : "UnknownError" });
     }
   }
   if (lastError instanceof UpstreamError) throw lastError;
@@ -188,7 +191,7 @@ export interface RawSearchHit {
   date: string;
 }
 
-export async function tavilySearch(query: string, num = 8, recencyDays?: number | null, timeoutMs = 20_000, options?: { excludeDomains?: string[]; topic?: "news" }): Promise<RawSearchHit[]> {
+export async function tavilySearch(query: string, num = 8, recencyDays?: number | null, timeoutMs = 20_000, options?: { includeDomains?: string[]; excludeDomains?: string[]; topic?: "news" }): Promise<RawSearchHit[]> {
   const key = process.env.TAVILY_API_KEY;
   if (!key) throw new UpstreamError("TAVILY_API_KEY is not set.", 500);
   const body: Record<string, unknown> = {
@@ -196,6 +199,7 @@ export async function tavilySearch(query: string, num = 8, recencyDays?: number 
     max_results: Math.min(Math.max(num, 1), 10),
     search_depth: "basic",
     include_answer: false,
+    ...(options?.includeDomains && { include_domains: options.includeDomains }),
     ...(options?.excludeDomains && { exclude_domains: options.excludeDomains }),
     ...(options?.topic && { topic: options.topic }),
   };
