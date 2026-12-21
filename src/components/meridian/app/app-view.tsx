@@ -22,7 +22,6 @@ import {
   Search,
   ShieldCheck,
   TrendingUp,
-  BookOpen,
   KeyRound,
   MonitorSmartphone,
   History,
@@ -31,7 +30,7 @@ import {
   BarChart3,
   Command,
   NotebookPen,
-  Flame,
+  Gauge,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +55,6 @@ import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, initialsOf } from
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import ResearchHandoffCard from "./research-handoff-card";
-import { WorkflowGuide } from "./workflow-guide";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
@@ -67,32 +65,6 @@ import { PLANS } from "@/lib/plans";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
 export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
-
-const workspaceGuides: Partial<Record<AppRoute, { title: string; description: string; next: string }>> = {
-  campaigns: { title: "Campaign workspace", description: "Organize your target audiences and pick up research where you left off.", next: "Open a campaign to review its prospects and research progress." },
-  new: { title: "Build a campaign", description: "Describe your buyer, refine your targeting and choose how to add prospects.", next: "Include roles, locations and buying signals for more useful results." },
-  campaign: { title: "Campaign research", description: "Review prospects, check source evidence and prepare outreach in one place.", next: "Open a prospect brief to verify claims before drafting a message." },
-  prospects: { title: "Prospect library", description: "Find people across your campaigns and follow their research and contact status.", next: "Search by name, role or company to find a saved lead." },
-  integrations: { title: "Connected tools", description: "Connect your data providers and email tools to your Meridian workspace.", next: "Use your own provider credentials and review connection status here." },
-  settings: { title: "Account center", description: "Manage your workspace, plan usage and team access.", next: "Review your active campaign and research allowances in Plan and billing." },
-  command: { title: "Command center", description: "Review the actions that need attention across your workspace.", next: "Open the relevant campaign to continue your work." },
-  playbooks: { title: "Sales playbooks", description: "Keep repeatable targeting and outreach guidance in your workspace.", next: "Review your playbooks before starting a new campaign." },
-  crm: { title: "CRM and analytics", description: "Track prospect status and campaign activity across your pipeline.", next: "Use the pipeline to identify leads that need a follow-up." },
-  memory: { title: "Sales memory", description: "Keep useful workspace context available for future research.", next: "Review saved context as your targeting changes." },
-  meeting: { title: "Meeting workspace", description: "Review meeting details and prepare for the next conversation.", next: "Check the prospect brief before your meeting." },
-};
-
-function WorkspaceGuide({ route }: { route: AppRoute }) {
-  const guide = workspaceGuides[route];
-  if (!guide) return null;
-  return <details key={route} className="workspace-guide">
-    <summary><BookOpen size={15} aria-hidden />{guide.title}<ChevronRight size={15} aria-hidden /></summary>
-    <div>
-      <p className="workspace-guide-description">{guide.description}</p>
-      <p className="workspace-guide-next">{guide.next}</p>
-    </div>
-  </details>;
-}
 
 const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
   pilot: "Pilot results",
@@ -223,12 +195,12 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                       <span className="app-nav-icon">{item.icon}</span>
                       {item.label}
                       {item.isNew && (
-                        <span className="ml-auto rounded-full bg-goldsoft px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-gold2">
+                        <span className="ml-auto rounded bg-goldsoft px-1.5 py-px text-[10px] font-medium text-gold2">
                           new
                         </span>
                       )}
                       {item.key === "campaigns" && route === "new" && (
-                        <span className="ml-auto rounded-full bg-goldsoft px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-gold2">new</span>
+                        <span className="ml-auto rounded bg-goldsoft px-1.5 py-px text-[10px] font-medium text-gold2">new</span>
                       )}
                     </button>
                   );
@@ -350,7 +322,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 className="hidden h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 font-mono text-[11px] text-inkmuted xl:flex"
                 title="Research briefs used this month"
               >
-                <Flame className="h-3.5 w-3.5 text-gold" />
+                <Gauge className="h-3.5 w-3.5 text-gold" />
                 {accountUsage.briefsUsed}/{accountUsage.plan === "unlimited" ? "∞" : accountUsage.briefLimit} briefs
               </span>
             )}
@@ -377,10 +349,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
         </header>
 
         <div className="relative pt-16 lg:pt-0">
-          {/* Cool wash behind the tool — flat and neutral */}
-          <div className="tool-aurora" aria-hidden />
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            <WorkspaceGuide route={route} />
             {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
             {route === "pilot" && <PilotView />}
@@ -506,7 +475,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
     <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
       <header className="workspace-enter flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">
             {greeting}, {firstName}.
           </h1>
           <p className="mt-1.5 text-sm text-inkmuted">
@@ -521,13 +490,9 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
               <ChevronRight className="size-4" />
             </Button>
           )}
-          <Button onClick={() => navigate("#/app/new")}>
-            <Plus className="size-4" /> New campaign
-          </Button>
         </div>
       </header>
 
-      <WorkflowGuide />
       <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
 
       {/* Pipeline analytics */}
@@ -571,7 +536,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
       {plan && stats && (
         <div className="glass mt-6 rounded-2xl p-5">
           <div className="flex items-center justify-between">
-            <p className="font-medium tracking-tight">
+            <p className="font-medium capitalize tracking-tight">
               {plan.name} plan usage
             </p>
             {plan.id === "free" ? (
@@ -579,7 +544,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
                 Upgrade to Pro <ArrowUpRight className="h-3.5 w-3.5" />
               </Button>
             ) : (
-              <Badge variant="outline" className="border-goldline bg-goldsoft font-mono text-[10px] uppercase tracking-wider text-gold">
+              <Badge variant="outline" className="border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize">
                 {plan.name}
               </Badge>
             )}
@@ -709,7 +674,7 @@ function PipelineAnalytics({ stats }: { stats: StatsDto }) {
                     style={{ height: `${pct}%` }}
                   />
                 </div>
-                <span className="font-mono text-[8.5px] text-inkfaint">{d.bucket}</span>
+                <span className="text-[10px] text-inkfaint">{d.bucket}</span>
               </div>
             );
           })}
@@ -772,7 +737,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="mono-label">PIPELINE</p>
-          <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">Campaigns</h1>
+          <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-ink">Campaigns</h1>
         </div>
         <Button onClick={() => navigate("#/app/new")}>
           <Plus className="h-4 w-4" /> New campaign
@@ -832,8 +797,8 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                     <Badge
                       variant="outline"
                       className={cn(
-                        "flex-none border-line font-mono text-[9px] uppercase tracking-widest",
-                        c.status === "active" ? "text-gold" : c.status === "analyzing" ? "text-gold2" : "text-inkfaint"
+                        "flex-none border-line font-medium text-[10.5px] tracking-normal capitalize",
+                        c.status === "active" ? "text-gold2" : c.status === "analyzing" ? "text-gold2" : "text-inkfaint"
                       )}
                     >
                       {c.status}
@@ -920,8 +885,8 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
 function ListStat({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
   return (
     <div>
-      <p className="mono-label text-[8.5px]">{label}</p>
-      <p className={cn("mt-1 font-mono text-lg font-medium tabular-nums", accent && Number(value) > 0 && "text-gold")}>{value}</p>
+      <p className="mono-label">{label}</p>
+      <p className={cn("mt-1 text-base font-semibold tabular-nums", accent && Number(value) > 0 && "text-gold")}>{value}</p>
     </div>
   );
 }
@@ -1007,7 +972,7 @@ function SettingsView({
   return (
     <div className="mx-auto max-w-[820px] px-4 py-8 sm:px-8">
       <p className="mono-label">ACCOUNT</p>
-      <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">Settings</h1>
+      <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-ink">Settings</h1>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
         <TabsList className="h-auto max-w-full flex-wrap justify-start bg-ink/5">
@@ -1167,7 +1132,7 @@ function PlanTab({
                 : "You are on the Free plan. Upgrade whenever you need more volume."}
             </p>
           </div>
-          <Badge variant="outline" className="border-goldline bg-goldsoft font-mono text-[10px] uppercase tracking-wider text-gold">
+          <Badge variant="outline" className="border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize">
             Current: {plan.name}
           </Badge>
         </div>
@@ -1250,7 +1215,7 @@ function PlanTab({
                   </Button>
                 )}
                 {isDowngrade && !isPaid && (
-                  <p className="mt-3.5 font-mono text-[10px] uppercase tracking-widest text-inkfaint">
+                  <p className="mt-3.5 text-[10.5px] font-medium uppercase tracking-wider text-inkfaint">
                     Included with your account
                   </p>
                 )}
