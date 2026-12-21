@@ -2,10 +2,10 @@
 
 import { ChatGptMcpCard } from "@/components/meridian/connect/chatgpt-mcp-card";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   Plug, Check, Loader2, KeyRound, ExternalLink, ShieldCheck, Globe, Upload, Database,
-  Boxes, Cloud, Workflow, ArrowUpRight, ChevronDown, CheckCircle2, AlertCircle, Copy, Clock3, Flame,
+  Boxes, Cloud, Workflow, ArrowUpRight, ChevronDown, CheckCircle2, AlertCircle, ClipboardPaste, Copy, Clock3, Flame,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,6 +90,7 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
   const [lushaKey, setLushaKey] = useState("");
   const [savingApollo, setSavingApollo] = useState(false);
   const [savingLusha, setSavingLusha] = useState(false);
+  const [providerErrors, setProviderErrors] = useState<Partial<Record<"apollo" | "lusha", string>>>({});
 
   /* CRM + deliverability state */
   const [syncs, setSyncs] = useState<CrmSyncDto[]>([]);
@@ -137,15 +138,23 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
 
   async function save(provider: "apollo" | "lusha") {
     const setter = provider === "apollo" ? setSavingApollo : setSavingLusha;
+    const key = (provider === "apollo" ? apolloKey : lushaKey).trim();
+    if (!key || key.length > 200 || /\s/.test(key)) {
+      setProviderErrors((previous) => ({ ...previous, [provider]: "Paste just the API key, without spaces or line breaks." }));
+      return;
+    }
+    setProviderErrors((previous) => ({ ...previous, [provider]: undefined }));
     setter(true);
     try {
-      const res = await api.saveIntegrations(provider === "apollo" ? { apolloKey } : { lushaKey });
+      const res = await api.saveIntegrations(provider === "apollo" ? { apolloKey: key } : { lushaKey: key });
       setState(res.integrations);
       onUserUpdated(res.user);
       if (provider === "apollo") setApolloKey("");
       else setLushaKey("");
-    } catch {
-      /* surfaced via UI state */
+    } catch (error) {
+      setProviderErrors((previous) => ({
+        ...previous, [provider]: error instanceof Error ? error.message : "Could not save the API key.",
+      }));
     } finally {
       setter(false);
     }
@@ -321,9 +330,13 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
           connected={state?.apollo.connected || false}
           maskedKey={state?.apollo.keyMasked || null}
           keyValue={apolloKey}
-          onKeyChange={setApolloKey}
+          onKeyChange={(value) => {
+            setApolloKey(value);
+            setProviderErrors((previous) => ({ ...previous, apollo: undefined }));
+          }}
           onSave={() => void save("apollo")}
           saving={savingApollo}
+          saveError={providerErrors.apollo}
           keyLabel="Apollo API key"
           keyPlaceholder="Paste your Apollo API key"
         />
@@ -335,9 +348,13 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
           connected={state?.lusha.connected || false}
           maskedKey={state?.lusha.keyMasked || null}
           keyValue={lushaKey}
-          onKeyChange={setLushaKey}
+          onKeyChange={(value) => {
+            setLushaKey(value);
+            setProviderErrors((previous) => ({ ...previous, lusha: undefined }));
+          }}
           onSave={() => void save("lusha")}
           saving={savingLusha}
+          saveError={providerErrors.lusha}
           keyLabel="Lusha API key"
           keyPlaceholder="Paste your Lusha API key"
         />
@@ -686,6 +703,7 @@ function ProviderCard({
   onKeyChange,
   onSave,
   saving,
+  saveError,
   keyLabel,
   keyPlaceholder,
 }: {
@@ -699,9 +717,34 @@ function ProviderCard({
   onKeyChange: (v: string) => void;
   onSave: () => void;
   saving: boolean;
+  saveError?: string;
   keyLabel: string;
   keyPlaceholder: string;
 }) {
+  const inputId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [pasteError, setPasteError] = useState("");
+  const error = pasteError || saveError;
+
+  function applyPaste(text: string) {
+    const key = text.trim();
+    if (!key || key.length > 200 || /\s/.test(key)) {
+      setPasteError("Copy the API key by itself, then paste it again.");
+      return;
+    }
+    setPasteError("");
+    onKeyChange(key);
+  }
+
+  async function pasteFromClipboard() {
+    try {
+      applyPaste(await navigator.clipboard.readText());
+    } catch {
+      setPasteError("Clipboard access is unavailable. Paste directly into the API key field.");
+      input.current?.focus();
+    }
+  }
+
   return (
     <div className="glass rounded-xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -725,21 +768,38 @@ function ProviderCard({
       <p className="mt-3.5 text-sm leading-relaxed text-inkmuted">{description}</p>
       <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-end">
         <div className="flex-1 space-y-1.5">
-          <Label htmlFor={`key-${name}`}>{keyLabel}</Label>
+          <Label htmlFor={inputId}>{keyLabel}</Label>
           <Input
-            id={`key-${name}`}
+            ref={input}
+            id={inputId}
             type="password"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            disabled={saving}
+            aria-describedby={error ? `${inputId}-error` : undefined}
             className="border-line2 bg-ink/5 font-mono text-xs"
             placeholder={keyPlaceholder}
             value={keyValue}
-            onChange={(e) => onKeyChange(e.target.value)}
+            onChange={(e) => {
+              setPasteError("");
+              onKeyChange(e.target.value);
+            }}
+            onPaste={(event) => {
+              event.preventDefault();
+              applyPaste(event.clipboardData.getData("text"));
+            }}
           />
         </div>
-        <Button onClick={onSave} disabled={saving || keyValue.trim().length === 0} className="sm:w-auto">
+        <Button type="button" variant="outline" onClick={() => void pasteFromClipboard()} disabled={saving} aria-label={`Paste ${keyLabel}`}>
+          <ClipboardPaste className="h-4 w-4" /> Paste key
+        </Button>
+        <Button type="button" onClick={() => { setPasteError(""); onSave(); }} disabled={saving || keyValue.trim().length === 0} className="sm:w-auto">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}
           {connected ? "Replace key" : "Connect"}
         </Button>
       </div>
+      {error && <p id={`${inputId}-error`} className="mt-2 text-sm text-destructive" role="alert">{error}</p>}
       <a
         href={docsUrl}
         target="_blank"
