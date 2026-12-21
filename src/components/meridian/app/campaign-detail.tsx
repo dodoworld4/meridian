@@ -151,14 +151,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           done += result.researched;
           const retryIds = result.results.filter((r) => !r.ok).map((r) => r.id);
           let saved = result.researched;
-          if (retryIds.length && !stopRef.current) {
-            const retry = await api.researchBatch(campaignId, retryIds);
-            saved += retry.researched;
-            done += retry.researched;
-          }
           failed += chunk.length - saved;
           setProgress({ done, failed, total: ids.length });
-          await refresh();
+          if ((offset + 3) % 12 === 0 || offset + 3 >= ids.length) await refresh();
           if (!saved && retryIds.length === chunk.length) break;
         }
         toast({

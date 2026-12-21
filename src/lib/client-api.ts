@@ -521,17 +521,25 @@ export const api = {
   sourceLeads: async (id: string, count: number) => {
     const prospects: ProspectDto[] = [];
     let warning: string | undefined;
-    for (let round = 0; round < 8 && prospects.length < count; round++) {
-      try {
-        const batch = await request<{ prospects: ProspectDto[]; found: number; requested: number; planLimit: number }>(`/api/campaigns/${id}/source`, {
-          method: "POST",
-          body: JSON.stringify({ count: Math.min(12, count - prospects.length), offset: round * 12 }),
-        });
-        prospects.push(...batch.prospects);
-        if (!batch.found) break;
-      } catch (error) {
-        if (!prospects.length) throw error;
-        warning = error instanceof Error ? error.message : "The remaining search could not finish.";
+    for (let round = 0; round < 8 && prospects.length < count;) {
+      const jobs: Promise<{ prospects: ProspectDto[]; found: number }>[] = [];
+      let remaining = count - prospects.length;
+      while (jobs.length < 2 && round < 8 && remaining > 0) {
+        const size = Math.min(12, remaining);
+        jobs.push(request<{ prospects: ProspectDto[]; found: number }>(`/api/campaigns/${id}/source`, {
+          method: "POST", body: JSON.stringify({ count: size, offset: round * 12 }),
+        }));
+        round++;
+        remaining -= size;
+      }
+      const results = await Promise.allSettled(jobs);
+      const before = prospects.length;
+      for (const result of results) {
+        if (result.status === "fulfilled") prospects.push(...result.value.prospects);
+        else warning = result.reason instanceof Error ? result.reason.message : "The remaining search could not finish.";
+      }
+      if (prospects.length === before) {
+        if (!prospects.length && warning) throw new Error(warning);
         break;
       }
     }

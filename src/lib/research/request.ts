@@ -40,7 +40,7 @@ async function claimSlot(source: ResearchProvider, signal: AbortSignal): Promise
       LEFT JOIN "ResearchProviderSlot" AS existing
         ON existing."provider" = ${source} AND existing."slot" = candidate.slot AND existing."expiresAt" > (now() AT TIME ZONE 'UTC')
       WHERE existing."slot" IS NULL
-      ORDER BY candidate.slot LIMIT 1
+      ORDER BY random() LIMIT 1
       ON CONFLICT ("provider", "slot") DO UPDATE
         SET "token" = EXCLUDED."token", "expiresAt" = EXCLUDED."expiresAt"
         WHERE lease."expiresAt" <= (now() AT TIME ZONE 'UTC')

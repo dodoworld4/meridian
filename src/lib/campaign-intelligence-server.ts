@@ -60,12 +60,12 @@ function usableWebsitePages(rows: { url: string; text: string }[], host: string)
   return [...pages].slice(0, 4).map(([url, text]) => ({ url, text }));
 }
 
-async function readPublicHomepage(website: string) {
+async function readPublicHomepage(website: string, signal?: AbortSignal) {
   // Send only the validated public origin. The reader handles DNS and fetching.
   const response = await fetch(`https://r.jina.ai/${website}`, {
     headers: { accept: "application/json", "x-timeout": "8", "x-token-budget": "12000" },
     redirect: "error",
-    signal: AbortSignal.timeout(10_000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new UpstreamError("Public homepage reader unavailable", response.status);
   const { data } = z.object({ data: z.object({ url: sourceLink, content: z.string() }) }).parse(await response.json());
@@ -76,6 +76,11 @@ async function websiteEvidence(website: string) {
   const host = hostKey(new URL(website).hostname);
   const sufficient = (pages: { text: string }[]) => pages.reduce((size, page) => size + page.text.length, 0) >= 220;
   let serviceError: unknown;
+  const reader = new AbortController();
+  const homepagePromise = readPublicHomepage(website, reader.signal).catch(error => {
+    if (!reader.signal.aborted) logWebsiteIcpFailure("public_homepage_reader", error);
+    return null;
+  });
   const hits = await webSearch(`site:${host} product services solutions customers use cases`, {
     prospect: { website }, sitePaths: ["/pricing", "/about", "/product"], limit: 12,
   }).catch(error => {
@@ -84,13 +89,10 @@ async function websiteEvidence(website: string) {
     return [];
   });
   let pages = usableWebsitePages(hits.map(hit => ({ url: hit.url, text: hit.snippet })), host);
-  if (sufficient(pages)) return pages;
+  if (sufficient(pages)) { reader.abort(); return pages; }
 
-  const homepage = await readPublicHomepage(website).catch((error) => {
-    logWebsiteIcpFailure("public_homepage_reader", error);
-    if (serviceError) throw error;
-    return null;
-  });
+  const homepage = await homepagePromise;
+  if (!homepage && serviceError) throw serviceError;
   if (homepage) {
     pages = usableWebsitePages([homepage, ...pages], host);
     if (sufficient(pages)) {
@@ -122,12 +124,12 @@ export async function websiteIcp(website: string, headers: Headers) {
     step = "ai_gateway";
     let suggestion: z.infer<typeof buyerFields>;
     try {
-      suggestion = parse(await completeResearchWithGateway(system, evidence, headers, 14_000));
+      suggestion = parse(await completeResearchWithGateway(system, evidence, headers, 6000, 1400));
     } catch (error) {
       if (error instanceof WebsiteContentError) throw error;
       logWebsiteIcpFailure(step, error);
       step = "ai_fallback";
-      suggestion = parse(await llmComplete(system, evidence, { maxTokens: 1400, temperature: 0.2, timeoutMs: 12_000 }));
+      suggestion = parse(await llmComplete(system, evidence, { maxTokens: 1400, temperature: 0.2, timeoutMs: 5000 }));
     }
     const result = { ...suggestion, website, sources: pages.map((page) => page.url) };
     const expiresAt = new Date(Date.now() + DAY);

@@ -61,19 +61,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const context = buyerContext(prospect.campaign.brief, prospect.campaign.buyerIcp);
     const learned = await rejectionContext(prospect.campaignId);
     const brief = await researchProspect({ ...prospect, icp: applyConfirmedBuyer(icp, prospect.campaign.buyerIcp) }, {
+      force: true,
       sellerContext: [learned, context].filter(Boolean).join("\n"),
-      complete: (system, prompt) => completeResearchWithGateway(system, prompt, req.headers),
+      complete: (system, prompt) => completeResearchWithGateway(system, prompt, req.headers, 12000),
     });
     const updated = await db.prospect.update({
       where: { id },
       data: {
         status: previousStatus === "new" ? "researched" : previousStatus,
         score: brief.score,
-        tier: tierForScore(brief.score),
+        tier: brief.generationMode === "evidence-only" ? "pending" : tierForScore(brief.score),
         recentSignal: brief.recentSignal ?? Prisma.DbNull,
         briefJson: JSON.stringify(brief),
       },
     });
+    if (brief.generationMode === "evidence-only") {
+      await releaseBrief(membership.account.id, reserved.month!).catch(() => undefined);
+    }
     await logActivity(id, prospect.campaignId, user.id, "researched", `AI brief re-generated — priority score ${brief.score}/100 (${tierForScore(brief.score)})`).catch((error) => console.error("Research activity log failed", error));
     return NextResponse.json({ prospect: updated, brief });
   } catch (err) {

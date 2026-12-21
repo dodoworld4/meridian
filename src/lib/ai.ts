@@ -64,16 +64,16 @@ function extractJson<T>(raw: string): T | null {
 }
 
 export async function discoveryJson<T>(system: string, user: string, headers: Headers, budget: number): Promise<T | null> {
+  const started = Date.now();
   try {
-    const result = extractJson<T>(await completeResearchWithGateway(system, user, headers, budget - 3500));
+    const result = extractJson<T>(await completeResearchWithGateway(system, user, headers, Math.min(4_500, budget - 2500)));
     if (result) return result;
-  } catch { console.warn("Discovery gateway unavailable, trying alternate provider"); }
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  } catch { /* Try the bounded alternate provider. */ }
+  const remaining = Math.min(2500, budget - (Date.now() - started));
+  if (remaining <= 0) return null;
   try {
-    return await Promise.race([chatJson<T>(system, user, 0), new Promise<null>(resolve => {
-      timer = setTimeout(() => resolve(null), 3400);
-    })]);
-  } finally { clearTimeout(timer); }
+    return extractJson<T>(await llmComplete(system, user, { maxTokens: 1600, temperature: 0.2, timeoutMs: remaining }));
+  } catch { return null; }
 }
 
 export async function chatJson<T>(system: string, user: string, retries = 2): Promise<T | null> {
@@ -86,9 +86,9 @@ export async function chatJson<T>(system: string, user: string, retries = 2): Pr
       const msg = err instanceof Error ? err.message : String(err ?? "");
       console.error(`chatJson attempt ${attempt + 1} failed:`, msg);
       // Upstream gateway rate-limits bursts (429) — back off generously.
-      if (/429|too many/i.test(msg)) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      if (err instanceof Error && /429|402|503|providers failed|provider configured/i.test(msg)) break;
     }
-    if (attempt < retries) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    if (attempt < retries) await new Promise((r) => setTimeout(r, 200));
   }
   return null;
 }
