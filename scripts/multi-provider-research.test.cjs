@@ -120,8 +120,9 @@ test("batch retries a rate limit, keeps partial results, links claims to real ev
   assert.equal(brief.triggerEvents.length, 1);
   assert.match(brief.triggerEvents[0], /^Example Robotics launches product/);
   assert.equal(braveCalls, 2);
-  assert.equal(exaSearches.length, 2);
-  assert.notEqual(exaSearches[0].objective, exaSearches[1].objective);
+  assert.equal(exaSearches.length, 1);
+  assert.match(exaSearches[0].query, /Taylor Lee/);
+  assert.doesNotMatch(exaSearches[0].query, /similar to/);
   assert.ok(logs.some(log => log.provider === "brave" && log.status === 429 && log.costEstimateUsd > 0 && log.latencyMs >= 0));
   assert.ok(cache.get(prospect.id).expiresAt.getTime() >= started + 86_400_000);
   assert.deepEqual(await researchProspect(prospect, { complete }), brief);

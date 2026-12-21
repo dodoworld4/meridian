@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { tierForScore } from "@/lib/ai";
 import { researchProspect } from "@/lib/research";
-import { completeResearchWithGateway } from "@/lib/llm";
+import { completeBrief } from "@/lib/llm";
 import type { IcpAnalysis } from "@/lib/types";
 import { guard } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/audit";
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!prospect || !membership || membership.role !== "ADMIN" || prospect.campaign.accountId !== membership.account.id) {
     return NextResponse.json({ error: "Prospect not found." }, { status: 404 });
   }
+  if (prospect.campaign.status === "archived") return NextResponse.json({ error: "Unarchive the campaign first." }, { status: 409 });
   if (!inCallList(prospect.outcome)) return NextResponse.json({ error: "Restore this lead to the call list before researching it." }, { status: 409 });
   const previousStatus = prospect.status === "researching" ? (prospect.briefJson ? "researched" : "new") : prospect.status;
   const running = await db.prospect.updateMany({
@@ -63,10 +64,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const brief = await researchProspect({ ...prospect, icp: applyConfirmedBuyer(icp, prospect.campaign.buyerIcp) }, {
       force: true,
       sellerContext: [learned, context].filter(Boolean).join("\n"),
-      complete: (system, prompt) => completeResearchWithGateway(system, prompt, req.headers, 12000),
+      complete: (system, prompt) => completeBrief(system, prompt, req.headers),
     });
+    if (prospect.briefJson && brief.generationMode === "evidence-only") throw new Error("Retained previous brief");
     const updated = await db.prospect.update({
-      where: { id },
+      where: { id, status: "researching", OR: [...callableOutcome.OR] },
       data: {
         status: previousStatus === "new" ? "researched" : previousStatus,
         score: brief.score,
@@ -78,7 +80,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (brief.generationMode === "evidence-only") {
       await releaseBrief(membership.account.id, reserved.month!).catch(() => undefined);
     }
-    await logActivity(id, prospect.campaignId, user.id, "researched", `AI brief re-generated — priority score ${brief.score}/100 (${tierForScore(brief.score)})`).catch((error) => console.error("Research activity log failed", error));
+    await logActivity(id, prospect.campaignId, user.id, "researched", brief.generationMode === "evidence-only" ? "Preliminary evidence saved. No brief charged." : `AI brief re-generated — priority score ${brief.score}/100 (${tierForScore(brief.score)})`).catch((error) => console.error("Research activity log failed", error));
     return NextResponse.json({ prospect: updated, brief });
   } catch (err) {
     console.error("prospect research error", err);
@@ -86,6 +88,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       db.prospect.updateMany({ where: { id, status: "researching" }, data: { status: previousStatus } }),
       releaseBrief(membership.account.id, reserved.month!),
     ]);
-    return NextResponse.json({ error: "AI research failed for this prospect. Please try again." }, { status: 500 });
+    const reason = err instanceof Error ? err.message : "";
+    const message = reason === "Retained previous brief" ? "AI is temporarily unavailable. We kept the existing brief and released the charge."
+      : reason === "No public research evidence found." ? "No matching evidence found. Check the company name or website and retry."
+      : "Research failed for this prospect. Please try again.";
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }

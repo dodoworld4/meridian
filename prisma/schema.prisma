@@ -52,6 +52,7 @@ model Campaign {
   accountId String?
   account Account? @relation(fields: [accountId], references: [id])
   shares CampaignShare[]
+  jobs CampaignJob[]
   id        String     @id @default(cuid())
   userId    String
   name      String
@@ -274,6 +275,8 @@ model MemoryEntry {
 
 /* Buying signals: hiring / funding / expansion / tech triggers per prospect */
 model Signal {
+  sourceUrl String?
+  publishedAt DateTime?
   id         String   @id @default(cuid())
   userId     String
   campaignId String
@@ -559,4 +562,35 @@ model SalesRequest {
   teamSize Int
   message String
   createdAt DateTime @default(now())
+}
+
+// One durable run per campaign lane. A new run replaces the last terminal row.
+model CampaignJob {
+  id            String   @id @default(cuid())
+  campaignId    String
+  campaign      Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId        String
+  lane          String
+  phase         String
+  status        String   @default("queued")
+  requested     Int      @default(0)
+  found         Int      @default(0)
+  round         Int      @default(0)
+  emptyRounds   Int      @default(0)
+  researchAfter Boolean  @default(false)
+  force         Boolean  @default(false)
+  prospectIds   String[]
+  total         Int      @default(0)
+  cursor        Int      @default(0)
+  saved         Int      @default(0)
+  preliminary   Int      @default(0)
+  failed        Int      @default(0)
+  warning       String?
+  token         String?
+  leaseUntil    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([campaignId, lane])
+  @@index([status, updatedAt])
 }

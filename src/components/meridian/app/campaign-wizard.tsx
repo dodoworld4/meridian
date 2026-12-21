@@ -45,7 +45,7 @@ import {
   countFilters,
   type CampaignFilters,
 } from "@/lib/filters";
-import { useUiStore } from "@/components/meridian/app/store";
+import { buyerTargeting, effectiveBuyer, fillTargeting } from "@/lib/buyer-targeting";
 import { cn } from "@/lib/utils";
 
 interface WizardProps {
@@ -90,7 +90,7 @@ const EXAMPLES: { label: string; filters: CampaignFilters; notes: string }[] = [
 
 export default function CampaignWizard({ user, navigate }: WizardProps) {
   const plan = { name: "Per search", aiLeadsPerCampaign: 75, csvLeadsPerCampaign: 5000, integrations: true };
-  const setAutoResearch = useUiStore((s) => s.setAutoResearch);
+  const previousTargeting = useRef<ReturnType<typeof buyerTargeting> | undefined>(undefined);
 
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
@@ -190,15 +190,16 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       }
 
       const campaignBrief = [notes.trim(), customBuyingSignals.trim() ? `\n\nCUSTOM BUYING SIGNALS TO PRIORITIZE:\n${customBuyingSignals.trim()}` : ""].join("");
+      const buyer = buyerIcp ? effectiveBuyer(buyerIcp, { filters: effectiveFilters, notes, signals: customBuyingSignals }) : undefined;
       let id = campaignId;
       if (campaignId) {
         /* Going back to Step 1 must UPDATE the campaign, not create a second
            one — the old code POSTed again and silently duplicated campaigns
            (burning the plan's active-campaign quota on the way). */
-        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters, buyerIcp: buyerIcp ?? undefined });
+        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters, buyerIcp: buyer });
         id = campaign.id;
       } else {
-        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters, buyerIcp ?? undefined);
+        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters, buyer);
         id = campaign.id;
         setCampaignId(campaign.id);
       }
@@ -250,11 +251,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
     setLaunching(true);
     setError(null);
     try {
-      if (sources.includes("ai")) {
-        setLaunchLog((l) => [...l, `Sourcing ${aiCount} leads with AI web search…`]);
-        const res = await api.sourceLeads(campaignId, aiCount);
-        setLaunchLog((l) => [...l, `AI sourcing done — ${res.found} leads added.${res.warning ? " " + res.warning : ""}`]);
-      }
+
       if (sources.includes("csv")) {
         if (parsed && parsed.mapping.name) {
           const rows = rowsToImport(parsed.rows, parsed.mapping as Record<string, string | null>);
@@ -272,14 +269,18 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
           setLaunchLog((l) => [...l, `${provider === "apollo" ? "Apollo" : "Lusha"} — ${res.inserted} of ${integrationCount} leads added.${res.warning ? " " + res.warning : ""}`]);
         }
       }
+      if (sources.includes("ai")) {
+        await api.sourceLeads(campaignId, aiCount, researchAfter);
+        setLaunchLog(l => [...l, "Searching for leads in the background."]);
+      } else if (researchAfter) {
+        await api.researchBatch(campaignId);
+      }
       setLaunchLog((l) => [...l, "Campaign ready. Opening it now…"]);
-      if (researchAfter) setAutoResearch(campaignId);
       setTimeout(() => navigate(`#/app/campaigns/${campaignId}`), 700);
     } catch (err) {
       setLaunchLog((l) => [...l, `Warning: ${err instanceof Error ? err.message : "a source failed"}`]);
       setLaunchLog((l) => [...l, "Campaign created — you can retry that source from the campaign page."]);
-      if (researchAfter) setAutoResearch(campaignId);
-      setTimeout(() => navigate(`#/app/campaigns/${campaignId}`), 1400);
+      setError(err instanceof Error ? err.message : "Campaign saved. Retry the failed source.");
     } finally {
       setLaunching(false);
     }
@@ -356,6 +357,13 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
 
           <div className="mt-5">
             <WebsiteIcpCard confirmed={buyerIcp} onChange={setBuyerIcp} onReview={setReviewIcp} onConfirm={(value) => {
+              const next = buyerTargeting(value);
+              const filled = fillTargeting({ filters, notes, signals: customBuyingSignals }, next, previousTargeting.current);
+              previousTargeting.current = next;
+              setFilters(filled.filters);
+              setNotes(filled.notes);
+              setCustomBuyingSignals(filled.signals);
+              setUnderstood(null);
               setBuyerIcp(value);
               if (!name.trim()) {
                 const domain = value.website ? new URL(value.website).hostname.replace(/^www\./, "") : "";

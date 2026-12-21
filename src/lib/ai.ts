@@ -64,15 +64,9 @@ function extractJson<T>(raw: string): T | null {
 }
 
 export async function discoveryJson<T>(system: string, user: string, headers: Headers, budget: number): Promise<T | null> {
-  const started = Date.now();
   try {
-    const result = extractJson<T>(await completeResearchWithGateway(system, user, headers, Math.min(4_500, budget - 2500)));
-    if (result) return result;
-  } catch { /* Try the bounded alternate provider. */ }
-  const remaining = Math.min(2500, budget - (Date.now() - started));
-  if (remaining <= 0) return null;
-  try {
-    return extractJson<T>(await llmComplete(system, user, { maxTokens: 1600, temperature: 0.2, timeoutMs: remaining }));
+    return extractJson<T>(await completeResearchWithGateway(system, user, headers, budget, 2800,
+      raw => Boolean(extractJson<T>(raw))));
   } catch { return null; }
 }
 

@@ -29,6 +29,8 @@ interface WebSearchOptions {
   prospectResearch?: boolean;
   retry?: boolean;
   sitePaths?: string[];
+  fresh?: boolean;
+  runId?: string;
 }
 
 interface SearchEvidence {
@@ -42,19 +44,19 @@ export async function webSearch(query: string, opts: WebSearchOptions & { includ
   const input = query.trim().replace(/\s+/g, " ").slice(0, 470);
   if (!input && !opts.prospectResearch) return opts.includeEvidence ? { evidence: [], outcomes: [] } : [];
   const prospect = opts.prospect || {};
-  const { id, name, title, company, location, industry, companySize, website, icp } = prospect;
+  const { name, title, company, location, industry, companySize, website, icp } = prospect;
   const enabled = providers.filter(source => researchSettings.providers[source].enabled &&
     (source !== "firecrawl" || companySite(website)));
   if (enabled.length === 0) throw new Error("Web search unavailable");
   const recencyDays = Number.isFinite(opts.recencyDays) && opts.recencyDays! > 0
     ? Math.min(3650, Math.ceil(opts.recencyDays!)) : undefined;
   const cacheKey = createHash("sha256").update(JSON.stringify([
-    1, input, id, name, title, company, location, industry, companySize, website, icp,
-    enabled, recencyDays, Boolean(opts.prospectResearch), opts.sitePaths,
+    2, input, name, title, company, location, industry, companySize, website, icp,
+    enabled, recencyDays, Boolean(opts.prospectResearch), opts.sitePaths, opts.runId,
   ])).digest("hex");
 
   let cached: SearchEvidence | undefined;
-  try {
+  if (!opts.fresh) try {
     const row = await db.webSearchCache.findUnique({ where: { key: cacheKey } });
     if (row && row.expiresAt.getTime() > Date.now()) cached = JSON.parse(row.resultJson) as SearchEvidence;
   } catch (error) {
@@ -79,7 +81,8 @@ export async function webSearch(query: string, opts: WebSearchOptions & { includ
     const evidence = rankEvidence(prospect, results, input);
     cached = { evidence, outcomes };
     const now = Date.now();
-    const data = { resultJson: JSON.stringify(cached), expiresAt: new Date(now + researchSettings.cacheTtlMs) };
+    const ttl = !evidence.length || outcomes.some(o => o.status !== "succeeded") ? 60_000 : researchSettings.cacheTtlMs;
+    const data = { resultJson: JSON.stringify(cached), expiresAt: new Date(now + ttl) };
     try {
       await db.webSearchCache.upsert({ where: { key: cacheKey }, create: { key: cacheKey, ...data }, update: data });
       if (Math.random() < 0.01 && now - lastCacheSweepAt >= 60 * 60 * 1_000) {

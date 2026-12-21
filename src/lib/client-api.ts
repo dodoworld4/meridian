@@ -246,7 +246,25 @@ export interface SignalProspectDto {
   status: string;
 }
 
+export interface CampaignJobDto {
+  id: string;
+  phase: "search" | "research" | "signals";
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+  requested: number;
+  found: number;
+  round: number;
+  total: number;
+  cursor: number;
+  saved: number;
+  preliminary: number;
+  failed: number;
+  warning: string | null;
+  updatedAt: string;
+}
+
 export interface SignalDto {
+  sourceUrl: string | null;
+  publishedAt: string | null;
   id: string;
   campaignId: string;
   prospectId: string;
@@ -259,6 +277,7 @@ export interface SignalDto {
 }
 
 export interface SignalsDto {
+  job?: CampaignJobDto | null;
   signals: SignalDto[];
   lastRefreshAt: string | null;
   counts: Record<string, number>;
@@ -518,40 +537,18 @@ export const api = {
       "/api/campaigns/parse-brief",
       { method: "POST", body: JSON.stringify({ text }) }
     ),
-  sourceLeads: async (id: string, count: number) => {
-    const prospects: ProspectDto[] = [];
-    let warning: string | undefined;
-    for (let round = 0; round < 8 && prospects.length < count;) {
-      const jobs: Promise<{ prospects: ProspectDto[]; found: number }>[] = [];
-      let remaining = count - prospects.length;
-      while (jobs.length < 2 && round < 8 && remaining > 0) {
-        const size = Math.min(12, remaining);
-        jobs.push(request<{ prospects: ProspectDto[]; found: number }>(`/api/campaigns/${id}/source`, {
-          method: "POST", body: JSON.stringify({ count: size, offset: round * 12 }),
-        }));
-        round++;
-        remaining -= size;
-      }
-      const results = await Promise.allSettled(jobs);
-      const before = prospects.length;
-      for (const result of results) {
-        if (result.status === "fulfilled") prospects.push(...result.value.prospects);
-        else warning = result.reason instanceof Error ? result.reason.message : "The remaining search could not finish.";
-      }
-      if (prospects.length === before) {
-        if (!prospects.length && warning) throw new Error(warning);
-        break;
-      }
-    }
-    if (prospects.length < count && !warning) warning = "Public sources supported fewer contacts than requested.";
-    return { prospects, found: prospects.length, requested: count, planLimit: 75, warning };
-  },
+  sourceLeads: (id: string, count: number, researchAfter = false) =>
+    request<{ job: CampaignJobDto }>(`/api/campaigns/${id}/source`, {
+      method: "POST", body: JSON.stringify({ count, researchAfter }),
+    }),
   importRows: importLeadRows,
-  researchBatch: (id: string, prospectIds?: string[]) =>
-    request<{ researched: number; results: { id: string; name: string; score: number; tier: string; ok: boolean; error?: string }[]; remaining: number }>(
-      `/api/campaigns/${id}/research-batch`,
-      { method: "POST", body: JSON.stringify(prospectIds ? { prospectIds } : {}) }
-    ),
+  researchBatch: (id: string, prospectIds?: string[], force = false) =>
+    request<{ job: CampaignJobDto }>(`/api/campaigns/${id}/research-batch`, {
+      method: "POST", body: JSON.stringify({ prospectIds, force }),
+    }),
+  researchStatus: (id: string) => request<{ job: CampaignJobDto | null }>(`/api/campaigns/${id}/research-batch`),
+  stopResearch: (id: string, run: string) =>
+    request<{ job: CampaignJobDto | null }>(`/api/campaigns/${id}/research-batch?run=${encodeURIComponent(run)}`, { method: "DELETE" }),
   syncIntegration: (id: string, provider: "apollo" | "lusha", count: number, activeHiring = false) =>
     request<{ inserted: number; provider: string; found: number; warning?: string }>(`/api/campaigns/${id}/integrations-sync`, {
       method: "POST",
@@ -673,7 +670,7 @@ export const api = {
   /* -------- buying signals -------- */
   getSignals: (campaignId: string) => request<SignalsDto>(`/api/campaigns/${campaignId}/signals`),
   refreshSignals: (campaignId: string) =>
-    request<SignalsDto & { added: number }>(`/api/campaigns/${campaignId}/signals`, {
+    request<SignalsDto>(`/api/campaigns/${campaignId}/signals`, {
       method: "POST",
       body: JSON.stringify({}),
     }),
