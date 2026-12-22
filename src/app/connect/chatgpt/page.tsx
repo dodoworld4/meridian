@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { CHATGPT_MCP_PATH } from "@/lib/chatgpt-connector";
+import { pageMetadata } from "@/lib/site";
 import { VosSiteNav, VosSiteFooter } from "@/components/meridian/landing/voiceos/site-chrome";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Connect ChatGPT to Meridian",
   description: "Link ChatGPT to your Meridian account and save prospect research to your dashboard.",
-};
+  path: "/connect/chatgpt",
+});
 
 const codeClass =
   "rounded-md bg-[#f4f6f9] px-1.5 py-0.5 font-mono text-[13px] text-[#0a0a0a]";

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { discoveryJson, discoveryQueries, verifyCompanyConstraints } from "@/lib/ai";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { presentExcerpt } from "@/lib/research/excerpt";
 import { mergeHits } from "@/lib/research/merge-hits";
 import { webSearch } from "@/lib/research/web-search";
 import { clientIp, guard } from "@/lib/rate-limit";
@@ -94,8 +95,8 @@ export async function POST(req: NextRequest) {
     if (!raw) {
       const source = sources[0];
       return NextResponse.json(issueResearchHandoff(brief, { kind: "source",
-        excerpt: redactContactDetails(source.snippet), source: { title: redactContactDetails(source.title), url: source.url },
-        explanation: "Unverified source." + (source.older ? " Using older results." : ""),
+        excerpt: presentExcerpt(redactContactDetails(source.snippet)), source: { title: redactContactDetails(source.title), url: source.url },
+        explanation: "No named prospect was confirmed in this source." + (source.older ? " Using older results." : ""),
       }, secret));
     }
     const people: PreviewPerson[] = [];
@@ -129,10 +130,10 @@ export async function POST(req: NextRequest) {
           const reasons = "reasons" in qualification ? qualification.reasons : undefined;
           const missing = reasons ?? ["Company size or recent hiring could not be verified."];
           for (const reason of missing) rejectionReasons.add(reason);
-          if (candidates.length < 3) candidates.push({ kind: "candidate", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, missing, opener: redactContactDetails(opener), excerpt: redactContactDetails(excerpt), source: { title: source.title, url: source.url } });
+          if (candidates.length < 3) candidates.push({ kind: "candidate", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, missing, opener: redactContactDetails(opener), excerpt: presentExcerpt(redactContactDetails(excerpt)), source: { title: source.title, url: source.url } });
           continue;
         }
-        people.push({ kind: "prospect", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, opener: redactContactDetails(opener), excerpt: redactContactDetails(excerpt), source: { title: source.title, url: source.url } });
+        people.push({ kind: "prospect", name, role, company, fit: redactContactDetails(fit), evidence: qualification.sources, opener: redactContactDetails(opener), excerpt: presentExcerpt(redactContactDetails(excerpt)), source: { title: source.title, url: source.url } });
         if (parsed.data.single || people.length === 3) break;
       }
     }

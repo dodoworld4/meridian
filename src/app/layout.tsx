@@ -4,6 +4,7 @@ import "./globals.css";
 import "./motion.css";
 import "@/components/meridian/landing/voiceos/voiceos.css";
 import { Toaster } from "@/components/ui/toaster";
+import { ogImage, siteDescription, siteName, siteUrl } from "@/lib/site";
 
 /*
  * Meridian type system — the premium, editorial voice.
@@ -77,9 +78,10 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Meridian — Know Which Prospects Deserve Your Attention | AI Sales Research",
-  description:
-    "Meridian helps B2B sales teams research and prioritize prospects from Apollo, Lusha or existing lists, spot buying signals, and prepare relevant sales conversations.",
+  metadataBase: siteUrl,
+  title: "Meridian — Know who to call. And why.",
+  description: siteDescription,
+  applicationName: siteName,
   keywords: [
     "AI sales",
     "SDR tool",
@@ -90,11 +92,20 @@ export const metadata: Metadata = {
     "outbound sales",
     "B2B sales",
   ],
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "Meridian — Know which prospects deserve your attention",
-    description:
-      "Research every prospect, identify buying signals, prioritize the call list and prepare your next sales conversation.",
+    title: "Meridian — Know who to call. And why.",
+    description: siteDescription,
+    url: "/",
+    siteName,
     type: "website",
+    images: [ogImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Meridian — Know who to call. And why.",
+    description: siteDescription,
+    images: [ogImage.url],
   },
 };
 

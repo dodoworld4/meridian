@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { LegalPage, legalContact } from "@/components/meridian/legal-page";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Security and data handling | Meridian" };
+export const metadata: Metadata = pageMetadata({ title: "Security and data handling | Meridian", path: "/security" });
 
 export default function SecurityPage() {
   return <LegalPage title="Security and data handling">

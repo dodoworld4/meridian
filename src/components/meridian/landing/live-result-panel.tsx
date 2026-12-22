@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, ChevronDown, FileText, Search, UserRound } from "lucide-react";
+import { presentExcerpt } from "@/lib/research/excerpt";
 import type { PreviewResult } from "@/lib/research-handoff";
 import { MeridianLogo } from "./logo";
 
@@ -32,7 +33,12 @@ export default function LiveResultPanel({ result, busy, error, action }: {
           <h2>No verified named match found</h2>
           <p>{result.explanation || "Try a narrower search or request a manually reviewed sample."}</p>{action}
         </div> : result?.kind === "source" ? <div>
-          <h2>Relevant public source</h2><p>No named prospect was confirmed.</p>
+          <h2>Closest public source</h2>
+          <p>The search found relevant public evidence, but did not confirm a named person, role, and company together.</p>
+          <div className="result-summary">
+            <span className="result-section-label"><FileText size={15} aria-hidden /> Source excerpt</span>
+            <p>{presentExcerpt(result.excerpt)}</p>
+          </div>
           <a href={result.source.url} target="_blank" rel="noreferrer">{result.source.title || "Open source"} <ArrowUpRight size={14} /></a>
         </div> : <div className="meridian-live-arrival">
           {people.length > 1 && <div className="result-person-tabs" role="group" aria-label="Choose a prospect">
@@ -55,7 +61,7 @@ export default function LiveResultPanel({ result, busy, error, action }: {
           <details className="result-evidence">
             <summary>Sources and evidence <ChevronDown size={16} aria-hidden /></summary>
             <div>
-              <p>{active?.excerpt ?? "We’re hiring three account executives to expand our sales team."}</p>
+              <p>{active ? presentExcerpt(active.excerpt) : "We’re hiring three account executives to expand our sales team."}</p>
               {active && <a href={active.source.url} target="_blank" rel="noreferrer">{active.source.title || "Open source"} <ArrowUpRight size={14} /></a>}
               {active?.evidence?.map((e, i) => <div key={e.url + i}><p>{e.quote}</p><a href={e.url} target="_blank" rel="noreferrer">{e.title || "Open source"} <ArrowUpRight size={14} /></a></div>)}
               {sample && <small>Illustrative example</small>}

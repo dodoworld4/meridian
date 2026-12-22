@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, legalContact } from "@/components/meridian/legal-page";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms of Service | Meridian" };
+export const metadata: Metadata = pageMetadata({ title: "Terms of Service | Meridian", path: "/terms" });
 
 export default function TermsPage() {
   return (

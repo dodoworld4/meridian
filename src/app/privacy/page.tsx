@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { LegalPage, legalContact } from "@/components/meridian/legal-page";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy Policy | Meridian" };
+export const metadata: Metadata = pageMetadata({ title: "Privacy Policy | Meridian", path: "/privacy" });
 
 export default function PrivacyPage() {
   return (
