@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { emailSchema, passwordSchema } from "@/lib/validation";
-import { guard } from "@/lib/rate-limit";
+import { durableGuard } from "@/lib/rate-limit-durable";
 
 export const runtime = "nodejs";
 
@@ -23,7 +23,7 @@ const input = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: NextRequest) {
-  const limited = guard(req, { name: "password-recovery", max: 8, windowMs: 10 * 60 * 1000 });
+  const limited = await durableGuard(req, { name: "password-recovery", max: 8, windowMs: 10 * 60 * 1000 });
   if (limited) return limited;
   const parsed = input.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

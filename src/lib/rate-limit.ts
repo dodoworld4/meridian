@@ -7,16 +7,45 @@ import { NextRequest, NextResponse } from "next/server";
 interface Bucket {
   hits: number[];
   blockedUntil: number;
+  /** Timestamp after which the bucket holds no useful state. */
+  expiresAt: number;
 }
 
+/** Hard cap on stored buckets so attacker-controlled keys cannot grow memory without bound. */
+const MAX_BUCKETS = 10_000;
 const store = new Map<string, Bucket>();
 let lastSweep = Date.now();
 
-function sweep(now: number) {
-  if (now - lastSweep < 60_000) return;
+/** Long keys (e.g. raw emails) are hashed so stored keys stay bounded. */
+function bucketKey(key: string): string {
+  if (key.length <= 160) return key;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < key.length; i++) {
+    const c = key.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + c, 0x85ebca6b) >>> 0;
+  }
+  return `h:${h1.toString(16)}${h2.toString(16)}:${key.length}`;
+}
+
+function sweep(now: number, force = false) {
+  if (!force && now - lastSweep < 60_000) return;
   lastSweep = now;
   for (const [key, bucket] of store) {
-    if (bucket.hits.length === 0 && bucket.blockedUntil < now) store.delete(key);
+    if (bucket.expiresAt <= now) store.delete(key);
+  }
+}
+
+function trimStore(now: number) {
+  if (store.size < MAX_BUCKETS) return;
+  sweep(now, true);
+  if (store.size < MAX_BUCKETS) return;
+  // Still full: drop the oldest entries (Map keeps insertion order).
+  let excess = store.size - MAX_BUCKETS + 1;
+  for (const key of store.keys()) {
+    if (excess-- <= 0) break;
+    store.delete(key);
   }
 }
 
@@ -38,7 +67,8 @@ export interface RateLimitResult {
 export function rateLimit(key: string, opts: RateLimitOptions): RateLimitResult {
   const now = Date.now();
   sweep(now);
-  const bucket = store.get(key) || { hits: [], blockedUntil: 0 };
+  const normalized = bucketKey(key);
+  const bucket = store.get(normalized) || { hits: [], blockedUntil: 0, expiresAt: 0 };
 
   if (bucket.blockedUntil > now) {
     return { ok: false, retryAfter: Math.ceil((bucket.blockedUntil - now) / 1000), remaining: 0 };
@@ -48,19 +78,23 @@ export function rateLimit(key: string, opts: RateLimitOptions): RateLimitResult 
   if (bucket.hits.length >= opts.max) {
     const blockMs = opts.blockMs ?? opts.windowMs;
     bucket.blockedUntil = now + blockMs;
-    store.set(key, bucket);
+    bucket.expiresAt = Math.max(bucket.expiresAt, bucket.blockedUntil, now + opts.windowMs);
+    trimStore(now);
+    store.set(normalized, bucket);
     return { ok: false, retryAfter: Math.ceil(blockMs / 1000), remaining: 0 };
   }
 
   bucket.hits.push(now);
-  store.set(key, bucket);
+  bucket.expiresAt = Math.max(bucket.blockedUntil, now + opts.windowMs);
+  trimStore(now);
+  store.set(normalized, bucket);
   return { ok: true, retryAfter: 0, remaining: opts.max - bucket.hits.length };
 }
 
 /** Read-only check — reports whether the key is currently blocked without recording a hit. */
 export function rateLimitCheck(key: string, opts: RateLimitOptions): RateLimitResult {
   const now = Date.now();
-  const bucket = store.get(key);
+  const bucket = store.get(bucketKey(key));
   if (bucket && bucket.blockedUntil > now) {
     return { ok: false, retryAfter: Math.ceil((bucket.blockedUntil - now) / 1000), remaining: 0 };
   }
@@ -68,14 +102,52 @@ export function rateLimitCheck(key: string, opts: RateLimitOptions): RateLimitRe
   return { ok: hits < opts.max, retryAfter: 0, remaining: Math.max(opts.max - hits, 0) };
 }
 
+/** Forgive a key's recorded hits (e.g. after a successful login). */
+export function clearRateLimit(key: string): void {
+  store.delete(bucketKey(key));
+}
+
 /* ------------------------------------------------------------------ */
 /* Request helpers                                                     */
 /* ------------------------------------------------------------------ */
 
+const IPV4 = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+const IPV6 = /^[0-9a-f:.]+$/i;
+
+function normalizeIp(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let ip = raw.trim().toLowerCase();
+  if (ip.startsWith("[")) {
+    const end = ip.indexOf("]");
+    ip = end > 0 ? ip.slice(1, end) : "";
+  } else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(ip)) {
+    ip = ip.split(":")[0];
+  }
+  if (!ip || ip.length > 45) return null;
+  if (IPV4.test(ip) || (ip.includes(":") && IPV6.test(ip))) return ip;
+  return null;
+}
+
+/**
+ * Client address for rate limiting and audit logs.
+ *
+ * The left-most x-forwarded-for entry is whatever the client sent, so it is
+ * trivially spoofable. Prefer the platform-set x-real-ip, then walk
+ * x-forwarded-for from the right: each trusted proxy appends the address it
+ * actually received the connection from.
+ */
 export function clientIp(req: NextRequest): string {
+  const real = normalizeIp(req.headers.get("x-real-ip"));
+  if (real) return real;
   const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0].trim();
-  return req.headers.get("x-real-ip") || "127.0.0.1";
+  if (fwd) {
+    const parts = fwd.split(",");
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const ip = normalizeIp(parts[i]);
+      if (ip) return ip;
+    }
+  }
+  return "unknown";
 }
 
 /** Hosts a same-origin request may present, accounting for proxies/gateways. */
