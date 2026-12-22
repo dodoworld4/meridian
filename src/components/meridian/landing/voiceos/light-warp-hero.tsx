@@ -592,6 +592,21 @@ export default function LightWarpHero() {
       }
     };
 
+    /* Shape values keyed by the lowercase loop names (an uppercase-keyed
+     * lookup here indexes undefined and turns every shape uniform into
+     * NaN, collapsing the whole geometry). */
+    const shapeValues: Record<
+      "scale" | "waist" | "flare" | "twist" | "bend" | "tilt",
+      number
+    > = {
+      scale: SCALE,
+      waist: WAIST,
+      flare: FLARE,
+      twist: TWIST,
+      bend: BEND,
+      tilt: TILT,
+    };
+
     const setCommon = (
       program: Program,
       width: number,
@@ -600,7 +615,7 @@ export default function LightWarpHero() {
       gl!.uniform2f(program.uniforms.resolution, width, height);
       gl!.uniform1f(program.uniforms.time, time + PHASE);
       for (const name of ["scale", "waist", "flare", "twist", "bend", "tilt"]) {
-        gl!.uniform1f(program.uniforms[name], { SCALE, WAIST, FLARE, TWIST, BEND, TILT }[name as "SCALE"]!);
+        gl!.uniform1f(program.uniforms[name], shapeValues[name]);
       }
       gl!.uniform1f(program.uniforms.gain, format!.gain);
       if (program.uniforms.warm) {
@@ -703,9 +718,15 @@ export default function LightWarpHero() {
           ["far", farA],
         ],
         (u) => {
+          /* Lowercase-keyed lookup — see shapeValues above; indexing the
+           * uppercase shorthand by these names yields undefined (NaN). */
+          const postValues: Record<"dispersion" | "glow" | "intensity", number> = {
+            dispersion: DISPERSION,
+            glow: GLOW,
+            intensity: INTENSITY,
+          };
           for (const name of ["dispersion", "glow", "intensity"]) {
-            const value = { DISPERSION, GLOW, INTENSITY }[name as "DISPERSION"]!;
-            gl!.uniform1f(u[name], value);
+            gl!.uniform1f(u[name], postValues[name]);
           }
           gl!.uniform1f(u.gain, format!.gain);
         },
