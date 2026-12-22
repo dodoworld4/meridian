@@ -61,6 +61,7 @@ import TeamTab from "@/components/meridian/app/account-team-tab";
 import AccountPlanTab from "@/components/meridian/app/account-plan-tab";
 import DeveloperTab from "@/components/meridian/app/developer-tab";
 import { cn } from "@/lib/utils";
+import { navigateHash } from "@/lib/hash-nav";
 import { PLANS } from "@/lib/plans";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
@@ -1069,7 +1070,7 @@ function ProfileTab({ user, onUserUpdated }: { user: UserDto; onUserUpdated: (u:
 
       <button
         type="button"
-        onClick={() => (window.location.hash = "#/app/integrations")}
+        onClick={() => navigateHash("#/app/integrations")}
         className="mt-4 text-xs text-inkmuted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
         Manage Apollo & Lusha integrations →
