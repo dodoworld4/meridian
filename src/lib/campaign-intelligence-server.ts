@@ -103,7 +103,7 @@ export async function websiteIcp(website: string, headers: Headers) {
     let suggestion: z.infer<typeof buyerFields>;
     let analysisMode: "ai" | "website-text" = "ai";
     try {
-      suggestion = parse(await complete(system, evidence, { task: "website", timeoutMs: 18000, maxTokens: 1400, validate: raw => !!parse(raw) }));
+      suggestion = parse(await complete(system, evidence, { task: "website", timeoutMs: 50000, maxTokens: 1400, validate: raw => !!parse(raw) }));
     } catch (error) {
       logWebsiteIcpFailure(step, error);
       step = "website_text_fallback";

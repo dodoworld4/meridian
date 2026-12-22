@@ -67,7 +67,7 @@ function extractJson<T>(raw: string): T | null {
 
 export async function discoveryJson<T>(system: string, user: string, _headers: Headers, budget: number, accept?: (value: T) => boolean): Promise<T | null> {
   try {
-    return extractJson<T>(await complete(system, user, { task: "discovery", timeoutMs: budget,
+    return extractJson<T>(await complete(system, user, { task: "discovery", timeoutMs: Math.max(budget, 45000),
       validate: raw => {
         const value = extractJson<T>(raw);
         return !!value && (!accept || accept(value));

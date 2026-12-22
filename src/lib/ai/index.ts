@@ -9,7 +9,7 @@ export interface Model {
 }
 export function models(): Model[] {
   const primary = process.env.AI_GATEWAY_MODEL?.trim() || "openai/gpt-4.1-mini";
-  const backups = (process.env.AI_GATEWAY_FALLBACK_MODELS ?? "anthropic/claude-haiku-4.5").split(",");
+  const backups = (process.env.AI_GATEWAY_FALLBACK_MODELS ?? "google/gemini-2.5-flash").split(",");
   const ids = [...new Set([primary, ...backups].map(m => m.trim()).filter(Boolean))];
   return [
     ...ids.map(model => ({ model, provider: "gateway:" + model })),
@@ -57,7 +57,7 @@ type Options = {
 
 export async function complete(system: string, input: string, opts: Options) {
   const chain = opts.probe ? [opts.probe] : models();
-  const end = Date.now() + (opts.timeoutMs ?? 24000);
+  const end = Date.now() + (opts.timeoutMs ?? 60000);
   for (const [i, model] of chain.entries()) {
     const openaiKey = process.env.OPENAI_API_KEY?.trim();
     const headers = model.direct
@@ -67,7 +67,7 @@ export async function complete(system: string, input: string, opts: Options) {
     const remaining = end - Date.now();
     if (remaining <= 0) break;
     // Reserve a useful time slice for every fallback, including the emergency key.
-    const timeoutMs = Math.min(8000, Math.ceil(remaining / (chain.length - i)));
+    const timeoutMs = Math.min(30000, Math.ceil(remaining / (chain.length - i)));
     try {
       const output = await providerRequest({ provider: model.provider, task: opts.task, timeoutMs, probe: !!opts.probe },
         model.direct ? "https://api.openai.com/v1/chat/completions" : "https://ai-gateway.vercel.sh/v1/chat/completions", {
