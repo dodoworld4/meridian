@@ -31,6 +31,7 @@ import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 import { BriefEmailEditor } from "./brief-email-editor";
+import { CallPreparation } from "./call-preparation";
 
 interface Props {
   prospect: ProspectDto | null;
@@ -79,9 +80,9 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
 
   const apolloMatch = prospect.source === "apollo" ? prospect.notes?.match(/^Apollo match: (.+)$/m)?.[1] : undefined;
   const urgencyMeta = {
-    high: { label: "Call this week", cls: "border-goldline bg-goldsoft text-gold" },
-    medium: { label: "Good window", cls: "border-line2 text-inkmuted" },
-    low: { label: "Low urgency", cls: "border-line text-inkfaint" },
+    high: { label: "High priority", cls: "border-goldline bg-goldsoft text-gold" },
+    medium: { label: "Medium priority", cls: "border-line2 text-inkmuted" },
+    low: { label: "Low priority", cls: "border-line text-inkfaint" },
   }[brief?.urgency || "low"];
 
   return (
@@ -154,82 +155,8 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                   Brief pending. Review the saved evidence below. No research credit has been used.
                 </p>
               )}
-              <section className="rounded-xl border border-goldline bg-goldsoft p-4">
-                <h2 className="text-sm font-semibold">Use this brief before reaching out</h2>
-                <p className="mt-2 text-sm leading-relaxed text-inkmuted">Read the fit reasoning, open the research sources and check uncertain details. Edit your campaign draft beside the evidence and remove unsupported claims before using it.</p>
-                <a href="#brief-email" className="mt-3 inline-block text-sm font-medium text-gold underline" onClick={(event) => { event.preventDefault(); document.getElementById("brief-email")?.scrollIntoView({ block: "start" }); }}>Jump to email draft</a>
-              </section>
-              {/* Score */}
-              <section className="glass rounded-xl p-4">
-                <div className="flex items-center gap-4">
-                  <ScoreRing score={brief.score} size={58} />
-                  <div className="min-w-0">
-                    <p className="mono-label text-[9px]">PRIORITY SCORE</p>
-                    <p className="mt-1 text-sm leading-relaxed text-inkmuted">{brief.scoreReasoning}</p>
-                  </div>
-                </div>
-                {brief.constraintCheck && <div className="mt-3"><ConstraintCheckNote check={brief.constraintCheck} /></div>}
-              </section>
-
-              {/* Why call now */}
-              <section>
-                <SectionTitle icon={<TrendingUp className="h-3.5 w-3.5" />} label="WHY CALL THEM NOW" />
-                <div className="mt-2.5 rounded-xl border border-goldline bg-goldsoft p-4">
-                  <p className="text-sm leading-relaxed text-ink">{brief.whyCallNow}{citations("whyCallNow")}</p>
-                </div>
-              </section>
-
-              {/* Call openers */}
-              <section>
-                <SectionTitle icon={<PhoneCall className="h-3.5 w-3.5" />} label="CALL OPENERS" />
-                <div className="mt-2.5 space-y-2.5">
-                  {brief.callOpeners.map((opener, i) => (
-                    <div key={i} className="group relative rounded-xl border border-line p-3.5 pr-16">
-                      <Badge variant="outline" className="mb-2 border-line font-mono text-[9px] uppercase tracking-wider text-inkfaint">
-                        {opener.type || "opener"}
-                      </Badge>
-                      <p className="text-sm leading-relaxed text-inkmuted">&ldquo;{opener.text}&rdquo;{citations(`callOpeners.${i}`)}</p>
-                      <div className="absolute right-3 top-3 opacity-60 transition-opacity group-hover:opacity-100">
-                        <CopyButton text={opener.text} label="opener" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Pitch angle */}
-              <section>
-                <SectionTitle icon={<MessageSquareQuote className="h-3.5 w-3.5" />} label="REASON TO PITCH / ANGLE" />
-                <p className="mt-2.5 text-sm leading-relaxed text-inkmuted">{brief.pitchAngle}{citations("pitchAngle")}</p>
-              </section>
-
-              {/* Icebreakers */}
-              <section>
-                <SectionTitle icon={<Zap className="h-3.5 w-3.5" />} label="ICEBREAKERS" />
-                <div className="mt-2.5 grid gap-2">
-                  {brief.icebreakers.map((ice, i) => (
-                    <div key={i} className="flex items-start justify-between gap-3 rounded-lg border border-line px-3.5 py-2.5">
-                      <p className="text-sm text-inkmuted">{ice}{citations(`icebreakers.${i}`)}</p>
-                      <CopyButton text={ice} label="icebreaker" />
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Trigger events */}
-              {brief.triggerEvents?.length > 0 && (
-                <section>
-                  <SectionTitle icon={<Flame className="h-3.5 w-3.5" />} label="TRIGGER EVENTS" />
-                  <ul className="mt-2.5 space-y-1.5">
-                    {brief.triggerEvents.map((t, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-sm text-inkmuted">
-                        <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-gold" />
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
+              <CallPreparation brief={brief} name={prospect.name} citations={citations} />
+              {brief.constraintCheck && <ConstraintCheckNote check={brief.constraintCheck} />}
 
               {/* Evidence — URLs come directly from the search results used for this brief. */}
               <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -301,37 +228,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                 </div>
               </section>
 
-              {!!brief.questionsToAsk?.length && (
-                <section>
-                  <SectionTitle icon={<ListChecks className="h-3.5 w-3.5" />} label="QUESTIONS TO ASK" />
-                  <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-sm text-inkmuted">
-                    {brief.questionsToAsk.map((question, i) => <li key={i}>{question}{citations(`questionsToAsk.${i}`)}</li>)}
-                  </ul>
-                </section>
-              )}
-
-              {/* Best time + next steps */}
-              <section className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-line p-4">
-                  <p className="mono-label flex items-center gap-2 text-[9px]">
-                    <Clock className="h-3 w-3 text-gold" /> BEST TIME TO CALL
-                  </p>
-                  <p className="mt-2 text-sm text-inkmuted">{brief.bestTimeToCall}{citations("bestTimeToCall")}</p>
-                </div>
-                <div className="rounded-xl border border-line p-4">
-                  <p className="mono-label flex items-center gap-2 text-[9px]">
-                    <ListChecks className="h-3 w-3 text-gold" /> NEXT STEPS
-                  </p>
-                  <ul className="mt-2 space-y-1">
-                    {brief.nextSteps.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-inkmuted">
-                        <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-goldline" />
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </section>
+              <details className="rounded-xl border border-line bg-panel p-4"><summary className="cursor-pointer font-semibold">Suggested next steps</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-sm text-inkmuted">{brief.nextSteps?.map((step, i) => <li key={i}>{step}</li>)}</ul></details>
 
               {/* Contact meta */}
               <section className="rounded-xl border border-line bg-ink/[0.03] p-4">
