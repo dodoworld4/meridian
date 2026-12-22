@@ -6,6 +6,7 @@ import LandingPage from "@/components/meridian/landing/landing-page";
 import type { AppRoute } from "@/components/meridian/app/app-view";
 import { api, type BillingCycle, type UserDto } from "@/lib/client-api";
 import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
+import { navigateHash } from "@/lib/hash-nav";
 import { useToast } from "@/hooks/use-toast";
 
 /* No loading fallbacks: route chunks swap in silently instead of
@@ -86,7 +87,7 @@ export default function MeridianRoot() {
         // If already authed and hash points at a protected app route, allow it
         const current = parseHash(window.location.hash);
         if (!user && current.view === "app" && current.appRoute !== "integrations") {
-          window.location.hash = "#/login";
+          navigateHash("#/login");
         }
       })
       .catch(() => undefined)
@@ -98,7 +99,7 @@ export default function MeridianRoot() {
     if (window.location.hash === hash) {
       setRoute(parseHash(hash));
     } else {
-      window.location.hash = hash;
+      navigateHash(hash);
     }
     window.scrollTo({ top: 0 });
   }, []);
