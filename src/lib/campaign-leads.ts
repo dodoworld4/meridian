@@ -35,7 +35,7 @@ export function leadSearchQueries(icp: IcpAnalysis, offset = 0): string[] {
   ];
   const round = Math.floor(offset / 12);
   const terms = variants[round % variants.length];
-  const base = terms.map((term, index) => {
+  const base = [...terms, "leadership team company speakers biographies"].map((term, index) => {
     const n = index + Math.floor(offset / 12);
     const role = pick(icp.targetTitles, n, "CEO");
     const industry = pick(icp.targetIndustries, n, "companies");
@@ -55,7 +55,7 @@ function sourceRefs(refs: number[], hits: SearchHit[]) {
   return refs.map(i => hits[i]).filter((h): h is SearchHit => !!h && !!publicResearchUrl(h.url));
 }
 
-async function extract(hits: SearchHit[], icp: IcpAnalysis, feedback: string, headers: Headers) {
+async function extract(hits: SearchHit[], icp: IcpAnalysis, feedback: string, headers: Headers, unverified?: (hits: SearchHit[]) => void) {
   if (!hits.length) return { accounts: [], people: [] };
   const fallback = evidenceLeads(hits, icp);
   if (fallback.people.length >= 12) return fallback;
@@ -66,13 +66,15 @@ async function extract(hits: SearchHit[], icp: IcpAnalysis, feedback: string, he
         size: icp.companySize, signals: icp.buyingSignals, offer: icp.productSummary },
       feedback: feedback.slice(0, 1800),
       sources: hits.map((h, index) => ({ index, title: h.name.slice(0, 180), text: h.snippet.slice(0, 650), url: h.url })),
-    }), headers, 20_000).catch(() => null);
+    }), headers, 18_000, value => !!value && typeof value === "object" &&
+      ("accounts" in value || "people" in value) && extraction.safeParse(value).success).catch(() => null);
   if (!response) {
+    unverified?.(hits);
     console.warn("campaign.lead_extraction_fallback", { sourceCount: hits.length, contacts: fallback.people.length });
-    return fallback;
+    return unverified ? { accounts: [], people: [] } : fallback;
   }
   const parsed = extraction.safeParse(response);
-  if (!parsed.success) return fallback;
+  if (!parsed.success) { unverified?.(hits); return unverified ? { accounts: [], people: [] } : fallback; }
   return {
     accounts: [...fallback.accounts, ...parsed.data.accounts.flatMap(row => {
       const a = account.safeParse(row).data;
@@ -103,12 +105,14 @@ function uniqueHits(batches: PromiseSettledResult<SearchHit[]>[]) {
 
 /** Discover accounts first, then look for public leadership evidence at those accounts. */
 export async function sourceCampaignLeads(
-  icp: IcpAnalysis, count: number, existing: Set<string>, headers: Headers, feedback = "", offset = 0,
+  icp: IcpAnalysis, count: number, existing: Set<string>, headers: Headers, feedback = "", offset = 0, unverified?: (hits: SearchHit[]) => void, onSources?: (hits: SearchHit[]) => void,
 ): Promise<ProspectCandidate[]> {
-  const searches = await Promise.allSettled(leadSearchQueries(icp, offset).map(query => webSearch(query, { limit: 8 })));
+  const started = Date.now();
+  const searches = await Promise.allSettled(leadSearchQueries(icp, offset).map(query => webSearch(query, { task: "discovery", limit: 8 })));
   if (searches.every(s => s.status === "rejected")) throw new Error("Web search unavailable. Please retry.");
   const initial = uniqueHits(searches);
-  const first = await extract(initial, icp, feedback, headers);
+  onSources?.(initial);
+  const first = await extract(initial, icp, feedback, headers, unverified);
   const found = new Map<string, ProspectCandidate>();
   const add = (rows: ProspectCandidate[]) => {
     for (const p of rows) {
@@ -117,16 +121,22 @@ export async function sourceCampaignLeads(
     }
   };
   add(first.people);
-  if (found.size < Math.min(count, 12)) {
+  if (found.size < Math.min(count, 12) && Date.now() - started < 32_000) {
     const accounts = [...new Set(first.accounts)].filter(c =>
       !first.people.some(p => normalize(p.company) === normalize(c)) &&
       ![...existing].some(key => normalize(key.split("|")[1] || "") === normalize(c))).slice(0, 4);
     const titles = icp.targetTitles.slice(0, 2).join(" and ") || "founder CEO leadership";
     // Provider leases enforce the configured global concurrency limits.
-    const wave = await Promise.allSettled(accounts.map(company =>
-      webSearch(`"${company.replace(/"/g, "")}" ${titles} leadership team executive biography`, { limit: 6 })));
+    const wave = await Promise.allSettled(accounts.map(company => {
+      const site = initial.map(h => companySite(h.url)).find(url => url &&
+        normalize(url.hostname.replace(/^www\./, "").split(".")[0]) === normalize(company).replace(/ /g, ""));
+      return webSearch(`"${company.replace(/"/g, "")}" ${titles} leadership team executive biography`, {
+        task: "discovery", limit: 6, prospect: { company, website: site?.origin }, sitePaths: ["/team", "/leadership"],
+      });
+    }));
     const extra = uniqueHits(wave);
-    if (extra.length) add((await extract(extra, icp, feedback, headers)).people);
+    onSources?.(extra);
+    if (extra.length) add((await extract(extra, icp, feedback, headers, unverified)).people);
   }
   return [...found.values()].slice(0, Math.min(count, 12));
 }

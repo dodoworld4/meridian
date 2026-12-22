@@ -1,3 +1,4 @@
+import { integrationRequest } from "@/lib/search/contacts";
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { parseFiltersJson, type CampaignFilters } from "@/lib/filters";
@@ -190,7 +191,7 @@ async function apolloSync(
     for (let page = 1; page <= 3 && candidates.length < requested * 3; page++) {
       params.set("page", String(page));
       params.set("per_page", String(limit));
-      const response = await fetch(`https://api.apollo.io/api/v1/mixed_people/api_search?${params}`, { method: "POST", headers, signal: deadline });
+      const response = await integrationRequest("apollo", userId, "import", `https://api.apollo.io/api/v1/mixed_people/api_search?${params}`, { method: "POST", headers, signal: deadline });
       if (!response.ok) return NextResponse.json({ error: apolloError(response.status, "search") }, { status: 502 });
       const { people = [] } = await response.json() as { people?: ApolloPerson[] };
       for (const person of people) {
@@ -208,7 +209,7 @@ async function apolloSync(
     for (let offset = 0; offset < candidates.length && prospects.length < requested;) {
       const ids = candidates.slice(offset, offset + Math.min(10, requested - prospects.length));
       offset += ids.length;
-      const response = await fetch("https://api.apollo.io/api/v1/people/bulk_match?reveal_personal_emails=false&reveal_phone_number=false", {
+      const response = await integrationRequest("apollo", userId, "import", "https://api.apollo.io/api/v1/people/bulk_match?reveal_personal_emails=false&reveal_phone_number=false", {
         method: "POST", headers, signal: deadline, body: JSON.stringify({ details: ids.map((id) => ({ id })) }),
       }).catch(() => null);
       if (!response?.ok) {
@@ -273,7 +274,7 @@ async function lushaSync(
   // Lusha's company/person search API. Kept best-effort like Apollo.
   const icp = await loadIcp(campaign);
   try {
-    const res = await fetch("https://api.lusha.com/person", {
+    const res = await integrationRequest("lusha", userId, "import", "https://api.lusha.com/person", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

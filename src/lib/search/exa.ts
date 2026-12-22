@@ -1,14 +1,15 @@
 import "server-only";
 
 import { z } from "zod";
-import { combinePages, item, runSearch } from "./request";
-import type { ResearchProspectInput, SearchOptions } from "./types";
-import { companySite, excludedDomains } from "./urls";
+import { combinePages, item, runSearch } from "../research/request";
+import type { ResearchProspectInput, SearchOptions } from "../research/types";
+import { companySite, excludedDomains } from "../research/urls";
 
 const response = z.object({ results: z.array(z.object({
   url: z.string(),
   title: z.string().nullish(),
   publishedDate: z.string().nullish(),
+  text: z.string().nullish(),
   highlights: z.array(z.string()).nullish(),
 })) });
 
@@ -18,6 +19,16 @@ export function search(prospect: ResearchProspectInput, options?: SearchOptions)
     const company = prospect.company || domain;
     const identity = [prospect.name, prospect.title, company, prospect.industry, domain !== company ? domain : null]
       .filter(Boolean).join(" ").slice(0, 350);
+    const headers = { "x-api-key": process.env.EXA_API_KEY!.trim(), "content-type": "application/json" };
+    if (options?.task === "website" && domain) {
+      const site = companySite(prospect.website)!;
+      const urls = [site.href, ...(options.sitePaths ?? []).map(path => new URL(path, site.origin)).filter(u => u.origin === site.origin).map(u => u.href)];
+      const contents = await request("https://api.exa.ai/contents", {
+        method: "POST", headers, body: JSON.stringify({ urls, text: { maxCharacters: 4000 } }),
+      }, response.parse);
+      return { items: contents.results.flatMap(hit => item(hit.url, hit.title ?? undefined,
+        hit.text || hit.highlights?.join(" "), hit.publishedDate ?? undefined)) };
+    }
     const searches: { query: string; objective: string }[] = [];
     if (options?.query) searches.push({
       query: options.query,
@@ -34,17 +45,20 @@ export function search(prospect: ResearchProspectInput, options?: SearchOptions)
       : undefined;
     const results = await Promise.allSettled(searches.map(({ query, objective }) => request("https://api.exa.ai/search", {
       method: "POST",
-      headers: { "x-api-key": process.env.EXA_API_KEY!.trim(), "content-type": "application/json" },
+      headers,
       body: JSON.stringify({
         query,
         objective,
         type: "auto",
         contents: { highlights: true },
-        excludeDomains: excludedDomains.flatMap(domain => [domain, `*.${domain}`]),
+        ...(options?.domains?.length ? { includeDomains: options.domains } :
+          { excludeDomains: excludedDomains.flatMap(domain => [domain, `*.${domain}`]) }),
+        ...(options?.task === "news" && { category: "news" }),
+        ...(options?.probe && { numResults: 1 }),
         startPublishedDate,
       }),
     }, response.parse)));
     return combinePages(results, page => page.results.flatMap(hit =>
-      item(hit.url, hit.title ?? undefined, hit.highlights?.join(" "), hit.publishedDate ?? undefined)));
+      item(hit.url, hit.title ?? undefined, hit.text || hit.highlights?.join(" ") || (options?.task === "news" ? hit.title ?? undefined : undefined), hit.publishedDate ?? undefined)));
   });
 }

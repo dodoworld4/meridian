@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { guard } from "@/lib/rate-limit";
 import { parseBody } from "@/lib/validation";
-import { JobError, startJob } from "@/lib/research/jobs";
+import { JobError, startJob, retryItem } from "@/lib/research/jobs";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
@@ -15,6 +15,22 @@ const input = z.object({
   prospectIds: z.array(z.string().min(1).max(64)).min(1).max(5000).optional(),
   force: z.boolean().optional(),
 }).refine(body => !body.force || body.prospectIds, "Select leads to re-research.");
+
+export async function PATCH(req: NextRequest, { params }: Context) {
+  const user = await getSessionUser(req);
+  if (!user) return unauthorized();
+  const limited = guard(req, { name: "retry-item", max: 30, windowMs: 600000, userId: user.id, scope: "user" });
+  if (limited) return limited;
+  const body = await parseBody(req, z.object({ jobId: z.string().max(80), itemId: z.string().max(80) }));
+  if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 });
+  try {
+    const job = await retryItem((await params).id, user.id, body.data.jobId, body.data.itemId);
+    return NextResponse.json({ job }, { status: 202 });
+  } catch (error) {
+    if (error instanceof JobError) return NextResponse.json({ error: error.message }, { status: error.status });
+    return NextResponse.json({ error: "The retry could not start." }, { status: 503 });
+  }
+}
 
 export async function POST(req: NextRequest, { params }: Context) {
   const { id } = await params;

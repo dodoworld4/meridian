@@ -10,7 +10,7 @@ npx prisma migrate deploy
 npx prisma generate
 ```
 
-The migration adds nullable fields to Campaign and Prospect and creates WebsiteIcpCache and TargetAccountRun. It leaves existing campaign and prospect records intact. No new Vercel environment variables are required. Website and target company research use the existing `TAVILY_API_KEY` and signed-in research gateway credentials (`AI_GATEWAY_API_KEY` or Vercel OIDC). The platform owner view uses the existing `OWNER_EMAILS`. Website pages are fetched through the [Tavily Extract API](https://docs.tavily.com/documentation/api-reference/endpoint/extract).
+The migration adds nullable fields to Campaign and Prospect and creates WebsiteIcpCache and TargetAccountRun. For current providers, model configuration, monitoring and the rollout checklist, see [Provider reliability](provider-reliability.md).
 
 ## Files by feature
 

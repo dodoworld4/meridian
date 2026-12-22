@@ -1,5 +1,7 @@
 "use client";
 
+import JobItems from "./job-items";
+
 import { EvidenceText } from "@/components/meridian/evidence-text";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -126,7 +128,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     void refreshCounts();
   }, [refresh, refreshCounts]);
 
-  const pending = useMemo(() => prospects.filter((p) => inCallList(p.outcome) && (p.status === "new" || p.status === "researching")), [prospects]);
+  const pending = useMemo(() => prospects.filter((p) => inCallList(p.outcome) && (p.briefPending || p.status === "new" || p.status === "researching")), [prospects]);
 
   // Poll only for progress. Closing the campaign never interrupts the worker.
   useEffect(() => {
@@ -186,9 +188,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     setSingleResearch(prospect);
     setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, status: "researching" } : p)));
     try {
-      const { brief } = await api.researchProspect(prospect.id);
-      await refresh();
-      toast({ title: `${prospect.name} researched`, description: brief.generationMode === "evidence-only" ? "Preliminary evidence only. No brief charged." : "Review the sources and email draft in the brief." });
+      const { job } = await api.researchProspect(prospect.id);
+      setJob(job);
+      toast({ title: "Research queued", description: "You can close this tab." });
     } catch (err) {
       await refresh();
       toast({ title: "Research failed", description: err instanceof Error ? err.message : "", variant: "destructive" });
@@ -436,7 +438,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         {researching ? <span>{job.phase === "search" ? "Searching public sources." : "Research in progress."} You can close this tab.</span>
           : <span>{job.status === "cancelled" ? "Stopped." : job.status === "failed" ? "Run interrupted." : "Complete."}
             {job.phase === "research" && ` ${job.saved} of ${job.total} briefs saved.`}</span>}
-        {job.preliminary > 0 && <span> {job.preliminary} preliminary briefs saved without charge.</span>}
+        {job.preliminary > 0 && <span> {job.preliminary} briefs pending. Evidence saved without charge.</span>}
+        <JobItems campaignId={campaignId} job={job} onRetry={setJob} />
         {job.warning && <p className="mt-1 text-inkmuted">{job.warning}</p>}
       </div>}
       {((researching && job?.phase === "research") || singleResearch) && (
@@ -669,7 +672,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         trackingDisabled={researching || Boolean(singleResearch)}
         onResearch={() => drawerProspect && void researchOne(drawerProspect)}
         onOutreachChanged={refreshCounts}
-        onPhoneImported={user.hasApollo && user.accountRole !== "MEMBER" ? (phone) => {
+        onPhoneImported={(user.hasApollo || user.hasLusha || user.hasPdl) && user.accountRole !== "MEMBER" ? (phone) => {
           setProspects((current) => current.map((lead) => lead.id === drawerId ? { ...lead, phone } : lead));
         } : undefined}
         onUpdate={async (patch) => { if (drawerProspect) await updateTracking(drawerProspect, patch); }}
@@ -733,7 +736,7 @@ function ProspectRow({
               {prospect.name}
             </button>
             <TierBadge tier={prospect.tier} />
-            <StatusBadge status={prospect.status} />
+            {prospect.briefPending ? <span className="text-xs text-inkmuted">Brief pending</span> : <StatusBadge status={prospect.status} />}
             <SourceChip source={prospect.source} />
           </div>
           <p className="mt-1 truncate text-sm text-inkmuted">

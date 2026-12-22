@@ -83,13 +83,14 @@ export async function POST(req: NextRequest) {
   if (!playbook) return NextResponse.json({ error: "Playbook not found." }, { status: 404 });
   try {
     const [hits, accounts] = await Promise.all([
-      webSearch(playbook.query, { limit: 10, recencyDays: 31 }),
+      webSearch(playbook.query, { task: "news", limit: 10, recencyDays: 31 }).catch(() => null),
       db.prospect.findMany({
         where: { campaign: { userId: user.id }, company: { not: null } },
         distinct: ["company"],
         select: { company: true },
       }),
     ]);
+    if (!hits) return NextResponse.json({ found: 0, notice: "News sources are temporarily unavailable. Previous matches are still available." });
     if (!hits.length) return NextResponse.json({ found: 0 });
     const sources = hits.map((hit, source) => ({
       source, title: hit.name.slice(0, 250), snippet: hit.snippet.slice(0, 1200), date: hit.date,
@@ -100,7 +101,10 @@ export async function POST(req: NextRequest) {
       0,
     );
     const validated = matchesSchema.safeParse(raw);
-    if (!validated.success) return NextResponse.json({ error: "AI could not evaluate the sources. Try again shortly." }, { status: 502 });
+    if (!validated.success) return NextResponse.json({ found: 0,
+      notice: "Unverified headlines. Account matching is temporarily unavailable.",
+      headlines: hits.map(h => ({ title: h.name, url: h.url, date: h.date, older: h.olderResults })),
+    });
     const existing = new Set(accounts.map((account) => accountKey(account.company || "")));
     const candidates = validated.data.flatMap((match) => {
       const hit = hits[match.source];

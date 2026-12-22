@@ -1,5 +1,7 @@
 "use client";
 
+import JobItems from "./job-items";
+
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Radar, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -167,6 +169,7 @@ export default function SignalsPanel({ campaignId, canRefresh }: { campaignId: s
       {data.job && <p className="mt-3 text-sm text-inkmuted" role="status">
         {data.job.cursor} of {data.job.total} checked · {data.job.saved} new signals. {data.job.warning}
       </p>}
+      {data.job && canRefresh && <JobItems campaignId={campaignId} job={data.job} onRetry={job => setData({ ...data, job })} />}
       {(chipTypes.length > 0 || data.watched > 0) && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {chipTypes.map((t) => (

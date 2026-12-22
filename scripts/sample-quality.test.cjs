@@ -10,6 +10,7 @@ function load(path, mocks = {}, env = {}) {
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
   const requireModule = name => {
+    if (name === "@/lib/search/page") return {};
     if (name in mocks) return mocks[name];
     if (name === "@/lib/research/merge-hits") return load("src/lib/research/merge-hits.ts");
     if (name === '@/lib/campaign-intelligence' || name === '@/lib/campaign-intelligence-server') return {};
@@ -124,14 +125,16 @@ test('signed-in campaign handoff stores person, evidence, source and suggested o
 
 test('provider failure is distinct from no match', async () => {
   const api = preview([{ url: 'https://example.com/team', name: 'Team', snippet: 'A leadership profile with enough context to evaluate a named person.' }], null);
-  assert.equal((await api.POST(request())).status, 503);
+  const result = await (await api.POST(request())).json();
+  assert.equal(result.kind, "source");
+  assert.match(result.explanation, /unverified/i);
 });
 
 test('campaign keeps a sourced person when one query fails and drops invented names', async () => {
   const sourceUrl = 'https://example.com/team';
   const person = {name:'Test Person', title:'HR Head', company:'Example India', sourceUrl, email:'test.person@example.com'};
-  const ai = load('src/lib/ai.ts', { '@/lib/filters': load('src/lib/filters.ts'), '@/lib/research/web-search': { webSearch: async q => { if (q === 'bad') throw Error(); return [{name:'Example India', snippet:'Test Person HR Head test.person@example.com', url:sourceUrl, host:'example.com'}]; } }, '@/lib/llm': {
-    completeResearchWithGateway: async () => JSON.stringify({prospects:[{...person,name:'Fake Person'},person]}),
+  const ai = load('src/lib/ai.ts', { '@/lib/filters': load('src/lib/filters.ts'), '@/lib/research/web-search': { webSearch: async q => { if (q === 'bad') throw Error(); return [{name:'Example India', snippet:'Test Person HR Head test.person@example.com', url:sourceUrl, host:'example.com'}]; } }, '@/lib/ai/index': {
+    complete: async () => JSON.stringify({prospects:[{...person,name:'Fake Person'},person]}),
   }});
   const people = await ai.generateProspects({searchQueries:['bad','good'],targetTitles:['HR Head'],targetIndustries:[],targetRegions:['India'],buyingSignals:[],productSummary:""},2,new Set(),{});
   assert.equal(people.length,1); assert.equal(people[0].name,person.name); assert.equal(people[0].sourceUrl,sourceUrl);
@@ -149,8 +152,8 @@ test('company qualification requires both sourced size and recent hiring', async
   const hiring = 'Example India is hiring engineers for its Mumbai office.';
   const date = new Date().toISOString().slice(0,10);
   let missing = false;
-  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/research/web-search': { webSearch: async () => [{name:'Example India workforce',snippet:size,url:'https://example.com/about',date},{name:'Example India careers',snippet:hiring,url:'https://example.com/jobs',date}] }, '@/lib/llm': {
-    completeResearchWithGateway: async () => JSON.stringify({size:{index:0,quote:size,min:500,max:500},...(missing?{}:{hiring:{index:1,quote:hiring,date}})})
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/research/web-search': { webSearch: async () => [{name:'Example India workforce',snippet:size,url:'https://example.com/about',date},{name:'Example India careers',snippet:hiring,url:'https://example.com/jobs',date}] }, '@/lib/ai/index': {
+    complete: async () => JSON.stringify({size:{index:0,quote:size,min:500,max:500},...(missing?{}:{hiring:{index:1,quote:hiring,date}})})
   }});
   const brief = 'Find companies with 200 to 1000 employees actively hiring';
   assert.equal((await ai.verifyCompanyConstraints('Example India',brief,new Headers())).verified,true);
@@ -159,7 +162,7 @@ test('company qualification requires both sourced size and recent hiring', async
 });
 
 test('discovery uses short role and location searches for constrained briefs', () => {
-  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{}, '@/lib/research/web-search':{}});
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/ai/index':{}, '@/lib/research/web-search':{}});
   const queries = ai.discoveryQueries(brief);
   assert.ok(queries.length >= 3);
   assert.ok(queries.every(q => q.includes('India') && q.length < 120));
@@ -197,7 +200,7 @@ test('paid preview bypasses the daily research budget', async () => {
 });
 
 test("buyer searches expand executive titles without confusing 'us' for a country", () => {
-  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/llm':{}, '@/lib/research/web-search':{}});
+  const ai = load('src/lib/ai.ts', {'@/lib/filters':load('src/lib/filters.ts'), '@/lib/ai/index':{}, '@/lib/research/web-search':{}});
   const queries = ai.discoveryQueries("We sell software for CFOs at software companies in the U.S.");
   assert.ok(queries.every(q => q.includes("United States")));
   assert.ok(queries.some(q => q.includes("chief financial officer")));

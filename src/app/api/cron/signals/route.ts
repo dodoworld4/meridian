@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const stale = await db.campaignJob.findMany({
-    where: { status: { in: active }, updatedAt: { lt: new Date(Date.now() - 10 * 60_000) } }, select: { id: true },
+    where: { status: { in: active }, OR: [{ nextRunAt: null }, { nextRunAt: { lte: new Date() } }], updatedAt: { lt: new Date(Date.now() - 10 * 60_000) } }, select: { id: true },
   });
   let queued = 0, failed = 0;
   for (const job of stale) {

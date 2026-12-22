@@ -17,6 +17,7 @@ export interface UserDto {
   accountRole?: string;
   hasApollo: boolean;
   hasLusha: boolean;
+  hasPdl?: boolean;
   isDemo: boolean;
   isOwner?: boolean;
   lastLoginAt: string | null;
@@ -49,6 +50,7 @@ export interface ProspectDto {
   source: string;
   status: string;
   briefJson: string | null;
+  briefPending?: boolean;
   sourceUrl?: string | null;
   evidence?: string | null;
   notes: string | null;
@@ -248,7 +250,10 @@ export interface SignalProspectDto {
 
 export interface CampaignJobDto {
   id: string;
-  phase: "search" | "research" | "signals";
+  phase: "search" | "research" | "signals" | "target";
+  items: import("./research/work-items").WorkItem[];
+  nextRunAt?: string | null;
+  targetUrl?: string | null;
   status: "queued" | "running" | "completed" | "failed" | "cancelled";
   requested: number;
   found: number;
@@ -527,8 +532,12 @@ export const api = {
   analyzeCampaign: (id: string) =>
     request<{ campaign: CampaignDto; icp: IcpAnalysis }>(`/api/campaigns/${id}/analyze`, { method: "POST", body: JSON.stringify({}) }),
   websiteIcp: (website: string) => request<{ icp: BuyerIcp }>("/api/campaigns/website-icp", { method: "POST", body: JSON.stringify({ website }) }),
+  retryItem: (campaignId: string, jobId: string, itemId: string) =>
+    request<{ job: CampaignJobDto }>(`/api/campaigns/${campaignId}/research-batch`, { method: "PATCH", body: JSON.stringify({ jobId, itemId }) }),
+  targetStatus: (campaignId: string) =>
+    request<{ job: CampaignJobDto | null; runId: string | null; candidates: TargetCandidate[] }>(`/api/campaigns/${campaignId}/target-account`),
   targetAccount: (campaignId: string, website: string) =>
-    request<{ runId: string | null; candidates: TargetCandidate[] }>(`/api/campaigns/${campaignId}/target-account`, { method: "POST", body: JSON.stringify({ action: "search", website }) }),
+    request<{ job: CampaignJobDto; runId: string | null; candidates: TargetCandidate[] }>(`/api/campaigns/${campaignId}/target-account`, { method: "POST", body: JSON.stringify({ action: "search", website }) }),
   addTargetCandidates: (campaignId: string, runId: string, ids: string[]) =>
     request<{ inserted: number; duplicates: number }>(`/api/campaigns/${campaignId}/target-account`, { method: "POST", body: JSON.stringify({ action: "add", runId, ids }) }),
   pilotResults: () => request<{ results: PilotResults; scope: "account" | "assigned" }>("/api/pilot"),
@@ -589,7 +598,7 @@ export const api = {
     return { ok: true };
   },
   researchProspect: (id: string) =>
-    request<{ prospect: ProspectDto; brief: ResearchBrief }>(`/api/prospects/${id}/research`, { method: "POST", body: JSON.stringify({}) }),
+    request<{ job: CampaignJobDto; campaignId: string }>(`/api/prospects/${id}/research`, { method: "POST", body: JSON.stringify({}) }),
   importApolloPhone: (id: string) =>
     request<{ status: "pending" | "unavailable" | "saved"; phone?: string }>(`/api/prospects/${id}/apollo-phone`, { method: "POST", body: "{}" }),
 

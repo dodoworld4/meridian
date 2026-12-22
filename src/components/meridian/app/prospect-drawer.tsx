@@ -148,9 +148,10 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
             </div>
           ) : (
             <div className="space-y-7">
+              {brief.olderResults ? <p>Using older results.</p> : brief.usingBackup && <p>Using a backup source.</p>}
               {brief.generationMode === "evidence-only" && (
                 <p role="status" className="rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
-                  Preliminary source-only brief. Refresh research later for AI analysis. This preview uses no research credit.
+                  Brief pending. Review the saved evidence below. No research credit has been used.
                 </p>
               )}
               <section className="rounded-xl border border-goldline bg-goldsoft p-4">
