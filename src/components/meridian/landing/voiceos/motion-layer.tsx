@@ -172,39 +172,15 @@ export default function MotionLayer() {
       document.querySelectorAll<HTMLElement>("[data-magnetic]").forEach(bindMagnetic);
     };
     scan();
-    const observer = new MutationObserver(scan);
+    let scanFrame = 0;
+    const observer = new MutationObserver(() => {
+      if (!scanFrame) scanFrame = requestAnimationFrame(() => { scanFrame = 0; scan(); });
+    });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    /* ---------------- lenis smooth scroll ---------------- */
-
-    let lenis: { raf: (t: number) => void; destroy: () => void } | null = null;
-    let frame = 0;
-    let cancelled = false;
-    let teardownScroll: (() => void) | null = null;
-
-    void (async () => {
-      try {
-        const { default: Lenis } = await import("lenis");
-        if (cancelled) return;
-        const instance = new Lenis({ anchors: true, duration: 1.05 });
-        lenis = instance as unknown as { raf: (t: number) => void; destroy: () => void };
-        const loop = (time: number) => {
-          lenis?.raf(time);
-          frame = requestAnimationFrame(loop);
-        };
-        frame = requestAnimationFrame(loop);
-        teardownScroll = () => {
-          cancelAnimationFrame(frame);
-          instance.destroy();
-        };
-      } catch {
-        /* smooth scroll is a progressive enhancement — ignore load failures */
-      }
-    })();
-
     return () => {
-      cancelled = true;
       observer.disconnect();
+      if (scanFrame) cancelAnimationFrame(scanFrame);
       window.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerdown", onDown);
       document.documentElement.removeEventListener("pointerup", onUp);
@@ -214,8 +190,6 @@ export default function MotionLayer() {
       dot.remove();
       pill.remove();
       document.documentElement.classList.remove("vos-cursor-on");
-      teardownScroll?.();
-      lenis?.destroy();
     };
   }, []);
 
