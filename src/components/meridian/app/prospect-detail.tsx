@@ -6,17 +6,14 @@ import {
   Bookmark,
   BookmarkCheck,
   Clock3,
-  ListChecks,
   Mail,
   RefreshCw,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import type { ProspectDto, ProspectPatch } from "@/lib/client-api";
 import { fitTier, hostOf, safePublicUrl, timeAgo } from "@/lib/prospect-view";
-import { PublicEmailChip, StatusBadge, initialsOf, publicEmailSource } from "@/components/meridian/app/ui-bits";
+import { StatusBadge, initialsOf } from "@/components/meridian/app/ui-bits";
 import ProspectBriefPane from "@/components/meridian/app/prospect-brief-pane";
 import ProspectActionsPane, { type ActionsTab } from "@/components/meridian/app/prospect-actions-pane";
 import { cn } from "@/lib/utils";
@@ -41,28 +38,6 @@ type Props = {
   onWatch: () => void;
   onClose?: () => void;
 };
-
-function FitPill({ score }: { score: number }) {
-  const fit = fitTier(score);
-  const scored = fit.letter !== "—";
-  return (
-    <span
-      title={scored ? `Fit tier ${fit.letter}, score ${score} of 100` : "Not researched yet"}
-      className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-mono text-[11px] font-semibold",
-        scored ? "border-goldline bg-goldsoft text-gold2" : "border-line bg-bg2 text-inkfaint",
-      )}
-    >
-      {scored ? `Fit ${fit.letter}` : "Not scored"}
-      {scored && (
-        <>
-          <span aria-hidden="true" className="opacity-50">·</span>
-          {score}
-        </>
-      )}
-    </span>
-  );
-}
 
 export default function ProspectDetail({
   prospect,
@@ -93,25 +68,11 @@ export default function ProspectDetail({
         <span className="grid size-11 place-items-center rounded-full border border-line bg-bg2 text-inkfaint" aria-hidden="true">
           <Users className="size-4" />
         </span>
-        <h2 className="mt-4 text-base font-semibold tracking-tight text-ink">Pick a prospect to open the workbench</h2>
+        <h2 className="mt-4 font-serif text-[24px] leading-tight text-ink">Pick a prospect to open the brief</h2>
         <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-inkmuted">
-          Choose someone on the left, or press <kbd className="rounded border border-line bg-bg2 px-1 font-mono text-[10px]">↑</kbd>{" "}
-          <kbd className="rounded border border-line bg-bg2 px-1 font-mono text-[10px]">↓</kbd> to move through the list.
+          Choose someone on the left, or press <span className="desk-kbd">↑</span> <span className="desk-kbd">↓</span> to
+          move through the list.
         </p>
-        <ul className="mt-6 grid w-full max-w-md gap-2 text-left text-xs text-inkmuted">
-          <li className="flex items-start gap-2.5 rounded-xl border border-line bg-panel px-3.5 py-2.5">
-            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden="true" />
-            <span><span className="font-semibold text-ink">Brief</span> — why them, why now, with sources and gaps.</span>
-          </li>
-          <li className="flex items-start gap-2.5 rounded-xl border border-line bg-panel px-3.5 py-2.5">
-            <Mail className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden="true" />
-            <span><span className="font-semibold text-ink">Outreach</span> — copy the suggested email or edit the draft.</span>
-          </li>
-          <li className="flex items-start gap-2.5 rounded-xl border border-line bg-panel px-3.5 py-2.5">
-            <ListChecks className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden="true" />
-            <span><span className="font-semibold text-ink">Pipeline</span> — stage, outcome and contact details.</span>
-          </li>
-        </ul>
       </div>
     );
   }
@@ -119,36 +80,39 @@ export default function ProspectDetail({
   const role = [prospect.title, prospect.company].filter(Boolean).join(" · ") || "Role and company unavailable";
   const profile = safePublicUrl(prospect.linkedinUrl);
   const website = safePublicUrl(prospect.website);
-  const emailSource = publicEmailSource(prospect.notes);
   const lockedStatus = prospect.status === "researching";
   const hasBrief = Boolean(prospect.briefJson);
   const actionDisabled = !canEdit || saving || researching || lockedStatus;
+  const fit = fitTier(prospect.score);
+  const scored = fit.letter !== "—";
+  const scorePct = Math.min(100, Math.max(0, prospect.score));
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex-none border-b border-line bg-panel px-5 pt-5 sm:px-6">
+      <header className="flex-none bg-panel px-5 pt-4 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <span
               aria-hidden="true"
-              className="grid size-10 flex-none place-items-center rounded-full border border-goldline bg-goldsoft text-[13px] font-semibold text-gold2"
+              className="mt-0.5 grid size-11 flex-none place-items-center rounded-full border border-goldline bg-goldsoft text-[13px] font-semibold text-gold2"
             >
               {initialsOf(prospect.name)}
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="break-words text-[21px] font-semibold leading-tight tracking-tight text-ink">{prospect.name}</h2>
+                <h2 className="break-words font-serif text-[28px] font-normal leading-none tracking-[-0.01em] text-ink">
+                  {prospect.name}
+                </h2>
                 <StatusBadge status={prospect.status} />
               </div>
-              <p className="mt-0.5 break-words text-sm text-inkmuted">{role}</p>
-              {prospect.email && (
-                <p className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-inkmuted">
-                  <Mail className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-                  <span className="break-all">{prospect.email}</span>
-                  {emailSource && <PublicEmailChip sourceHost={emailSource} />}
-                </p>
-              )}
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-inkfaint">
+              <p className="mt-1.5 break-words text-[13px] text-inkmuted">{role}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-inkfaint">
+                {prospect.email && (
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                    <Mail className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+                    <span className="truncate">{prospect.email}</span>
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1">
                   <Clock3 className="size-3" aria-hidden="true" /> Updated {timeAgo(prospect.updatedAt)}
                 </span>
@@ -177,76 +141,81 @@ export default function ProspectDetail({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <FitPill score={prospect.score} />
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
+            <div
+              className="min-w-[132px] rounded-xl border border-line bg-bg2/50 px-3 py-2"
+              title={scored ? `Fit tier ${fit.letter}, score ${prospect.score} of 100` : "Not researched yet"}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="mono-label">Fit</span>
+                <span className="font-mono text-[11px] font-semibold text-ink">
+                  {scored ? `${fit.letter} · ${prospect.score}` : "—"}
+                </span>
+              </div>
+              <div className="fit-track mt-2">
+                <div className="fit-fill" data-tier={fit.letter === "C" ? "cold" : undefined} style={{ width: `${scored ? Math.max(scorePct, 4) : 0}%` }} />
+              </div>
+            </div>
+            <button
+              type="button"
+              className="desk-btn"
               disabled={actionDisabled}
               aria-pressed={Boolean(prospect.watchedAt)}
               title={prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}
               onClick={onWatch}
             >
               {prospect.watchedAt ? <BookmarkCheck className="size-3.5" aria-hidden="true" /> : <Bookmark className="size-3.5" aria-hidden="true" />}
-              <span className="hidden sm:inline">{prospect.watchedAt ? "Watching" : "Watch"}</span>
-              <span className="sr-only sm:hidden">{prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
+              <span className="hidden xl:inline">{prospect.watchedAt ? "Watching" : "Watch"}</span>
+              <span className="sr-only xl:hidden">{prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}</span>
+            </button>
+            <button
+              type="button"
+              className="desk-btn"
               disabled={actionDisabled}
               title="Research and refreshes use 1 brief each"
               onClick={onResearch}
             >
               <RefreshCw className={cn("size-3.5", researching && "animate-spin")} aria-hidden="true" />
-              <span className="hidden sm:inline">{researching ? "Researching…" : hasBrief ? "Refresh brief" : "Research"}</span>
-              <span className="sr-only sm:hidden">{researching ? "Researching" : hasBrief ? "Refresh brief" : "Research"}</span>
-            </Button>
+              <span className="hidden xl:inline">{researching ? "Researching…" : hasBrief ? "Refresh" : "Research"}</span>
+              <span className="sr-only xl:hidden">{researching ? "Researching" : hasBrief ? "Refresh brief" : "Research"}</span>
+            </button>
             {onClose && (
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close prospect"
-                className="grid size-8 place-items-center rounded-md text-inkfaint transition-colors hover:bg-bg2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                className="grid size-8 place-items-center rounded-full text-inkfaint transition-colors hover:bg-bg2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
-
-        <div
-          role="group"
-          aria-label="Prospect sections"
-          className="-mx-5 mt-4 flex gap-1 overflow-x-auto px-5 sm:-mx-6 sm:px-6"
-        >
-          {TABS.map((item) => {
-            const active = tab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTab(item.key)}
-                className={cn(
-                  "relative shrink-0 rounded-t-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                  active ? "text-ink" : "text-inkmuted hover:text-ink",
-                )}
-              >
-                {item.label}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute inset-x-2 bottom-0 h-0.5 rounded-full transition-colors",
-                    active ? "bg-gold" : "bg-transparent",
-                  )}
-                />
-              </button>
-            );
-          })}
-        </div>
       </header>
+
+      <div
+        role="tablist"
+        aria-label="Prospect sections"
+        className="flex flex-none gap-4 overflow-x-auto border-b border-line bg-panel px-5 sm:gap-5 sm:px-6"
+      >
+        {TABS.map((item) => {
+          const active = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.key)}
+              className={cn(
+                "-mb-px shrink-0 border-b-2 pb-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                active ? "border-gold text-ink" : "border-transparent text-inkmuted hover:text-ink",
+              )}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
 
       {error && (
         <p role="alert" className="flex-none border-b border-line bg-panel px-5 py-2.5 text-sm text-destructive sm:px-6">
@@ -254,7 +223,7 @@ export default function ProspectDetail({
         </p>
       )}
 
-      <div className="desk-scroll min-h-0 flex-1 overflow-y-auto">
+      <div className="desk-scroll min-h-0 flex-1 overflow-y-auto bg-panel">
         {tab === "brief" ? (
           <ProspectBriefPane
             prospect={prospect}

@@ -100,7 +100,7 @@ export default function PlaybooksView() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight">Playbooks</h1>
+        <h1 className="desk-title">Playbooks</h1>
         <p className="mt-2 text-sm text-muted-foreground">Save account research rules and review matches backed by public sources.</p>
       </header>
       {error && <p role="alert" className="rounded-lg border border-destructive/50 p-3">{error}</p>}

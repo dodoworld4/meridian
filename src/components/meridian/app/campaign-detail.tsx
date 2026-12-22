@@ -377,78 +377,105 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   }
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+    <div className="mx-auto w-full max-w-[1180px] px-5 pb-20 pt-6 sm:px-8">
       {/* Header */}
       <button
         type="button"
         onClick={() => navigate("#/app/campaigns")}
-        className="inline-flex items-center gap-2 text-sm text-inkmuted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex items-center gap-1.5 rounded font-mono text-[10px] uppercase tracking-[0.12em] text-inkfaint transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <ArrowLeft className="h-4 w-4" /> All campaigns
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> All campaigns
       </button>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}</h1>
-            <Badge variant="outline" className={cn("border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize")}>
-              {campaign.status}
-            </Badge>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-inkfaint">
-            {campaign.sourceMix && <span>Sources: <span>{campaign.sourceMix.split(",").map((s) => ({ ai: "AI Web", csv: "CSV", apollo: "Apollo", lusha: "Lusha", manual: "Manual" } as Record<string, string>)[s.trim()] || s.trim()).join(", ")}</span></span>}
-            {campaign.icpJson && (
-              <span className="inline-flex items-center gap-1 text-gold">
-                <CheckCircle2 className="h-3 w-3" /> ICP analyzed
+      <div className="desk-panel mt-4 overflow-hidden">
+        <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-6">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="break-words font-serif text-[32px] font-normal leading-none tracking-[-0.01em] text-ink">{campaign.name}</h1>
+              <span className="rounded-full border border-goldline bg-goldsoft px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-gold2">
+                {campaign.status}
               </span>
-            )}
-            <span>{stats.total} leads</span>
-          </div>
-          {campaign.filters && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="mono-label mr-1">Targeting</span>
-              {[
-                ...campaign.filters.industries,
-                ...campaign.filters.seniorities,
-                ...campaign.filters.personas,
-                ...campaign.filters.geographies,
-              ].map((v) => (
-                <Badge key={v} variant="outline" className="border-goldline/50 bg-goldsoft/50 text-[10px] font-normal text-gold/90">
-                  {v}
-                </Badge>
-              ))}
             </div>
-          )}
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-inkfaint">
+              {campaign.sourceMix && <span>Sources: <span>{campaign.sourceMix.split(",").map((s) => ({ ai: "AI Web", csv: "CSV", apollo: "Apollo", lusha: "Lusha", manual: "Manual" } as Record<string, string>)[s.trim()] || s.trim()).join(", ")}</span></span>}
+              {campaign.icpJson && (
+                <span className="inline-flex items-center gap-1 text-gold">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> ICP analyzed
+                </span>
+              )}
+              <span>{stats.total} leads</span>
+            </div>
+            {campaign.filters && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="mono-label mr-1">Targeting</span>
+                {[
+                  ...campaign.filters.industries,
+                  ...campaign.filters.seniorities,
+                  ...campaign.filters.personas,
+                  ...campaign.filters.geographies,
+                ].map((v) => (
+                  <span key={v} className="rounded-full border border-line bg-bg2/70 px-2 py-0.5 text-[10.5px] text-inkmuted">
+                    {v}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="desk-btn desk-btn-primary h-9 px-3.5" onClick={() => setAddOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" /> Add leads
+            </button>
+            {user.accountRole !== "MEMBER" && (
+              <button type="button" className="desk-btn h-9" onClick={() => setTargetOpen(true)}>
+                Target account
+              </button>
+            )}
+            <button type="button" className="desk-btn h-9" onClick={() => setOneLeadOpen(true)} disabled={researching || Boolean(singleResearch)}>
+              <BrainCircuit className="h-4 w-4" aria-hidden="true" /> Research one lead
+            </button>
+            {/* Edit the campaign itself: name, brief and targeting */}
+            <button type="button" className="desk-btn h-9" onClick={() => setEditOpen(true)}>
+              <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+            </button>
+            {pending.length > 0 ? (
+              <button
+                type="button"
+                className="desk-btn h-9 border-goldline text-gold2 hover:bg-goldsoft"
+                onClick={() => void queueResearch()}
+                disabled={researching || Boolean(singleResearch)}
+              >
+                {researching ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <BrainCircuit className="h-4 w-4" aria-hidden="true" />}
+                {researching ? "Researching…" : `Research all (${pending.length})`}
+              </button>
+            ) : null}
+            <button type="button" className="desk-btn h-9" onClick={() => void exportCsv()} disabled={exporting}>
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+              Export CSV
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus className="h-4 w-4" /> Add leads
-          </Button>
-          {user.accountRole !== "MEMBER" && <Button variant="outline" onClick={() => setTargetOpen(true)}>Research a target account</Button>}
-          <Button variant="outline" onClick={() => setOneLeadOpen(true)} disabled={researching || Boolean(singleResearch)}>
-            <BrainCircuit className="h-4 w-4" /> Research one lead
-          </Button>
-          {/* Edit the campaign itself: name, brief and targeting */}
-          <Button variant="outline" className="border-line2" onClick={() => setEditOpen(true)}>
-            <Pencil className="h-4 w-4" /> Edit campaign
-          </Button>
-          {pending.length > 0 ? (
-            <Button variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={() => void queueResearch()} disabled={researching || Boolean(singleResearch)}>
-              {researching ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
-              {researching ? "Researching…" : `Research all (${pending.length})`}
-            </Button>
-          ) : null}
-          <Button variant="outline" className="border-line2" onClick={() => void exportCsv()} disabled={exporting}>
-            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Export CSV
-          </Button>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-5">
+          {([
+            ["Total leads", stats.total, false],
+            ["Hot", stats.hot, true],
+            ["Warm", stats.warm, false],
+            ["Researched", stats.researched, false],
+            ["Avg score", stats.avg || "—", false],
+          ] as [string, string | number, boolean][]).map(([label, value, accent]) => (
+            <div key={label} className="bg-panel px-5 py-3.5">
+              <p className="mono-label">{label}</p>
+              <p className={cn("mt-1.5 font-serif text-[24px] leading-none tabular-nums text-ink", accent && Number(value) > 0 && "text-gold")}>{value}</p>
+            </div>
+          ))}
         </div>
       </div>
 
-      {campaign.buyerIcp && <div className="mt-3 rounded-lg border border-line p-3 text-sm">
-        <p className="font-medium">Confirmed ICP · {campaign.buyerIcp.productSummary}</p>
+      {campaign.buyerIcp && <div className="mt-3 rounded-xl border border-line bg-panel p-4 text-[13px]">
+        <p className="font-medium text-ink">Confirmed ICP · {campaign.buyerIcp.productSummary}</p>
         <p className="mt-1 break-words text-inkmuted">{[...campaign.buyerIcp.targetTitles, ...campaign.buyerIcp.targetIndustries, campaign.buyerIcp.companySize, ...campaign.buyerIcp.targetRegions].filter(Boolean).join(" · ")}</p>
-        {campaign.buyerIcp.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 text-xs underline">ICP source {i + 1}</a>)}
+        {campaign.buyerIcp.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 text-[11px] text-gold underline underline-offset-2">ICP source {i + 1}</a>)}
       </div>}
       {prospects.some((p) => !inCallList(p.outcome)) && <p className="mt-3 text-xs text-inkmuted">Meridian learned from {Math.min(20, prospects.filter((p) => !inCallList(p.outcome)).length)} rejected leads in this campaign.</p>}
       {job && (
@@ -466,20 +493,11 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </div>
       )}
 
-      {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <MiniStat label="Total leads" value={stats.total} />
-        <MiniStat label="Hot" value={stats.hot} accent />
-        <MiniStat label="Warm" value={stats.warm} />
-        <MiniStat label="Researched" value={stats.researched} />
-        <MiniStat label="Avg score" value={stats.avg || "—"} />
-      </div>
-
       {/* Post-research workspace tabs */}
       {campaign.previewEvidenceJson && <CampaignPreviewEvidence value={campaign.previewEvidenceJson} brief={campaign.brief} />}
       <div ref={tabsRef} className="scroll-mt-20">
-      <Tabs value={tab} onValueChange={setTab} className="mt-2">
-        <TabsList className="h-auto flex-wrap bg-ink/5">
+      <Tabs value={tab} onValueChange={setTab} className="desk-tabs mt-4">
+        <TabsList className="flex-wrap">
           <TabsTrigger value="prospects" className="gap-1.5">
             <Users className="h-3.5 w-3.5" /> Prospects
             <span className="font-mono text-[10px] text-inkfaint">{stats.total}</span>
@@ -530,7 +548,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
         <TabsContent value="prospects" className="mt-0">
       {/* Filters */}
-      <div className="mt-6 flex flex-wrap items-center gap-2.5">
+      <div className="mt-5 flex flex-wrap items-center gap-2.5">
         {visible.length > 0 && (
           <label className="flex cursor-pointer items-center gap-2 text-xs text-inkmuted">
             <Checkbox
@@ -545,7 +563,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         <div className="flex items-center gap-2">
           <Search className="h-3.5 w-3.5 text-inkfaint" />
           <Select value={tierFilter} onValueChange={setTierFilter}>
-            <SelectTrigger className="h-8 w-[130px] border-line2 bg-ink/5 text-xs" aria-label="Filter by priority tier">
+            <SelectTrigger className="h-8 w-[130px] border-line bg-panel text-xs" aria-label="Filter by priority tier">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -558,7 +576,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           </Select>
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-8 w-[140px] border-line2 bg-ink/5 text-xs" aria-label="Filter by status or watchlist">
+          <SelectTrigger className="h-8 w-[140px] border-line bg-panel text-xs" aria-label="Filter by status or watchlist">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -572,7 +590,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           </SelectContent>
         </Select>
         <Select value={sortBy} onValueChange={setSortBy}>
-          <SelectTrigger className="h-8 w-[172px] border-line2 bg-ink/5 text-xs" aria-label="Sort prospects">
+          <SelectTrigger className="h-8 w-[172px] border-line bg-panel text-xs" aria-label="Sort prospects">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -610,7 +628,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       )}
 
       {/* Prospect list */}
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
         {visible.length === 0 ? (
           <EmptyState
             icon={<Sparkles className="h-5 w-5" />}
@@ -734,15 +752,6 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   );
 }
 
-function MiniStat({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
-  return (
-    <div className="glass rounded-xl px-3.5 py-2.5">
-      <p className="mono-label">{label}</p>
-      <p className={cn("mt-1 text-lg font-semibold tabular-nums", accent && Number(value) > 0 && "text-gold")}>{value}</p>
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Prospect row                                                        */
 /* ------------------------------------------------------------------ */
@@ -770,7 +779,7 @@ function ProspectRow({
 }) {
   const emailSource = publicEmailSource(prospect.notes);
   return (
-    <div className={cn("glass rounded-xl px-4 py-3", selected && "border-goldline bg-goldsoft")}>
+    <div className={cn("px-4 py-3.5 transition-colors hover:bg-bg2/30 sm:px-5", selected && "bg-goldsoft/60")}>
       <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
         <Checkbox
           checked={selected}

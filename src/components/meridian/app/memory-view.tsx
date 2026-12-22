@@ -244,7 +244,7 @@ export default function MemoryView() {
   return (
     <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
       <p className="mono-label">SALES MEMORY</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Sales Memory</h1>
+      <h1 className="desk-title mt-2">Sales Memory</h1>
       <p className="mt-1.5 max-w-2xl text-sm text-inkmuted">
         Every reply and meeting makes the next outreach smarter — learnings surface automatically and compound across campaigns.
       </p>

@@ -2239,3 +2239,282 @@
   .hx-live-dot::after { animation: none; opacity: 0; }
   .hx-shimmer::after { animation: none; opacity: 0; }
 }
+
+/* ============================================================
+   MERIDIAN DESK — workspace reinvention
+   An ink research rail, cool paper canvas, electric-blue signal.
+   Instrument Serif for the mastheads, IBM Plex Mono for evidence
+   labels, DM Sans for the working UI. Scoped to .meridian-app so
+   marketing pages keep their own palette.
+   ============================================================ */
+.meridian-app {
+  --bgbg: #f2f4f8;
+  --bg2: #e9edf3;
+  --panel: #ffffff;
+  --ink: #0b1524;
+  --inkmuted: #46566b;
+  --inkfaint: #6d7d93;
+  --inkghost: #6d7d93;
+  --line: #e0e6ef;
+  --line2: #c4cfde;
+  --gold: #1463ff;
+  --gold2: #0b44bd;
+  --goldsoft: #eaf2ff;
+  --goldline: #b8d2ff;
+  --lime: #1463ff;
+  --limeink: #ffffff;
+  --limesoft: #eaf2ff;
+  --rail: #091322;
+  --rail-line: rgba(140, 175, 235, 0.14);
+  --rail-ink: #e7eefb;
+  --rail-muted: #8698b3;
+  --rail-active: #4d94ff;
+  --radius: 0.75rem;
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.006em;
+  background: var(--bgbg);
+  color: var(--ink);
+}
+
+/* ---------- Ink rail ---------- */
+.desk-rail {
+  background-color: #091322;
+  background-image:
+    radial-gradient(120% 46% at 0% 0%, rgba(20, 99, 255, 0.3) 0%, transparent 62%),
+    linear-gradient(180deg, #0a1527 0%, #081120 100%);
+  color: var(--rail-ink);
+}
+.desk-rail .rail-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  border-radius: 0.55rem;
+  padding: 0.48rem 0.62rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rail-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.desk-rail .rail-item:hover { background: rgba(255, 255, 255, 0.055); color: #fff; }
+.desk-rail .rail-item svg { flex: none; color: #7e93b0; transition: color 0.15s ease; }
+.desk-rail .rail-item:hover svg { color: #cfe0fa; }
+.desk-rail .rail-item[data-active="true"] { background: rgba(77, 148, 255, 0.16); color: #fff; font-weight: 600; }
+.desk-rail .rail-item[data-active="true"] svg { color: var(--rail-active); }
+.desk-rail .rail-item[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--rail-active);
+  box-shadow: 0 0 12px rgba(77, 148, 255, 0.85);
+}
+.rail-group {
+  padding: 1.05rem 0.65rem 0.35rem;
+  font-family: var(--font-plex-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #5f7491;
+}
+
+/* ---------- Typography ---------- */
+.desk-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-plex-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.desk-title {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 3.1vw, 2.65rem);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.desk-title em { font-style: italic; color: var(--gold); }
+.desk-title-sm {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: 1.55rem;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.desk-num {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--ink);
+}
+.meridian-app .mono-label {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+
+/* ---------- Surfaces ---------- */
+.desk-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(11, 21, 36, 0.035), 0 12px 28px -26px rgba(11, 21, 36, 0.3);
+}
+.desk-panel-flat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.desk-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  font-family: var(--font-plex-mono);
+  font-size: 9px;
+  color: var(--inkfaint);
+}
+
+/* ---------- Fit meter ---------- */
+.fit-track { height: 3px; width: 100%; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.fit-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold2), var(--gold)); }
+.fit-fill[data-tier="cold"] { background: var(--line2); }
+
+/* ---------- Underline tabs inside the desk ---------- */
+.desk-tabs [data-slot="tabs-list"] {
+  display: flex;
+  width: 100%;
+  height: auto;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 1.35rem;
+  padding: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+.desk-tabs [data-slot="tabs-trigger"] {
+  position: relative;
+  flex: none;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  padding: 0.7rem 0.05rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--inkmuted);
+  box-shadow: none !important;
+}
+.desk-tabs [data-slot="tabs-trigger"]:hover { color: var(--ink); }
+.desk-tabs [data-slot="tabs-trigger"][data-state="active"] { color: var(--ink); font-weight: 600; }
+.desk-tabs [data-slot="tabs-trigger"][data-state="active"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--gold);
+}
+
+/* ---------- Rail buttons ---------- */
+.desk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2rem;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--inkmuted);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.desk-btn:hover { border-color: var(--line2); color: var(--ink); }
+.desk-btn[aria-pressed="true"], .desk-btn[data-active="true"] {
+  border-color: var(--goldline);
+  background: var(--goldsoft);
+  color: var(--gold2);
+  font-weight: 600;
+}
+.desk-btn-primary {
+  border-color: transparent;
+  background: var(--gold);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 8px 18px -10px rgba(20, 99, 255, 0.7);
+}
+.desk-btn-primary:hover { background: var(--gold2); color: #fff; }
+
+/* ---------- Workspace top bar ---------- */
+.app-topbar {
+  height: 3.5rem;
+  padding-inline: 1.5rem;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 1400px) { .app-topbar { padding-inline: 2rem; } }
+
+/* ---------- Scroll surfaces ---------- */
+.desk-scroll { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; overscroll-behavior: contain; }
+.desk-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.desk-scroll::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+.desk-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Dossier grid: one column in the sheet, two in the desk ---------- */
+/* Container queries let the same brief component adapt to the 600px sheet and the wider desk. */
+.brief-container { container-type: inline-size; }
+.brief-grid {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "fit" "main" "extra";
+  align-items: start;
+}
+.brief-fit { grid-area: fit; min-width: 0; }
+.brief-main { grid-area: main; min-width: 0; }
+.brief-extra { grid-area: extra; min-width: 0; }
+@container (min-width: 660px) {
+  .brief-grid {
+    grid-template-columns: minmax(0, 1fr) 228px;
+    grid-template-areas: "main fit" "main extra";
+    gap: 1rem 1.25rem;
+  }
+}
+
+/* ---------- Brief sheet (slide-over) ---------- */
+.desk-sheet {
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  box-shadow: -24px 0 60px -30px rgba(6, 14, 28, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-rail .rail-item, .desk-btn { transition: none; }
+}
