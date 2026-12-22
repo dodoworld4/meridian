@@ -39,7 +39,7 @@ export function Logo({ dark = false }: { dark?: boolean }) {
   return (
     <a href="#top" className="flex items-center gap-2.5">
       <MeridianMark size={26} reversed={dark} />
-      <MeridianWordmark className={`text-[19px] ${dark ? "text-white" : "text-[#101828]"}`} />
+      <MeridianWordmark className={`text-[19px] ${dark ? "text-white" : "text-[#0a0a0a]"}`} />
     </a>
   );
 }

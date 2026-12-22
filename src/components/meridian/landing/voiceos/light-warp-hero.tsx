@@ -834,6 +834,16 @@ export default function LightWarpHero() {
       className="pointer-events-none absolute inset-x-0 top-0 h-[940px] overflow-hidden bg-[#0f0f10]"
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
+      {/* legibility scrim: quiets the brightest streaks directly behind the
+          hero copy so the white, blue and grey text keeps its contrast */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(60% 46% at 50% 34%, rgba(10,10,11,0.9) 0%, rgba(10,10,11,0.8) 38%, rgba(10,10,11,0.44) 68%, rgba(10,10,11,0) 88%)",
+        }}
+      />
       {/* stage fade: light-warp near-black dissolves into the white page */}
       <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-b from-transparent to-white" />
     </div>

@@ -267,12 +267,12 @@ export function ResearchBox() {
                   }}
                   rows={3}
                   placeholder="Describe your ideal customer — e.g. “Series A–C fintech companies in North America hiring revenue-ops leaders”"
-                  className="w-full resize-none rounded-2xl border border-[#e2e6ec] bg-[#fbfcfe] px-4 py-3.5 text-[15px] leading-relaxed text-[#0a0a0a] outline-none transition-all placeholder:text-[#9aa0a6] focus:border-[#126FF6] focus:bg-white focus:ring-4 focus:ring-[#126FF6]/10"
+                  className="w-full resize-none rounded-2xl border border-[#e2e6ec] bg-[#fbfcfe] px-4 py-3.5 text-[15px] leading-relaxed text-[#0a0a0a] outline-none transition-all placeholder:text-[#667085] focus:border-[#126FF6] focus:bg-white focus:ring-4 focus:ring-[#126FF6]/10"
                 />
 
                 {/* example chips */}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#8a94a3]">
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#667085]">
                     Try:
                   </span>
                   {SAMPLES.map((s) => (
@@ -287,7 +287,7 @@ export function ResearchBox() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-[12px] text-[#8a94a3]">
+                  <p className="text-[12px] text-[#667085]">
                     Sample run of the agent — your real workspace scores every lead this way.
                   </p>
                   <button
