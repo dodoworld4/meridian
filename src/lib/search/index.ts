@@ -38,8 +38,9 @@ export async function searchSources(prospect: ResearchProspectInput, options: Se
   } else if (task === "discovery") {
     // Lead discovery fans out across every configured provider at once so one
     // index's popular results cannot crowd out the rest of the accessible web.
-    await wave("exa", "brave", "tavily");
-    if (site) await wave("firecrawl");
+    // The company-site scrape joins the same wave instead of adding a second
+    // sequential hop. `wave` skips Firecrawl when there is no company site.
+    await wave("exa", "brave", "tavily", "firecrawl");
   } else if (task === "research") {
     await wave("exa", "brave", "tavily");
     if (useful() < 4) await wave("firecrawl");

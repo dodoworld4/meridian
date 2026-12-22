@@ -51,7 +51,10 @@ export async function runSearch(
   load: (context: SearchContext) => Promise<Omit<SearchResult, "source">>,
 ): Promise<SearchResult> {
   if (!researchSettings.providers[source].enabled) return { source, items: [], error: "Provider disabled or missing API key" };
-  const signal = AbortSignal.timeout(researchSettings.timeoutMs);
+  const timeoutMs = options?.task === "discovery"
+    ? Math.min(researchSettings.timeoutMs, researchSettings.discoveryTimeoutMs)
+    : researchSettings.timeoutMs;
+  const signal = AbortSignal.timeout(timeoutMs);
 
   async function request<T>(endpoint: string | URL, init: RequestInit, parse: (value: unknown) => T, requestSignal = signal): Promise<T> {
     const start = performance.now();

@@ -65,9 +65,11 @@ function extractJson<T>(raw: string): T | null {
   return null;
 }
 
-export async function discoveryJson<T>(system: string, user: string, _headers: Headers, budget: number, accept?: (value: T) => boolean): Promise<T | null> {
+export async function discoveryJson<T>(system: string, user: string, _headers: Headers, budget: number, accept?: (value: T) => boolean,
+  opts?: { maxTokens?: number; timeoutMs?: number }): Promise<T | null> {
   try {
-    return extractJson<T>(await complete(system, user, { task: "discovery", timeoutMs: Math.max(budget, 45000),
+    return extractJson<T>(await complete(system, user, { task: "discovery", maxTokens: opts?.maxTokens,
+      timeoutMs: opts?.timeoutMs ?? Math.max(budget, 45000),
       validate: raw => {
         const value = extractJson<T>(raw);
         return !!value && (!accept || accept(value));
@@ -441,29 +443,37 @@ export async function verifyPublicEmail(
     if (u && /^https?:\/\//i.test(u) && !urls.includes(u)) urls.push(u);
   }
 
-  const found: FoundEmail[] = [];
-  for (const url of urls.slice(0, maxPages)) {
-    if (deadline && Date.now() > deadline) break;
-    const text = await readPageText(url);
-    if (!text) continue;
+  const pages = urls.slice(0, maxPages);
+  if (!pages.length) return null;
+  const deadlineAt = deadline || Date.now() + 8_000;
+  // Read the candidate pages together so one slow page cannot serialise the
+  // whole verification.
+  const texts = await Promise.all(pages.map(async url => {
+    const remaining = deadlineAt - Date.now();
+    if (remaining <= 0) return null;
+    return readPageText(url, Math.min(8_000, Math.max(1_500, remaining))).catch(() => null);
+  }));
+
+  const found = new Map<string, FoundEmail>();
+  texts.forEach((text, index) => {
+    if (!text) return;
     for (const email of extractEmails(text)) {
       const match = scoreEmailMatch(email, prospect.name, prospect.website, prospect.company);
       // 4+ = on the company's own domain, a company-shaped inbox (incl. the
       // owner-facing info@ of a small business), or a strong match from a
       // directory page.
-      if (match >= 4) found.push({ email, source: domainOf(url) || "public web" });
+      const key = email.toLowerCase();
+      if (match >= 4 && !found.has(key)) found.set(key, { email, source: domainOf(pages[index]) || "public web" });
     }
-    if (found.length) break;
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  if (!found.length) return null;
-  // Prefer person-shaped matches over generic inboxes
-  found.sort(
+  });
+  if (!found.size) return null;
+  // Prefer person-shaped matches over generic inboxes; equal scores keep the
+  // earlier (more likely) page first because Map preserves insertion order.
+  return [...found.values()].sort(
     (a, b) =>
       scoreEmailMatch(b.email, prospect.name, prospect.website, prospect.company) -
       scoreEmailMatch(a.email, prospect.name, prospect.website, prospect.company)
-  );
-  return found[0];
+  )[0];
 }
 
 export async function generateProspects(

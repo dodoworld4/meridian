@@ -320,6 +320,50 @@ test("discovery search queries every enabled provider instead of stopping at the
   assert.deepEqual([...called].sort(), ["brave", "exa", "tavily"]);
 });
 
+test("discovery starts the company-site scrape in the same wave as search providers", async () => {
+  let releaseGate;
+  const gate = new Promise(resolve => { releaseGate = resolve; });
+  let searchProvidersSettled = false;
+  let firecrawlStartedConcurrently = null;
+  const { load } = harness(async (url, init) => {
+    const address = new URL(url);
+    const provider = names.find(name => address.host.includes(name));
+    if (provider === "firecrawl") {
+      if (firecrawlStartedConcurrently === null) firecrawlStartedConcurrently = !searchProvidersSettled;
+      releaseGate();
+      return responseFor(provider, init);
+    }
+    // Sequential waves would only start Firecrawl after these settle.
+    await Promise.race([gate, delay(150)]);
+    searchProvidersSettled = true;
+    return responseFor(provider, init);
+  }, keys);
+  const hits = await load("web-search").webSearch("dental clinics Texas hiring", {
+    task: "discovery", prospect: { ...prospect, website: "https://example.com" },
+  });
+  assert.ok(hits.length);
+  assert.equal(firecrawlStartedConcurrently, true);
+});
+
+test("discovery search caps its total wait even when a provider hangs", async () => {
+  const { load } = harness(async (url, init) => {
+    const address = new URL(url);
+    const provider = names.find(name => address.host.includes(name));
+    if (provider === "exa" || provider === "firecrawl") return new Promise(() => {});
+    return responseFor(provider, init);
+  }, { ...keys, RESEARCH_DISCOVERY_TIMEOUT_MS: "60" });
+  const timer = setTimeout(() => {}, 1500);
+  try {
+    const started = Date.now();
+    const hits = await load("web-search").webSearch("dental clinics Texas hiring", {
+      task: "discovery", prospect: { ...prospect, website: "https://example.com" },
+    });
+    assert.equal(hits[0]?.url, sample.url);
+    assert.ok(Date.now() - started < 1_000);
+    assert.equal(hits[0].usingBackup, true);
+  } finally { clearTimeout(timer); }
+});
+
 test("a slow provider cannot suppress a healthy search or hold the worker",async () => {
   const {load} = harness(async (url,init)=>new URL(url).hostname.includes("exa") ? new Promise(()=>{}) : responseFor("brave",init));
   load("settings").researchSettings.timeoutMs = 50;

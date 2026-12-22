@@ -1,11 +1,12 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { after } from "next/server";
 import type { Campaign, CampaignJob, Prisma } from "@prisma/client";
 import { accountUsage, chargeBrief, type accountForUser } from "@/lib/account";
 import { analyzeIcp, tierForScore, verifyCompanyConstraints } from "@/lib/ai";
 import { applyConfirmedBuyer, buyerContext, recentLeadSignal } from "@/lib/campaign-intelligence";
 import { callableOutcome, rejectionContext, signalFromHits, targetCandidates } from "@/lib/campaign-intelligence-server";
-import { sourceCampaignLeads } from "@/lib/campaign-leads";
+import { enrichPublicEmails, sourceCampaignLeads } from "@/lib/campaign-leads";
 import { db } from "@/lib/db";
 import { parseFiltersJson } from "@/lib/filters";
 import { generateBrief } from "@/lib/ai/index";
@@ -40,6 +41,30 @@ function profile(campaign: Campaign) {
 const key = (p: { name: string; company?: string | null }) =>
   [p.name, p.company || ""].map(s => s.trim().replace(/\s+/g, " ").toLowerCase()).join("|");
 
+type StoredLead = {
+  id: string; name: string; company: string;
+  website: string | null; sourceUrl: string | null; notes: string | null;
+};
+
+function scheduleAfterResponse(task: () => Promise<void>) {
+  const run = () => task().catch(error =>
+    console.warn("campaign.lead_enrichment_failed", { error: error instanceof Error ? error.name : "Error" }));
+  try { after(run); } catch { void run(); }
+}
+
+async function enrichStoredLeadEmails(leads: StoredLead[]) {
+  await enrichPublicEmails(leads, {
+    budgetMs: 6_000,
+    onFound: async (lead, found) => {
+      const notes = lead.notes?.replace(/Email not publicly verified/i, "Public email found via " + found.source) ?? null;
+      await db.prospect.updateMany({
+        where: { id: lead.id, email: null },
+        data: { email: found.email.slice(0, 160), ...(notes ? { notes: notes.slice(0, 2_000) } : {}) },
+      });
+    },
+  });
+}
+
 export async function searchStep(job: CampaignJob, campaign: Campaign, headers: Headers, item: WorkItem): Promise<CommitStep> {
   const id = campaign.id;
   const learned = await rejectionContext(id);
@@ -54,9 +79,11 @@ export async function searchStep(job: CampaignJob, campaign: Campaign, headers: 
       if (hits.some(h => h.olderResults)) item.message = "Using older results.";
       else if (!item.message && hits.some(h => h.usingBackup)) item.message = "Using a backup source.";
     }).catch(() => null);
-  if (!candidates && previous) item.raw = previous;
-  if (!candidates || (!candidates.length && item.raw?.length)) {
-    retry(item, item.raw?.length ? "Unverified sources. Checking names, roles and employers." : "Search sources temporarily unavailable.");
+  if (!candidates) {
+    // A real outage: retry soon instead of waiting out the exponential backoff.
+    if (previous) item.raw = previous;
+    retry(item, "Search sources temporarily unavailable.");
+    if (item.status === "retrying") item.retryAt = Date.now() + 4_000;
     return async () => progress([item]);
   }
   return async tx => {
@@ -80,10 +107,18 @@ export async function searchStep(job: CampaignJob, campaign: Campaign, headers: 
       }];
     });
     if (rows.length) {
-      const created = await tx.prospect.createManyAndReturn({ data: rows, select: { id: true } });
+      const created = await tx.prospect.createManyAndReturn({ data: rows, select: {
+        id: true, name: true, company: true, website: true, sourceUrl: true, notes: true,
+      } });
       await tx.activityEvent.createMany({ data: created.map(p => ({
         prospectId: p.id, campaignId: id, userId: job.userId, type: "created", message: "Sourced by AI web research",
       })) });
+      const leads = created.flatMap(p => p.company ? [{
+        id: p.id, name: p.name, company: p.company, website: p.website, sourceUrl: p.sourceUrl, notes: p.notes,
+      }] : []);
+      // Enrich public emails after the leads are visible and the response is
+      // released, so slow company sites never hold up sourcing.
+      if (leads.length) scheduleAfterResponse(() => enrichStoredLeadEmails(leads));
     }
     const latest = await tx.campaign.findUniqueOrThrow({ where: { id } });
     const mix = new Set(latest.sourceMix?.split(",").map(s => s.trim()).filter(Boolean));

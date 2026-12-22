@@ -142,7 +142,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         if (!alive) return;
         setJob(current);
         if (!current || !["queued", "running"].includes(current.status)) {
-          if (current) await refresh();
+          if (current) {
+            await refresh();
+            // Sourced leads get their public emails enriched right after the
+            // run ends; refresh once more to pick them up.
+            if (current.phase === "search") timer = setTimeout(() => { if (alive) void refresh(); }, 5000);
+          }
           return;
         }
         const position = current.cursor + current.found;

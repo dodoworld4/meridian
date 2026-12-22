@@ -88,10 +88,31 @@ test("attaches a publicly verified email once and checks the page where the pers
   });
   const result = await leads.sourceCampaignLeads(icp, 10, new Set(), new Headers());
   assert.equal(result.length, 2);
+  // Discovery returns immediately; email verification is a separate step.
+  assert.equal(checks.length, 0);
+  await leads.enrichPublicEmails(result);
   assert.deepEqual(checks.map(c => c.extraUrls[0]).sort(), ["https://acme.com/leadership", "https://acme.com/team"]);
   assert.equal(result.filter(r => r.email === "jane.smith@acme.com").length, 1);
   assert.equal(result.find(r => r.email)?.emailSource, "acme.com");
   assert.equal(result.filter(r => !r.email).length, 1);
+});
+
+test("extraction asks only for the leads still needed", async () => {
+  const prompts = [];
+  const leads = load("campaign-leads", {
+    "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
+    "./research/web-search": { webSearch: async () => [personHit] },
+    "./ai": {
+      verifyPublicEmail: async () => null,
+      discoveryJson: async (system) => { prompts.push(system); return { accounts: [], people: [] }; },
+    },
+  });
+  await leads.sourceCampaignLeads({ ...icp, targetTitles: ["VP Sales"] }, 50, new Set(), new Headers());
+  assert.ok(prompts.length >= 1);
+  assert.match(prompts[0], /Return up to /);
+  const match = prompts[0].match(/Return up to (\d+) accounts and (\d+) people/);
+  // Never ask the model to draft more leads than the 12-per-round cap.
+  assert.ok(match && Number(match[2]) <= 12);
 });
 
 test("does not infer an employer from an unrelated publisher", () => {
