@@ -72,7 +72,7 @@ export async function complete(system: string, input: string, opts: Options) {
       const output = await providerRequest({ provider: model.provider, task: opts.task, timeoutMs, probe: !!opts.probe },
         model.direct ? "https://api.openai.com/v1/chat/completions" : "https://ai-gateway.vercel.sh/v1/chat/completions", {
           method: "POST", headers: { ...headers, "content-type": "application/json" },
-          body: JSON.stringify({ model: model.model, max_completion_tokens: opts.maxTokens ?? 2800,
+          body: JSON.stringify({ model: model.model, max_completion_tokens: opts.maxTokens ?? 10000,
             ...(opts.json !== false && { response_format: { type: "json_object" } }),
             messages: [{ role: "system", content: system }, { role: "user", content: input }] }),
         }, value => {
