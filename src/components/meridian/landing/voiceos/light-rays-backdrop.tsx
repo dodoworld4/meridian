@@ -266,8 +266,6 @@ export default function LightRaysBackdrop() {
     let time = 0;
     let disposed = false;
     let lost = false;
-    let scrolling = false;
-    let scrollIdle: ReturnType<typeof setTimeout> | undefined;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -599,7 +597,6 @@ export default function LightRaysBackdrop() {
         !lost &&
         programs.composite &&
         !document.hidden &&
-        !scrolling &&
         !motion.matches
       ) {
         raf = requestAnimationFrame(frame);
@@ -648,14 +645,6 @@ export default function LightRaysBackdrop() {
       const resizeObserver = new ResizeObserver(kick);
       resizeObserver.observe(canvas);
       const onVisibility = () => kick();
-      const onScroll = () => {
-        scrolling = true;
-        cancelAnimationFrame(raf);
-        raf = 0;
-        if (scrollIdle) clearTimeout(scrollIdle);
-        scrollIdle = setTimeout(() => { scrolling = false; kick(); }, 180);
-      };
-      window.addEventListener("scroll", onScroll, { passive: true });
       document.addEventListener("visibilitychange", onVisibility);
       motion.addEventListener("change", kick);
       canvas.addEventListener("webglcontextlost", onLost);
@@ -666,8 +655,6 @@ export default function LightRaysBackdrop() {
         cancelAnimationFrame(raf);
         raf = 0;
         resizeObserver.disconnect();
-        window.removeEventListener("scroll", onScroll);
-        if (scrollIdle) clearTimeout(scrollIdle);
         document.removeEventListener("visibilitychange", onVisibility);
         motion.removeEventListener("change", kick);
         canvas.removeEventListener("webglcontextlost", onLost);
