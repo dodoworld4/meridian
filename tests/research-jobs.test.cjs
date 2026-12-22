@@ -348,6 +348,27 @@ test("a rate limited main model retries once and fails over before the direct pr
   assert.deepEqual(calls,["main/model","main/model","backup/model"]);
 });
 
+test("a reasoning fallback model gets thinking headroom and low effort for capped JSON", async () => {
+  const bodies = [];
+  const { env, load } = harness(null, async (url, init) => {
+    const body = JSON.parse(init.body);
+    bodies.push(body);
+    return body.model === "openai/gpt-4.1-mini" ? new Response(null, { status: 400 })
+      : Response.json({ choices: [{ message: { content: '{"ok":true}' }, finish_reason: "stop" }] });
+  });
+  delete env.OPENAI_API_KEY;
+  Object.assign(env, { AI_GATEWAY_API_KEY: "key", AI_GATEWAY_MODEL: "openai/gpt-4.1-mini",
+    AI_GATEWAY_FALLBACK_MODELS: "google/gemini-2.5-flash" });
+  const { complete } = load("lib/ai/index");
+  assert.equal(await complete("JSON", "hello", { task: "discovery", maxTokens: 3000, timeoutMs: 30000 }), '{"ok":true}');
+  assert.equal(bodies[0].max_completion_tokens, 3000);
+  assert.equal(bodies[0].reasoning_effort, undefined);
+  assert.equal(bodies[1].model, "google/gemini-2.5-flash");
+  assert.equal(bodies[1].max_completion_tokens, 9000);
+  assert.equal(bodies[1].reasoning_effort, "low");
+  assert.equal(bodies[1].response_format.type, "json_object");
+});
+
 test("website with every provider offline returns editable partial input",async () => {
   const {env,load}=harness({websiteIcpCache:{findUnique:async()=>null}}, async()=>new Response(null,{status:402}));
   delete env.EXA_API_KEY;
