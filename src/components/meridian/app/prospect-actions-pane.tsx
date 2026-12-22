@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Link2, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, Copy, Link2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, parseBrief, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 import { buildBriefLedger, safePublicUrl } from "@/lib/prospect-view";
@@ -20,6 +20,7 @@ const PIPELINE = [
 ] as const;
 
 type Draft = { subject: string; body: string };
+export type ActionsTab = "outreach" | "pipeline";
 
 function CopyEmailButton({ campaignId, prospectId, draft }: { campaignId: string; prospectId: string; draft: Draft | null }) {
   const [copied, setCopied] = useState(false);
@@ -38,7 +39,12 @@ function CopyEmailButton({ campaignId, prospectId, draft }: { campaignId: string
 
   return (
     <>
-      <Button className="hx-glow mt-2.5 w-full" disabled={!draft} onClick={() => void copy()} aria-label={draft ? `Copy email draft: ${draft.subject}` : "Copy email draft (available after research)"}>
+      <Button
+        className="hx-glow h-10 w-full sm:w-auto sm:min-w-56"
+        disabled={!draft}
+        onClick={() => void copy()}
+        aria-label={draft ? `Copy email draft: ${draft.subject}` : "Copy email draft (available after research)"}
+      >
         {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
         {copied ? "Email copied" : "Copy email"}
       </Button>
@@ -51,32 +57,32 @@ function CopyEmailButton({ campaignId, prospectId, draft }: { campaignId: string
   );
 }
 
-function Section({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={label} className={cn("border-b border-line p-4 last:border-b-0", className)}>
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-inkfaint">{label}</p>
-      {children}
+    <section className="border-t border-line px-5 py-5 first:border-t-0 sm:px-6">
+      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+      {hint && <p className="mt-0.5 text-xs leading-relaxed text-inkmuted">{hint}</p>}
+      <div className="mt-3">{children}</div>
     </section>
   );
 }
 
 type Props = {
   prospect: ProspectDto | null;
+  tab: ActionsTab;
   researching: boolean;
   saving: boolean;
   canEdit: boolean;
   onUpdate: (patch: ProspectPatch) => Promise<void>;
   onResearch: () => void;
-  onWatch: () => void;
 };
 
-export default function ProspectActionsPane({ prospect, researching, saving, canEdit, onUpdate, onResearch, onWatch }: Props) {
+export default function ProspectActionsPane({ prospect, tab, researching, saving, canEdit, onUpdate, onResearch }: Props) {
   if (!prospect) {
     return (
-      <div className="px-4 py-8 text-center">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-inkfaint">Next step</p>
-        <p className="mx-auto mt-2 max-w-[15rem] text-sm leading-relaxed text-inkmuted">
-          Select a prospect and the next step — copy the email, edit the draft and move the lead — appears here.
+      <div className="px-5 py-8 text-center">
+        <p className="mx-auto max-w-[17rem] text-sm leading-relaxed text-inkmuted">
+          Select a prospect to manage their email draft, pipeline stage and contact details.
         </p>
       </div>
     );
@@ -96,44 +102,22 @@ export default function ProspectActionsPane({ prospect, researching, saving, can
   const busy = saving || researching || lockedStatus;
   const canGenerate = canEdit && ["researched", "contacted", "qualified"].includes(prospect.status);
 
-  return (
-    <div className="text-ink">
-      {!canEdit && (
-        <p className="border-b border-line bg-bg2/60 px-4 py-2.5 text-xs leading-relaxed text-inkmuted">
-          View only — this lead belongs to a teammate. You can read the brief and copy the draft.
-        </p>
-      )}
+  if (tab === "outreach") {
+    return (
+      <div key={prospect.id} className="workspace-enter max-w-3xl">
+        {!canEdit && (
+          <p className="border-b border-line bg-bg2/60 px-5 py-2.5 text-xs leading-relaxed text-inkmuted sm:px-6">
+            View only — this lead belongs to a teammate. You can read the brief and copy the draft.
+          </p>
+        )}
+        <Block title="Suggested email" hint="Copy the brief's draft, or edit the campaign draft below before you send.">
+          <CopyEmailButton key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} draft={draft} />
+          <p className="mt-2 text-[11px] leading-relaxed text-inkfaint">
+            Research and refreshes use 1 brief each. Imports and discovery never use briefs.
+          </p>
+        </Block>
 
-      <Section label="Next step">
-        <CopyEmailButton key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} draft={draft} />
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9"
-            disabled={!canEdit || saving || researching || lockedStatus}
-            aria-pressed={Boolean(prospect.watchedAt)}
-            onClick={onWatch}
-          >
-            {prospect.watchedAt ? <BookmarkCheck className="size-3.5" aria-hidden="true" /> : <Bookmark className="size-3.5" aria-hidden="true" />}
-            {prospect.watchedAt ? "Watching" : "Watch"}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9"
-            disabled={!canEdit || saving || researching || lockedStatus}
-            onClick={onResearch}
-          >
-            <RefreshCw className={cn("size-3.5", researching && "animate-spin")} aria-hidden="true" />
-            {researching ? "Researching…" : brief ? "Refresh brief" : "Research"}
-          </Button>
-        </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-inkfaint">Research and refreshes use 1 brief each. Imports and discovery never use briefs.</p>
-      </Section>
-
-      <Section label="Draft">
-        <div className="mt-3">
+        <Block title="Draft" hint={brief ? "Check the sources while you write. Saved edits appear in the campaign's Email drafts tab." : undefined}>
           {brief ? (
             <BriefEmailEditor
               key={prospect.id}
@@ -142,35 +126,56 @@ export default function ProspectActionsPane({ prospect, researching, saving, can
               suggestion={brief.emailDraft}
               canGenerate={canGenerate}
             />
+          ) : prospect.briefPending ? (
+            <p className="text-sm leading-relaxed text-inkmuted">Research is queued. The draft will be ready when the brief is.</p>
           ) : (
-            <p className="text-xs leading-relaxed text-inkmuted">Research this prospect to prepare a draft.</p>
-          )}
-        </div>
-        {brief && (
-          <details className="group mt-3 overflow-hidden rounded-lg border border-line bg-bg2/40">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs text-inkmuted focus-visible:outline-2 focus-visible:outline-ring">
-              <span className="inline-flex items-center gap-1.5">
-                <Link2 className="size-3.5 text-gold" aria-hidden="true" /> Evidence behind this draft
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-inkfaint">
-                {ledger.observed.length} observed{ledger.gaps.length > 0 ? ` · ${ledger.gaps.length} gap${ledger.gaps.length === 1 ? "" : "s"}` : ""}
-                <ChevronDown className="size-3 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </span>
-            </summary>
-            <div className="border-t border-line bg-panel">
-              <SourceLedger
-                items={ledger.observed}
-                label="Observed evidence behind this draft"
-                compact
-                empty="No source-linked claims yet. Verify the draft before sending."
-              />
+            <div className="rounded-xl border border-dashed border-line2 bg-bg2/40 px-4 py-6 text-center">
+              <p className="text-sm text-inkmuted">Research this prospect to prepare a draft.</p>
+              {canEdit && (
+                <Button className="mt-3" size="sm" disabled={researching} onClick={onResearch}>
+                  <Search className="size-3.5" aria-hidden="true" /> {researching ? "Researching…" : "Research prospect"}
+                </Button>
+              )}
             </div>
-          </details>
-        )}
-      </Section>
+          )}
+        </Block>
 
-      <Section label="Pipeline">
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Set pipeline stage">
+        {brief && (
+          <Block title="Evidence behind this draft">
+            <details className="group overflow-hidden rounded-xl border border-line bg-bg2/40">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs text-inkmuted focus-visible:outline-2 focus-visible:outline-ring">
+                <span className="inline-flex items-center gap-1.5">
+                  <Link2 className="size-3.5 text-gold" aria-hidden="true" /> Show observed claims
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-inkfaint">
+                  {ledger.observed.length} observed{ledger.gaps.length > 0 ? ` · ${ledger.gaps.length} gap${ledger.gaps.length === 1 ? "" : "s"}` : ""}
+                  <ChevronDown className="size-3 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </span>
+              </summary>
+              <div className="border-t border-line bg-panel">
+                <SourceLedger
+                  items={ledger.observed}
+                  label="Observed evidence behind this draft"
+                  compact
+                  empty="No source-linked claims yet. Verify the draft before sending."
+                />
+              </div>
+            </details>
+          </Block>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div key={prospect.id} className="workspace-enter max-w-3xl">
+      {!canEdit && (
+        <p className="border-b border-line bg-bg2/60 px-5 py-2.5 text-xs leading-relaxed text-inkmuted sm:px-6">
+          View only — this lead belongs to a teammate.
+        </p>
+      )}
+      <Block title="Stage" hint="Move the lead as the conversation progresses.">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Set pipeline stage">
           {PIPELINE.map(([value, label]) => {
             const active = prospect.status === value;
             return (
@@ -184,7 +189,7 @@ export default function ProspectActionsPane({ prospect, researching, saving, can
                   void onUpdate({ status: value }).catch(() => undefined);
                 }}
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
+                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
                   active ? "border-goldline bg-goldsoft text-gold2" : "border-line bg-panel text-inkmuted hover:border-line2 hover:text-ink",
                 )}
               >
@@ -193,27 +198,25 @@ export default function ProspectActionsPane({ prospect, researching, saving, can
             );
           })}
         </div>
-        <div className="mt-2.5 flex items-center gap-2 text-xs text-inkmuted">
+        <div className="mt-3 flex items-center gap-2 text-xs text-inkmuted">
           <span>Current stage</span>
           <StatusBadge status={prospect.status} />
         </div>
-      </Section>
+      </Block>
 
-      <Section label="Feedback">
+      <Block title="Lead outcome" hint="Record what happened so the next call starts informed.">
         <ProspectOutcome prospect={prospect} onUpdate={onUpdate} disabled={!canEdit || busy} />
         <ProspectTargetEvidence prospect={prospect} />
-      </Section>
+      </Block>
 
-      <Section label="Contact">
-        <div className="mt-2">
-          <ProspectContact
-            key={prospect.id}
-            prospect={prospect}
-            disabled={!canEdit || busy}
-            onUpdate={onUpdate}
-          />
-        </div>
-      </Section>
+      <Block title="Contact details">
+        <ProspectContact
+          key={prospect.id}
+          prospect={prospect}
+          disabled={!canEdit || busy}
+          onUpdate={onUpdate}
+        />
+      </Block>
     </div>
   );
 }

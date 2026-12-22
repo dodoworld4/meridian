@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import ProspectListPane, { type ProspectResults } from "@/components/meridian/app/prospect-list-pane";
-import ProspectBriefPane from "@/components/meridian/app/prospect-brief-pane";
-import ProspectActionsPane from "@/components/meridian/app/prospect-actions-pane";
+import ProspectDetail from "@/components/meridian/app/prospect-detail";
 import { cn } from "@/lib/utils";
 
 const FILTERS: [string, string][] = [
@@ -23,7 +23,7 @@ const DENSITIES: ["comfortable" | "compact", string][] = [
   ["compact", "Compact"],
 ];
 
-const wideLayout = "(min-width: 1280px)";
+const wideLayout = "(min-width: 1024px)";
 
 function subscribeToLayout(callback: () => void) {
   const media = window.matchMedia(wideLayout);
@@ -108,7 +108,7 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
     const seq = ++openSeq.current;
     setReviewError("");
     setOpening(id);
-    setShowReview(true);
+    if (!wide) setShowReview(true);
     setSelected((current) => (current?.id === id ? current : null));
     try {
       const result = await api.getProspect(id);
@@ -197,22 +197,39 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
   const researchSelected = () => { if (selected) void research(selected.id); };
   const watchSelected = () => { if (selected) void update({ watched: !selected.watchedAt }).catch(() => undefined); };
 
+  const detail = (
+    <ProspectDetail
+      prospect={selected}
+      loading={Boolean(opening)}
+      researching={researching !== null}
+      saving={saving}
+      canEdit={canEdit}
+      error={reviewError}
+      onUpdate={update}
+      onResearch={researchSelected}
+      onWatch={watchSelected}
+      onClose={wide ? undefined : () => { setShowReview(false); setSelected(null); }}
+    />
+  );
+
   return (
     <section
       onKeyDown={handleKeyDown}
       aria-label="Prospect workspace"
-      className="workspace-enter mx-auto flex max-w-[1680px] flex-col p-4 sm:p-6 lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden xl:px-8"
+      className="workspace-enter mx-auto flex max-w-[1680px] flex-col px-4 py-5 sm:px-6 lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden xl:px-8"
     >
-      <header className="flex flex-none flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-none flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
-          <p className="mt-1 max-w-xl text-sm text-inkmuted">Work the list, read the source-linked brief and act on it — without leaving the desk.</p>
+          <p className="mt-0.5 max-w-xl text-sm text-inkmuted">Work the list, read the source-linked brief and act on it — without leaving the desk.</p>
         </div>
-        <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
+        <Button variant="outline" size="sm" className="h-9" onClick={() => navigate("#/app/campaigns")}>
+          Campaigns <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </Button>
       </header>
 
-      <div className="mt-4 flex flex-none flex-wrap items-center justify-between gap-2">
-        <div className="prospect-filters" role="group" aria-label="Prospect filter">
+      <div className="mt-4 flex flex-none flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+        <div className="prospect-filters shrink-0 [&>button]:whitespace-nowrap" role="group" aria-label="Prospect filter">
           {FILTERS.map(([key, label]) => (
             <button
               type="button"
@@ -229,39 +246,56 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
             </button>
           ))}
         </div>
-        <div className="hidden items-center gap-0.5 rounded-lg bg-bg2 p-0.5 lg:flex" role="group" aria-label="List density">
-          {DENSITIES.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={density === key}
-              onClick={() => setDensity(key)}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                density === key ? "bg-panel text-ink shadow-[0_1px_2px_rgba(24,24,27,0.08)]" : "text-inkmuted hover:text-ink",
-              )}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <form className="flex min-w-0 basis-full items-center sm:flex-none sm:basis-auto" onSubmit={search} role="search">
+            <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-inkfaint" aria-hidden="true" />
+              <Input
+                ref={searchRef}
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                maxLength={120}
+                aria-label="Search prospects"
+                placeholder="Name, role or company"
+                title="Search (press / to focus)"
+                className="h-9 w-full bg-panel pl-8"
+              />
+              <button type="submit" className="sr-only">Search prospects</button>
+            </div>
+          </form>
+          <select
+            aria-label="Campaign"
+            className="h-9 w-44 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-sm text-ink sm:w-48"
+            value={campaign}
+            onChange={(event) => { startListLoad(); setPage(1); setCampaign(event.target.value); }}
+          >
+            <option value="">All campaigns</option>
+            {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+          <div className="hidden items-center gap-0.5 rounded-lg bg-bg2 p-0.5 lg:flex" role="group" aria-label="List density">
+            {DENSITIES.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={density === key}
+                onClick={() => setDensity(key)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  density === key ? "bg-panel text-ink shadow-[0_1px_2px_rgba(24,24,27,0.08)]" : "text-inkmuted hover:text-ink",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div
-        className={cn(
-          "mt-3 grid min-h-0 flex-1 gap-3",
-          wide ? "grid-cols-[minmax(16rem,19.5rem)_minmax(0,1fr)_minmax(17rem,20.5rem)]" : "grid-cols-1",
-        )}
-      >
+      <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_1px_2px_rgba(16,24,40,0.04)] lg:flex-row">
         <ProspectListPane
           data={data}
           loading={loading}
           error={listError}
-          input={input}
-          onInputChange={setInput}
-          onSearch={search}
-          campaign={campaign}
-          onCampaignChange={(value) => { startListLoad(); setPage(1); setCampaign(value); }}
           page={page}
           pages={pages}
           onPage={(next) => { startListLoad(); setPage(next); }}
@@ -273,64 +307,26 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
           hasFilters={hasFilters}
           onClearFilters={clearFilters}
           navigate={navigate}
-          searchRef={searchRef}
           listRef={listRef}
         />
-
         {wide && (
-          <>
-            <aside aria-label="Prospect brief" className="workspace-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
-              {reviewError && <p role="alert" className="flex-none border-b border-line px-4 py-2.5 text-sm text-destructive">{reviewError}</p>}
-              <ProspectBriefPane
-                prospect={selected}
-                loading={Boolean(opening)}
-                researching={researching !== null}
-                canEdit={canEdit}
-                onResearch={researchSelected}
-              />
-            </aside>
-            <aside aria-label="Prospect actions" className="workspace-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
-              <div className="desk-scroll min-h-0 flex-1 overflow-y-auto">
-                <ProspectActionsPane
-                  prospect={selected}
-                  researching={researching !== null}
-                  saving={saving}
-                  canEdit={canEdit}
-                  onUpdate={update}
-                  onResearch={researchSelected}
-                  onWatch={watchSelected}
-                />
-              </div>
-            </aside>
-          </>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Prospect details">
+            {detail}
+          </div>
         )}
       </div>
 
       {!wide && (
-        <Sheet open={showReview} onOpenChange={setShowReview}>
-          <SheetContent side="right" className="w-full overflow-y-auto border-line bg-panel p-0 pt-7 sm:max-w-xl">
-            <SheetTitle className="sr-only">Prospect workspace</SheetTitle>
-            <SheetDescription className="sr-only">Source-linked brief, draft, pipeline and contact actions for the selected person</SheetDescription>
-            {reviewError && <p role="alert" className="border-b border-line px-5 py-3 text-sm text-destructive">{reviewError}</p>}
-            <ProspectBriefPane
-              prospect={selected}
-              loading={Boolean(opening)}
-              researching={researching !== null}
-              canEdit={canEdit}
-              onResearch={researchSelected}
-              stacked
-            />
-            <div className="border-t border-line">
-              <ProspectActionsPane
-                prospect={selected}
-                researching={researching !== null}
-                saving={saving}
-                canEdit={canEdit}
-                onUpdate={update}
-                onResearch={researchSelected}
-                onWatch={watchSelected}
-              />
-            </div>
+        <Sheet open={showReview} onOpenChange={(open) => { setShowReview(open); if (!open) setSelected(null); }}>
+          <SheetContent
+            side="right"
+            className="flex w-full flex-col gap-0 overflow-hidden border-line bg-panel p-0 [&>button]:hidden sm:max-w-2xl"
+          >
+            <SheetTitle className="sr-only">Prospect brief and outreach</SheetTitle>
+            <SheetDescription className="sr-only">
+              Source-linked brief, email draft, pipeline stage and contact details for the selected prospect
+            </SheetDescription>
+            {detail}
           </SheetContent>
         </Sheet>
       )}

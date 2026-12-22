@@ -132,7 +132,7 @@ export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-line p-3 text-sm">
+    <div className="space-y-4 text-sm">
       <label className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">Disposition</span>
         <select
