@@ -26,6 +26,7 @@ export interface UserDto {
 
 export type ProspectPatch = Partial<{
   status: string; notes: string; watched: boolean; email: string; phone: string;
+  callNote: string; callResult: string; followUpAt: string | null;
   outcome: (typeof outcomes)[number] | null; outcomeReason: (typeof rejectionReasons)[number] | null;
 }>;
 
@@ -56,6 +57,7 @@ export interface ProspectDto {
   evidence?: string | null;
   notes: string | null;
   watchedAt: string | null;
+  followUpAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

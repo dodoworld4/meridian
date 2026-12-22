@@ -73,6 +73,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.email !== undefined) data.email = body.email || null;
     if (body.phone !== undefined) data.phone = body.phone || null;
     if (body.notes !== undefined) data.notes = body.notes;
+    if (body.followUpAt !== undefined) data.followUpAt = body.followUpAt ? new Date(body.followUpAt) : null;
+    if (body.callResult === "connected" && !["qualified", "archived"].includes(prospect.status)) { data.status = "contacted"; data.contactedAt = new Date(); }
     if (body.watched !== undefined) data.watchedAt = body.watched ? new Date() : null;
     if (body.outcome !== undefined) {
       if (prospect.status === "researching") return NextResponse.json({ error: "Wait for research to finish before changing the outcome." }, { status: 409 });
@@ -84,6 +86,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         where: { id: prospect.id, ...(body.outcome !== undefined && { status: { not: "researching" } }) },
         data,
       });
+      if (body.callResult || body.callNote) await tx.activityEvent.create({ data: { prospectId: row.id, campaignId: row.campaignId, userId: user.id, type: "call", message: [body.callResult?.replaceAll("_", " "), body.callNote, body.followUpAt && "Follow-up: " + body.followUpAt].filter(Boolean).join(" · ") } });
       if (body.outcome !== undefined && (body.outcome !== prospect.outcome || body.outcomeReason !== undefined)) {
         const label = body.outcome ? outcomeLabels[body.outcome] : "Outcome cleared";
         await tx.activityEvent.create({ data: {

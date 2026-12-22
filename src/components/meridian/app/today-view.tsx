@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ScoreChip, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
+import { TodayCalls } from "./today-calls";
 import { api, type CampaignSummaryDto, type PlanDto, type ProspectDto, type StatsDto, type UserDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
@@ -231,6 +232,8 @@ export function TodayView({
               </Button>
             </section>
           )}
+
+          <TodayCalls navigate={navigate} canEdit={user.accountRole === "ADMIN"} />
 
           <section className="mt-8">
             <div className="flex flex-wrap items-center justify-between gap-2">

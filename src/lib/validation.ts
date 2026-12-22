@@ -181,6 +181,9 @@ export const prospectUpdateSchema = z.object({
   status: z.enum(["new", "researching", "researched", "contacted", "qualified", "archived"]).optional(),
   notes: z.string().max(4000, "Notes are too long (max 4000 characters).").optional(),
   watched: z.boolean().optional(),
+  callNote: z.string().max(2000).optional(),
+  callResult: z.enum(["connected", "no_answer", "voicemail", "follow_up"]).optional(),
+  followUpAt: z.string().datetime().nullable().optional(),
   outcome: z.enum(outcomes).nullable().optional(),
   outcomeReason: z.enum(rejectionReasons).nullable().optional(),
 }).refine((value) => value.outcomeReason == null || value.outcome === "not_a_fit", {
