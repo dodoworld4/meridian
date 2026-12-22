@@ -284,57 +284,6 @@ export function initialsOf(name: string): string {
     .join("");
 }
 
-/* ---------------- Segmented control ---------------- */
-
-/**
- * HorizonX-style segmented toggle: pill container with a sliding gold thumb
- * (the same Light/Wave/Space pattern as the HorizonX hero and its
- * monthly/yearly pricing switch). Equal-width options; the thumb glides via
- * translate so it animates for free on value change.
- */
-export function Segmented<T extends string>({
-  value,
-  onChange,
-  options,
-  ariaLabel,
-  className,
-}: {
-  value: T;
-  onChange: (value: T) => void;
-  options: { value: T; label: string; icon?: React.ReactNode }[];
-  ariaLabel: string;
-  className?: string;
-}) {
-  const index = Math.max(
-    options.findIndex((option) => option.value === value),
-    0,
-  );
-  return (
-    <div role="group" aria-label={ariaLabel} className={cn("hx-seg", className)}>
-      <span
-        aria-hidden
-        className="hx-seg-thumb"
-        style={{
-          width: `calc((100% - 4px) / ${options.length})`,
-          translate: `${index * 100}% 0`,
-        }}
-      />
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          className="hx-seg-item"
-          onClick={() => onChange(option.value)}
-        >
-          {option.icon}
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /* ---------------- Live badge ---------------- */
 
 /**
@@ -352,38 +301,5 @@ export function LiveBadge({ children, className }: { children: React.ReactNode; 
       <span aria-hidden className="hx-live-dot" />
       {children}
     </span>
-  );
-}
-
-/* ---------------- Workspace ambience ---------------- */
-
-export type Ambience = "off" | "wave" | "space";
-
-/**
- * The dashboard ambience switcher: Off strips every ambient effect,
- * Wave shows the drifting aurora, Space adds the floating orb.
- * Stored under the "hx-ambience" localStorage key by the app shell.
- */
-export function AmbienceToggle({
-  value,
-  onChange,
-  className,
-}: {
-  value: Ambience;
-  onChange: (value: Ambience) => void;
-  className?: string;
-}) {
-  return (
-    <Segmented<Ambience>
-      value={value}
-      onChange={onChange}
-      ariaLabel="Workspace ambience"
-      className={className}
-      options={[
-        { value: "off", label: "Off" },
-        { value: "wave", label: "Wave" },
-        { value: "space", label: "Space" },
-      ]}
-    />
   );
 }

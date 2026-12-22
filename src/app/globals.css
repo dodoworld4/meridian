@@ -2145,83 +2145,8 @@
 
 /* ================================================================
    HorizonX drop — premium workspace chrome
-   Liquid-glass ambience, glow CTAs, card lifts, segmented toggles,
-   live badges. Inspired by the horizonx.so component language and
-   tuned to the workspace token palette (--gold, --line, --goldsoft).
-   Ambience modes live on the .meridian-app[data-ambience] root:
-   "off" = minimal, "wave" = aurora, "space" = aurora + floating orb.
+   Glow CTAs, card lifts and live badges.
    ================================================================ */
-
-/* --- Ambient aurora + orb background ---------------------------- */
-.hx-aurora {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.7s ease;
-}
-[data-ambience="wave"] .hx-aurora,
-[data-ambience="space"] .hx-aurora { opacity: 1; }
-
-.hx-aurora::before {
-  content: "";
-  position: absolute;
-  top: -34%;
-  left: -12%;
-  width: 58vw;
-  height: 58vw;
-  max-width: 860px;
-  max-height: 860px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(18, 111, 246, 0.10), transparent 72%);
-  filter: blur(26px);
-  animation: hx-drift-a 26s ease-in-out infinite alternate;
-}
-.hx-aurora::after {
-  content: "";
-  position: absolute;
-  right: -14%;
-  bottom: -42%;
-  width: 52vw;
-  height: 52vw;
-  max-width: 780px;
-  max-height: 780px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(124, 58, 237, 0.09), transparent 72%);
-  filter: blur(28px);
-  animation: hx-drift-b 34s ease-in-out infinite alternate;
-}
-.hx-orb3 {
-  position: absolute;
-  right: 16%;
-  top: -20%;
-  width: 360px;
-  height: 360px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(18, 111, 246, 0.13), rgba(124, 58, 237, 0.06) 55%, transparent 78%);
-  filter: blur(18px);
-  opacity: 0;
-  transition: opacity 0.9s ease;
-  animation: hx-float 19s ease-in-out infinite;
-}
-[data-ambience="space"] .hx-orb3 { opacity: 1; }
-
-@keyframes hx-drift-a {
-  from { translate: 0 0; scale: 1; }
-  50% { translate: 6vw 4vh; scale: 1.08; }
-  to { translate: 2vw 9vh; scale: 0.96; }
-}
-@keyframes hx-drift-b {
-  from { translate: 0 0; scale: 1; }
-  50% { translate: -5vw -6vh; scale: 1.1; }
-  to { translate: -8vw -2vh; scale: 0.94; }
-}
-@keyframes hx-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: -3vw 5vh; }
-}
 
 /* --- Glow CTA: gradient shadow + shine sweep --------------------- */
 .hx-glow {
@@ -2256,48 +2181,6 @@
   border-color: var(--line2);
 }
 .hx-lift:active { translate: 0 0; }
-
-/* --- Segmented control (HorizonX-style sliding thumb) ------------- */
-.hx-seg {
-  position: relative;
-  display: inline-flex;
-  align-items: stretch;
-  height: 2rem;
-  padding: 2px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
-}
-.hx-seg-thumb {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  border-radius: 999px;
-  background: var(--goldsoft);
-  border: 1px solid var(--goldline);
-  transition: translate 0.32s cubic-bezier(0.3, 0.9, 0.3, 1);
-}
-.hx-seg-item {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--inkfaint);
-  white-space: nowrap;
-  transition: color 0.2s ease;
-}
-.hx-seg-item:hover { color: var(--inkmuted); }
-.hx-seg-item[aria-pressed="true"] { color: var(--gold2); font-weight: 600; }
-.hx-seg-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 
 /* --- Toggle switches: glow when checked ---------------------------- */
 .meridian-app [data-slot="switch"] { transition: box-shadow 0.25s ease, background-color 0.2s ease; }
@@ -2345,15 +2228,9 @@
 
 /* --- Reduced motion: kill every HorizonX effect --------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .hx-aurora,
-  .hx-aurora::before,
-  .hx-aurora::after,
-  .hx-orb3 { animation: none; transition: none; }
-  [data-ambience="space"] .hx-orb3 { opacity: 0; }
   .hx-glow::after { transition: none; translate: -130% 0; }
   .hx-glow:is(:hover, :focus-visible) { translate: none; box-shadow: 0 10px 26px -12px rgba(18, 111, 246, 0.55); }
   .hx-lift:is(:hover, :focus-visible) { translate: none; }
-  .hx-seg-thumb { transition: none; }
   .hx-live-dot::after { animation: none; opacity: 0; }
   .hx-shimmer::after { animation: none; opacity: 0; }
 }
