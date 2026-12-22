@@ -105,6 +105,7 @@ model Prospect {
   outcome     String?
   outcomeReason String?
   notes       String?
+  followUpAt DateTime?
   contactedAt DateTime?
   watchedAt   DateTime?
   campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
@@ -118,6 +119,7 @@ model Prospect {
   @@index([campaignId, score])
   research ProspectResearch?
 
+  @@index([followUpAt])
   @@index([campaignId, outcome])
   @@index([campaignId, status, createdAt])
 }

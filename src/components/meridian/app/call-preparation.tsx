@@ -20,6 +20,10 @@ export function CallPreparation({ brief, name, citations }: {
         <p className="text-xs font-semibold text-inkmuted">How your offer fits</p>
         <p className="mt-1 text-sm leading-6 text-inkmuted">{brief.pitchAngle}{citations("pitchAngle")}</p>
       </div>}
+      {brief.recentSignal && /^https?:\/\//i.test(brief.recentSignal.url) && <div className="mt-3 rounded-lg bg-ink/5 p-3 text-sm">
+        <p className="text-xs font-semibold text-inkmuted">Latest signal · <time dateTime={brief.recentSignal.date}>{brief.recentSignal.date}</time></p>
+        <a className="mt-1 block text-gold underline" href={brief.recentSignal.url} target="_blank" rel="noopener noreferrer">{brief.recentSignal.headline}</a>
+      </div>}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-inkmuted">
         <span className="rounded-full border border-line px-2.5 py-1">Priority {brief.score}/100</span>
         <span>{brief.scoreReasoning}{citations("scoreReasoning")}</span>
