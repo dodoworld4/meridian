@@ -20,11 +20,11 @@ export default function AccountTeamTab({ user }: { user: UserDto }) {
   const [memberId, setMemberId] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
-  const load = useCallback(async () => {
-    const [teamRes, campaignsRes] = await Promise.all([fetch("/api/account-team/invites"), fetch("/api/campaigns")]);
-    if (teamRes.ok) { const team = await teamRes.json(); setMembers(team.members); setInvites(team.invites); setSeats(team.seats); setPlan(team.plan); }
-    if (campaignsRes.ok) setCampaigns((await campaignsRes.json()).campaigns);
-  }, []);
+  const load = useCallback(() =>
+    Promise.all([fetch("/api/account-team/invites"), fetch("/api/campaigns")]).then(async ([teamRes, campaignsRes]) => {
+      if (teamRes.ok) { const team = await teamRes.json(); setMembers(team.members); setInvites(team.invites); setSeats(team.seats); setPlan(team.plan); }
+      if (campaignsRes.ok) setCampaigns((await campaignsRes.json()).campaigns);
+    }), []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (!campaignId) return; void fetch(`/api/campaigns/${campaignId}`).then(async (res) => { if (res.ok) setProspects((await res.json()).prospects); }); }, [campaignId]);
 

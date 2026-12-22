@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import {
   Check,
@@ -53,59 +53,56 @@ const ACTIVITY_LINES = [
 const EMAIL_LINE =
   "Hi Sarah — saw Northgate is hiring 12 SDRs while ramping across three offices. How is onboarding holding up at that size?";
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
 function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  );
 }
 
 export default function HeroDemo() {
   const reduced = usePrefersReducedMotion();
-  const [scene, setScene] = useState<Scene>(0);
+  const [sceneState, setScene] = useState<Scene>(0);
   const [loop, setLoop] = useState(0);
+  // Static, fully-completed state for reduced-motion visitors.
+  const scene: Scene = reduced ? 3 : sceneState;
 
   useEffect(() => {
-    if (reduced) {
-      // Static, fully-completed state for reduced-motion visitors.
-      setScene(3);
-      return;
-    }
+    if (reduced) return;
     const t = setTimeout(() => {
-      if (scene === 4) {
+      if (sceneState === 4) {
         setScene(0);
         setLoop((l) => l + 1);
       } else {
         setScene((s) => (s + 1) as Scene);
       }
-    }, DURATIONS[scene]);
+    }, DURATIONS[sceneState]);
     return () => clearTimeout(t);
-  }, [scene, reduced]);
+  }, [sceneState, reduced]);
 
   // Typewriter for the draft email
-  const [typed, setTyped] = useState("");
+  const [typedState, setTypedState] = useState({ key: "", text: "" });
+  const typeKey = `${loop}-${sceneState}`;
   useEffect(() => {
-    if (reduced) {
-      setTyped(EMAIL_LINE);
-      return;
-    }
-    if (scene !== 4) {
-      setTyped("");
-      return;
-    }
+    if (reduced || sceneState !== 4) return;
     let i = 0;
     const iv = setInterval(() => {
       i += 2;
-      setTyped(EMAIL_LINE.slice(0, i));
+      setTypedState({ key: typeKey, text: EMAIL_LINE.slice(0, i) });
       if (i >= EMAIL_LINE.length) clearInterval(iv);
     }, 26);
     return () => clearInterval(iv);
-  }, [scene, reduced]);
+  }, [typeKey, sceneState, reduced]);
+  const typed = reduced ? EMAIL_LINE : typedState.key === typeKey ? typedState.text : "";
 
   const researching = scene >= 2;
   const scored = scene >= 3;
