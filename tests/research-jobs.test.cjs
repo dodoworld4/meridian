@@ -12,9 +12,16 @@ const ts = require("typescript");
 function harness(db, fetch) {
   const modules = new Map();
   const messages = [];
-  const env = { EXA_API_KEY: "test", GROQ_API_KEY: "test", VERCEL: "1", CRON_SECRET: "testing" };
+  const env = { EXA_API_KEY: "test", OPENAI_API_KEY: "test", VERCEL: "1", CRON_SECRET: "testing" };
+  db ??= {};
+  if (!db.providerHealth) {
+    db.providerHealth = { async findMany() { return []; }, async upsert() { return { consecutive: 0 }; } };
+    db.providerUsage = { async updateMany() { return { count: 1 }; } };
+    db.webSearchCache ??= { async findUnique() {}, async upsert() {}, async deleteMany() {} };
+    db.$queryRaw ??= async () => [{ calls: 1 }];
+  }
   const stubs = {
-    "server-only": {}, "@/lib/db": { db },
+    "server-only": {}, "@/lib/db": { db }, "./db": { db },
     "@vercel/queue": { send: async (topic, job) => messages.push(job.id), handleCallback: handler => handler },
   };
   function load(file) {
@@ -22,7 +29,7 @@ function harness(db, fetch) {
     const module = { exports: {} };
     modules.set(file, module);
     const input = fs.readFileSync(file, "utf8");
-    const js = ts.transpileModule(input, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const js = ts.transpileModule(input, { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
     const resolve = name => {
       if (name in stubs) return stubs[name];
       if (name.startsWith(".") || name.startsWith("@/")) {
@@ -67,13 +74,14 @@ test("gateway misses and malformed replies fall through to a configured provider
     const content = url.includes("gateway") ? "bad" : JSON.stringify(buyer);
     return Response.json({ choices: [{ message: { content } }] });
   });
-  const { completeResearchWithGateway } = load("lib/llm");
+  env.AI_GATEWAY_FALLBACK_MODELS = "";
+  const { complete } = load("lib/ai/index");
   for (const key of ["", "test"]) {
     env.AI_GATEWAY_API_KEY = key;
-    const value = await completeResearchWithGateway("system", "user", new Headers());
+    const value = await complete("system", "user", { task: "test" });
     assert.deepEqual(JSON.parse(value), buyer);
   }
-  assert.deepEqual(calls, ["api.groq.com", "ai-gateway.vercel.sh", "api.groq.com"]);
+  assert.deepEqual(calls, ["api.openai.com", "ai-gateway.vercel.sh", "api.openai.com"]);
 });
 
 test("website ICP survives a search outage and missing AI credentials using the public page", async () => {
@@ -86,7 +94,7 @@ test("website ICP survives a search outage and missing AI credentials using the 
     return Response.json({ data: { url: buyer.website, content: "We build billing software for finance teams at SaaS companies. ".repeat(6) } });
   });
   delete env.EXA_API_KEY;
-  delete env.GROQ_API_KEY;
+  delete env.OPENAI_API_KEY;
   const { websiteIcp } = load("lib/campaign-intelligence-server");
   const result = await websiteIcp(buyer.website, new Headers());
   assert.equal(result.analysisMode, "website-text");
@@ -126,6 +134,7 @@ test("campaign jobs on isolated PostgreSQL", { skip: !process.env.TEST_RESEARCH_
     accountId: account.id, userId: user.id, status: "active" } });
   const id = campaign.id;
   let requests = 0;
+  let failOne = false;
   const { load, messages, env } = harness(db, async (url, init) => {
     const body = JSON.parse(init.body);
     if (url.includes("exa.ai")) {
@@ -137,7 +146,9 @@ test("campaign jobs on isolated PostgreSQL", { skip: !process.env.TEST_RESEARCH_
         { title: "OtherCo hiring", url: "https://otherco.com/news", highlights: ["OtherCo hiring"], publishedDate: new Date().toISOString() },
       ] });
     }
-    assert.ok(url.includes("groq.com"));
+    assert.ok(url.includes("openai.com"));
+    if (body.messages[0].content.includes("Extract public B2B")) return Response.json({choices:[{message:{content:'{"accounts":[],"people":[]}'}}]});
+    if (failOne && body.messages[1].content.includes("Name: Broken Lead")) return Response.json({}, { status: 400 });
     return Response.json({ choices: [{ message: { content: JSON.stringify({ score: 60, scoreReasoning: "Fit", questionsToAsk: ["Why now?"] }) } }] });
   });
   const jobs = load("lib/research/jobs");
@@ -177,13 +188,183 @@ test("campaign jobs on isolated PostgreSQL", { skip: !process.env.TEST_RESEARCH_
   assert.equal(await db.signal.count(), 1);
   assert.equal(requests, before + 2);
   await db.prospect.update({ where: { id: watched.id }, data: { briefJson: null } });
-  delete env.GROQ_API_KEY;
+  delete env.OPENAI_API_KEY;
   const fallback = await jobs.startJob(id, user.id, { phase: "research", ids: [watched.id], force: true });
   await jobs.runStep(fallback.id, headers);
   assert.equal((await jobs.jobStatus(id)).preliminary, 1);
   assert.equal((await db.accountUsage.findFirst()).briefs, 100);
+  const pending = await jobs.jobStatus(id);
+  assert.equal(pending.items[0].status, "retrying");
+  assert.ok(pending.nextRunAt > new Date());
+  env.OPENAI_API_KEY = "test";
+  await jobs.retryItem(id, user.id, pending.id, watched.id);
+  await jobs.runStep(fallback.id, headers);
+  assert.equal((await jobs.jobStatus(id)).items[0].status, "done");
+  assert.equal((await db.accountUsage.findFirst()).briefs, 101);
   const stop = await jobs.startJob(id, user.id, { phase: "research" });
   await db.campaignJob.update({ where: { id: stop.id }, data: { status: "cancelled" } });
   assert.equal(await jobs.runStep(stop.id, headers), false);
-  assert.equal((await db.accountUsage.findFirst()).briefs, 100);
+  assert.equal((await db.accountUsage.findFirst()).briefs, 101);
+  await t.test("ten CSV leads finish independently, retry pending briefs five times and charge once on recovery", async () => {
+    const { parseLeadText, rowsToImport } = load("lib/lead-import");
+    const csv = await parseLeadText("Name,Company\n" +
+      Array.from({length:10}, (_,i) => (i === 0 ? "Broken Lead" : "CSV Lead " + i) + ",Acme").join("\n"));
+    const data = rowsToImport(csv.rows,csv.mapping).map(p => ({ ...p, campaignId: id, source: "csv" }));
+    const leads = await db.prospect.createManyAndReturn({ data });
+    failOne = true;
+    const run = await jobs.startJob(id, user.id, { phase: "research", ids: leads.map(l => l.id) });
+    assert.equal(run.items.length, 10);
+    await jobs.runStep(run.id, headers);
+    assert.equal((await jobs.jobStatus(id)).items.filter(i => i.attempts).length,6);
+    await jobs.runStep(run.id, headers);
+    let current = await jobs.jobStatus(id);
+    assert.equal(current.saved, 9);
+    const item = current.items.find(i => i.pending);
+    assert.ok(item);
+    const evidence = JSON.parse((await db.prospect.findUnique({where:{id:item.id}})).briefJson);
+    assert.equal(evidence.generationMode, "evidence-only");
+    assert.ok(evidence.sources.length);
+    assert.equal((await db.prospect.findUnique({where:{id:item.id}})).briefPending,true);
+    const before = requests;
+    for(let attempt = 2; attempt <= 5; attempt++) {
+      const row = current.items.find(i => i.pending);
+      assert.ok(row.retryAt > Date.now());
+      row.retryAt = 0;
+      await db.campaignJob.update({where:{id:run.id},data:{items:current.items,nextRunAt:null}});
+      await jobs.runStep(run.id, headers);
+      current = await jobs.jobStatus(id);
+      assert.equal(current.items.find(i => i.pending).attempts,attempt);
+    }
+    assert.equal(requests,before);
+    assert.equal(current.status,"completed");
+    assert.equal(current.failed,1);
+    assert.equal(current.cursor,10);
+    assert.equal(current.items.find(i => i.pending).status,"needs attention");
+    assert.equal((await db.accountUsage.findFirst()).briefs,110);
+    failOne = false;
+    await db.providerHealth.updateMany({data:{blockedUntil:null}});
+    await jobs.retryItem(id,user.id,run.id,item.id);
+    await jobs.runStep(run.id,headers);
+    assert.equal((await jobs.jobStatus(id)).saved,10);
+    assert.equal((await db.prospect.findUnique({where:{id:item.id}})).briefPending,false);
+    assert.equal((await db.accountUsage.findFirst()).briefs,111);
+    await assert.rejects(jobs.retryItem(id,user.id,run.id,item.id));
+  });
+
+  await t.test("a database rejection rolls back just that row and its charge", async () => {
+    const rows = await db.prospect.createManyAndReturn({ data: ["Good Row", "Rejected Row"].map(name => ({
+      campaignId: id, name, company: "Acme"
+    })) });
+    await db.$executeRaw`ALTER TABLE "Prospect" ADD CONSTRAINT reject_test_row
+      CHECK (name <> 'Rejected Row' OR "briefJson" IS NULL)`;
+    const run = await jobs.startJob(id, user.id, { phase:"research", ids:rows.map(p => p.id) });
+    await jobs.runStep(run.id, headers);
+    const current = await jobs.jobStatus(id);
+    assert.equal(current.saved, 1);
+    assert.equal(current.items.find(i => i.label === "Good Row").status, "done");
+    const failed = current.items.find(i => i.label === "Rejected Row");
+    assert.equal(failed.status, "retrying");
+    assert.equal((await db.accountUsage.findFirst()).briefs,112);
+    await jobs.failJob(run.id, "Delivery interrupted");
+    const stopped = await jobs.jobStatus(id);
+    assert.equal(stopped.items.find(i => i.id === failed.id).status, "needs attention");
+    assert.equal(stopped.items.find(i => i.label === "Good Row").status, "done");
+    await db.$executeRaw`ALTER TABLE "Prospect" DROP CONSTRAINT reject_test_row`;
+    await jobs.retryItem(id, user.id, run.id, failed.id);
+    await jobs.runStep(run.id, headers);
+    assert.equal((await jobs.jobStatus(id)).saved, 2);
+    assert.equal((await db.accountUsage.findFirst()).briefs,113);
+  });
+
+  await t.test("shared breaker, reserve threshold, alerts and probe recovery", async () => {
+    let calls = 0, status = 401;
+    const mails = [];
+    const isolated = harness(db, async (url, init) => {
+      if (url.includes('resend.com')) { mails.push(JSON.parse(init.body).text); return Response.json({}); }
+      calls++;
+      return Response.json({}, { status });
+    });
+    Object.assign(isolated.env,{OWNER_EMAILS:"owner@example.org", RESEND_API_KEY:"example", PROVIDER_ALERT_FROM:"admin@example.org"});
+    const {providerRequest} = isolated.load("lib/reliability");
+    const call = (provider,probe=false) => providerRequest({provider, task:"check",probe}, "https://example.org", {}, data=>data);
+    for(let i=0;i<3;i++) await assert.rejects(call("bad-key"),/401/);
+    await assert.rejects(call("bad-key"), /Circuit open/);
+    assert.equal(calls,3);
+    assert.ok(mails.some(s=>s.includes("repeated")));
+    const health = await db.providerHealth.findUnique({where:{id:"bad-key"}});
+    assert.ok(health.blockedUntil.getTime()-Date.now()>590000);
+    status=200;
+    await call("bad-key",true);
+    await call("bad-key");
+    isolated.env.LIMITED_DAILY_LIMIT="20";
+    for(let i=0;i<19;i++) await call("limited");
+    await assert.rejects(call("limited"), /Near daily limit/);
+    assert.ok(mails.some(s=>s.includes("4 of 20")));
+    assert.ok(mails.some(s=>s.includes("16 of 20")));
+    assert.equal((await db.providerUsage.findFirst({where:{id:"bad-key"}})).failures,3);
+  });
+  await t.test("authenticated health check tests every configured model, alerts on failure and never exposes keys", async () => {
+    const calls=[], mails=[];
+    const isolated=harness(db, async (url,init) => {
+      if(url.includes("resend.com")) {mails.push(init.body);return Response.json({});}
+      if(url.includes("/credits")) return Response.json({balance:"24.2"});
+      if(url.includes("jina.ai")) return Response.json({data:{content:"test"}});
+      if(url.includes("exa.ai")) return Response.json({results:[{title:"Example",url:"https://example.org",highlights:["A page"]}]});
+      const model=JSON.parse(init.body).model;
+      calls.push(model);
+      return model==="a/b" ? Response.json({},{status:400}) : Response.json({choices:[{message:{content:'{"ok":true}'}}]});
+    });
+    Object.assign(isolated.env,{OWNER_EMAILS:"owner@example.org",RESEND_API_KEY:"secret",PROVIDER_ALERT_FROM:"admin@example.org",
+      AI_GATEWAY_API_KEY:"very-secret",AI_GATEWAY_MODEL:"a/b",AI_GATEWAY_FALLBACK_MODELS:"c/d"});
+    const cron=isolated.load("app/api/cron/provider-health/route");
+    assert.equal((await cron.GET(new Request("http://localhost"))).status,401);
+    assert.equal(calls.length,0);
+    const response=await cron.GET(new Request("http://localhost",{headers:{authorization:"Bearer testing"}}));
+    assert.deepEqual((await response.json()).failed,["gateway:a/b"]);
+    assert.deepEqual(calls.sort(),["a/b","c/d","gpt-4.1-mini"]);
+    assert.equal(mails.length,1);
+    const rows=await isolated.load("lib/provider-health").healthRows();
+    assert.equal(rows.find(r=>r.name==="gateway").remaining,"24.2 USD");
+    const gateway = rows.find(r=>r.name==="gateway");
+    assert.equal(gateway.calls, 2);
+    assert.equal(gateway.errors, 1);
+    isolated.env.AI_GATEWAY_DAILY_LIMIT = "2";
+    await assert.rejects(isolated.load("lib/reliability").providerRequest(
+      {provider:"gateway:a/different-model",task:"test"}, "https://example.org", {}, x => x), /Near daily limit/);
+    assert.equal(calls.length, 3);
+    assert.doesNotMatch(JSON.stringify({mails,rows}),/very-secret/);
+  });
+});
+
+test("a rate limited main model retries once and fails over before the direct provider", async () => {
+  const calls = [];
+  const {env,load}=harness(null,async (url,init) => {
+    const model=JSON.parse(init.body).model;
+    calls.push(model);
+    return model==="main/model" ? new Response(null,{status:429}) : Response.json({choices:[{message:{content:'{"ok":true}'}}]});
+  });
+  Object.assign(env,{AI_GATEWAY_API_KEY:"key",AI_GATEWAY_MODEL:"main/model",AI_GATEWAY_FALLBACK_MODELS:"backup/model"});
+  assert.equal(await load("lib/ai/index").complete("JSON","hello",{task:"test"}),'{"ok":true}');
+  assert.deepEqual(calls,["main/model","main/model","backup/model"]);
+});
+
+test("website with every provider offline returns editable partial input",async () => {
+  const {env,load}=harness({websiteIcpCache:{findUnique:async()=>null}}, async()=>new Response(null,{status:402}));
+  delete env.EXA_API_KEY;
+  delete env.OPENAI_API_KEY;
+  const icp=await load("lib/campaign-intelligence-server").websiteIcp("https://example.org",new Headers());
+  assert.equal(icp.analysisMode,"partial");
+  assert.equal(icp.website,"https://example.org");
+  assert.equal(icp.productSummary,"");
+});
+
+test("discovery returns unverified evidence without inventing a lead during an AI outage",async () => {
+  const {env,load}=harness({webSearchCache:{findUnique:async()=>null,upsert:async()=>{},deleteMany:async()=>{}},
+    $queryRaw:async()=>[{slot:1}],researchProviderSlot:{deleteMany:async()=>{}}},
+    async()=>Response.json({results:[{title:"Taylor Lee, CFO at Acme",url:"https://acme.com/team",highlights:["Taylor Lee is CFO at Acme."]}]}));
+  delete env.OPENAI_API_KEY;
+  let raw=[];
+  const found=await load("lib/campaign-leads").sourceCampaignLeads(buyer,5,new Set(),new Headers(),"",0,hits=>raw.push(...hits));
+  assert.equal(found.length,0);
+  assert.equal(raw[0].url,"https://acme.com/team");
 });

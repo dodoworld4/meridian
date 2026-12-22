@@ -30,15 +30,17 @@ export const researchSettings = {
   timeoutMs: 8_000,
   cacheTtlMs: 24 * 60 * 60 * 1_000,
   providers: {
+    tavily: providerSettings(process.env.TAVILY_API_KEY, process.env.RESEARCH_TAVILY_ENABLED,
+      process.env.RESEARCH_TAVILY_CONCURRENCY, process.env.RESEARCH_TAVILY_USD_PER_REQUEST, { concurrency: 5, cost: 0.008 }),
     exa: providerSettings(process.env.EXA_API_KEY, process.env.RESEARCH_EXA_ENABLED,
-      process.env.RESEARCH_EXA_CONCURRENCY, process.env.RESEARCH_EXA_USD_PER_REQUEST, { concurrency: 4, cost: 0.007 }),
+      process.env.RESEARCH_EXA_CONCURRENCY, process.env.RESEARCH_EXA_USD_PER_REQUEST, { concurrency: 6, cost: 0.007 }),
     brave: providerSettings(process.env.BRAVE_API_KEY, process.env.RESEARCH_BRAVE_ENABLED,
-      process.env.RESEARCH_BRAVE_CONCURRENCY, process.env.RESEARCH_BRAVE_USD_PER_REQUEST, { concurrency: 4, cost: 0.005 }),
+      process.env.RESEARCH_BRAVE_CONCURRENCY, process.env.RESEARCH_BRAVE_USD_PER_REQUEST, { concurrency: 6, cost: 0.005 }),
     firecrawl: providerSettings(process.env.FIRECRAWL_API_KEY, process.env.RESEARCH_FIRECRAWL_ENABLED,
-      process.env.RESEARCH_FIRECRAWL_CONCURRENCY, process.env.RESEARCH_FIRECRAWL_USD_PER_REQUEST, { concurrency: 4, cost: 0.005 }),
+      process.env.RESEARCH_FIRECRAWL_CONCURRENCY, process.env.RESEARCH_FIRECRAWL_USD_PER_REQUEST, { concurrency: 6, cost: 0.005 }),
   } satisfies Record<ResearchProvider, { enabled: boolean; concurrency: number; estimatedUsdPerRequest: number }>,
 };
 
 export function hasWebSearch() {
-  return researchSettings.providers.exa.enabled || researchSettings.providers.brave.enabled;
+  return researchSettings.providers.exa.enabled || researchSettings.providers.brave.enabled || researchSettings.providers.tavily.enabled;
 }

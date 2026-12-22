@@ -1,3 +1,4 @@
+import { JobError, startJob } from "@/lib/research/jobs";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
@@ -73,14 +74,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       });
       affected = res.count;
     } else if (action === "research") {
-      const res = await db.prospect.updateMany({
-        where: { id: { in: owned.map((p) => p.id) } },
-        data: { status: "new" },
-      });
-      affected = res.count;
-      for (const p of owned) {
-        await logActivity(p.id, id, user.id, "queued", "Queued for AI research (bulk action)");
-      }
+      const run = await startJob(id, user.id, { phase: "research", ids: owned.map(p => p.id), force: true });
+      affected = run?.total || 0;
     }
 
     const detailMap = {
@@ -92,6 +87,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     return NextResponse.json({ affected, action });
   } catch (err) {
+    if (err instanceof JobError) return NextResponse.json({error: err.message}, {status: err.status});
     console.error("bulk action error", err);
     return NextResponse.json({ error: "Bulk action failed." }, { status: 500 });
   }

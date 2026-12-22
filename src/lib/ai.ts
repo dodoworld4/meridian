@@ -1,4 +1,5 @@
-import { completeResearchWithGateway, llmComplete, readPageHtml } from "@/lib/llm";
+import { complete } from "@/lib/ai/index";
+import { readPageHtml } from "@/lib/search/page";
 import { z } from "zod";
 import { recentLeadSignal } from "@/lib/campaign-intelligence";
 import { signalFromHits, signalPoints } from "@/lib/campaign-intelligence-server";
@@ -64,37 +65,25 @@ function extractJson<T>(raw: string): T | null {
   return null;
 }
 
-export async function discoveryJson<T>(system: string, user: string, headers: Headers, budget: number): Promise<T | null> {
+export async function discoveryJson<T>(system: string, user: string, _headers: Headers, budget: number, accept?: (value: T) => boolean): Promise<T | null> {
   try {
-    return extractJson<T>(await completeResearchWithGateway(system, user, headers, budget, 2800,
-      raw => Boolean(extractJson<T>(raw))));
+    return extractJson<T>(await complete(system, user, { task: "discovery", timeoutMs: budget,
+      validate: raw => {
+        const value = extractJson<T>(raw);
+        return !!value && (!accept || accept(value));
+      } }));
   } catch { return null; }
 }
 
-export async function chatJson<T>(system: string, user: string, retries = 2): Promise<T | null> {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      const content: string = await llmComplete(system, user, { maxTokens: 4000, temperature: 0.4 });
-      const parsed = extractJson<T>(content);
-      if (parsed) return parsed;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err ?? "");
-      console.error(`chatJson attempt ${attempt + 1} failed:`, msg);
-      // Upstream gateway rate-limits bursts (429) — back off generously.
-      if (err instanceof Error && /429|402|503|providers failed|provider configured/i.test(msg)) break;
-    }
-    if (attempt < retries) await new Promise((r) => setTimeout(r, 200));
-  }
-  return null;
+export async function chatJson<T>(system: string, user: string, _retries = 0): Promise<T | null> {
+  try {
+    return extractJson<T>(await complete(system, user, { task: "analysis", json: false, maxTokens: 4000, validate: raw => !!extractJson<T>(raw) }));
+  } catch { return null; }
 }
 
 export async function chatText(system: string, user: string): Promise<string> {
-  try {
-    return await llmComplete(system, user, { maxTokens: 1500, temperature: 0.5 });
-  } catch (err) {
-    console.error("chatText failed:", err instanceof Error ? err.message : err);
-    return "";
-  }
+  try { return await complete(system, user, { task: "text", maxTokens: 1500, json: false }); }
+  catch { return ""; }
 }
 
 /* ------------------------------------------------------------------ */
@@ -199,14 +188,14 @@ export async function analyzeIcp(
     }
   }
   const user = `Campaign: "${campaignName}"\n\nThe user's business description:\n"""\n${brief.slice(0, 4000)}\n"""${filterBlock}`;
-  if (headers) {
+  {
     const strings = z.array(z.string().trim().min(1).max(500)).max(20);
     const schema = z.object({
       productSummary: z.string().min(1), marketSummary: z.string(), targetIndustries: strings,
       targetTitles: strings, targetRegions: strings, companySize: z.string(), buyingSignals: strings,
       painPoints: strings, pitchAngle: z.string(), discoveryQuestions: strings, searchQueries: strings,
     });
-    const parsed = await discoveryJson<unknown>(ICP_SYSTEM, user, headers, 14000);
+    const parsed = await discoveryJson<unknown>(ICP_SYSTEM, user, headers ?? new Headers(), 14000, value => schema.safeParse(value).success);
     const valid = schema.safeParse(parsed);
     if (valid.success) return valid.data;
     // Preserve explicit targeting if the model is temporarily unavailable.
@@ -220,7 +209,6 @@ export async function analyzeIcp(
       pitchAngle: "", discoveryQuestions: [], searchQueries: discoveryQueries(brief),
     };
   }
-  return chatJson<IcpAnalysis>(ICP_SYSTEM, user);
 }
 
 /* ------------------------------------------------------------------ */
@@ -484,15 +472,13 @@ export async function generateProspects(
   const rawQueries = [...planned.slice(0, 2), ...discoveryQueries(icp.productSummary || "").slice(0, 2)];
   const hasOperator = (q: string) => /site:|inurl:|intitle:|related:/i.test(q);
   const queries = [...rawQueries.filter((q) => !hasOperator(q)), ...rawQueries.filter(hasOperator)].slice(0, 4);
-  const results = await Promise.allSettled([...new Set(queries)].map(query => webSearch(query, { limit: 5 })));
+  const results = await Promise.allSettled([...new Set(queries)].map(query => webSearch(query, { limit: 5, task: "discovery" })));
   if (results.length && results.every(result => result.status === "rejected")) throw new Error("Web search unavailable");
   const uniqueHits = mergeHits(results);
 
   if (uniqueHits.length === 0) return [];
 
-  // Keep the model input comfortably below Groq's 8k TPM ceiling. Search
-  // results can contain huge page extracts; sending 40 unbounded snippets
-  // previously produced 10k+ token requests and caused every provider to fail.
+  // Bound extraction input across all search queries.
   const modelHits = uniqueHits.slice(0, 12);
   const hitsText = modelHits
     .map((h, i) => `[${i + 1}] ${h.name.slice(0, 180)}\nURL: ${h.url}\nHOST: ${h.host}\nDATE: ${h.date}\nSNIPPET: ${h.snippet.slice(0, 420)}`)
@@ -515,7 +501,7 @@ Capture the company website and the exact sourceUrl from the supplied results fo
   // One compact structured extraction call; retrying the entire provider chain
   // several times can exceed Vercel's 60s function budget when providers are
   // rate-limited. The provider layer already tries configured fallbacks.
-  const parsed = await discoveryJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user, headers ?? new Headers(), 22000);
+  const parsed = await discoveryJson<{ prospects: ProspectCandidate[] }>(CANDIDATE_SYSTEM, user, headers ?? new Headers(), 22000, value => Array.isArray(value.prospects));
   if (!Array.isArray(parsed?.prospects)) throw new Error("Prospect extraction unavailable");
 
   // Build a global email index from ALL snippets so regex catches what the
@@ -537,7 +523,7 @@ Capture the company website and the exact sourceUrl from the supplied results fo
     const clean = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
     const proof = modelHits.find(h => {
       const context = " " + clean(h.name + " " + h.snippet) + " ";
-      return /^https?:\/\//i.test(h.url) && [p.name, p.company].every(v => context.includes(" " + clean(v) + " "));
+      return /^https?:\/\//i.test(h.url) && [p.name, p.title, p.company].every(v => context.includes(" " + clean(v) + " "));
     });
     if (!proof || clean(p.name).split(" ").length < 2) continue;
     const qualification = qualifications[candidateIndex];

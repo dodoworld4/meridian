@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { accountForUser } from "@/lib/account";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { buyerContext, candidateSchema } from "@/lib/campaign-intelligence";
-import { publicWebsite, rejectionContext, targetCandidates } from "@/lib/campaign-intelligence-server";
+import { candidateSchema } from "@/lib/campaign-intelligence";
+import { JobError, startJob, progressFields } from "@/lib/research/jobs";
+import { publicWebsite } from "@/lib/campaign-intelligence-server";
 import { db } from "@/lib/db";
 import { guard } from "@/lib/rate-limit";
 import { parseBody } from "@/lib/validation";
@@ -14,6 +15,20 @@ const requestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("search"), website: z.string().trim().min(3).max(400) }),
   z.object({ action: z.literal("add"), runId: z.string().min(1).max(64), ids: z.array(z.string().min(1).max(40)).min(1).max(12) }),
 ]);
+
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getSessionUser(req);
+  if (!user) return unauthorized();
+  const member = await accountForUser(user.id);
+  if (!member?.active || member.role !== "ADMIN") return NextResponse.json({ error: "Unavailable." }, { status: 403 });
+  const campaignId = (await params).id;
+  const job = await db.campaignJob.findFirst({ where: { campaignId, userId: user.id, lane: "target",
+    campaign: { accountId: member.account.id } }, select: progressFields });
+  const run = job?.targetRunId ? await db.targetAccountRun.findFirst({ where: {
+    id: job.targetRunId, userId: user.id, campaignId, expiresAt: { gt: new Date() },
+  } }) : null;
+  return NextResponse.json({ job, runId: run?.id ?? null, candidates: run?.candidates ?? [] });
+}
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser(req);
@@ -34,11 +49,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (!membership?.active) return NextResponse.json({ error: "Activate your plan to research target accounts." }, { status: 402 });
       const website = publicWebsite(input.website);
       if (!website) return NextResponse.json({ error: "Enter a public company website, such as example.com." }, { status: 400 });
-      const candidates = await targetCandidates(website, buyerContext(campaign.brief, campaign.buyerIcp), await rejectionContext(id), req.headers);
-      if (!candidates.length) return NextResponse.json({ runId: null, candidates });
-      await db.targetAccountRun.deleteMany({ where: { expiresAt: { lte: new Date() } } });
-      const run = await db.targetAccountRun.create({ data: { userId: user.id, campaignId: id, candidates, expiresAt: new Date(Date.now() + 30 * 60_000) } });
-      return NextResponse.json({ runId: run.id, candidates });
+      const job = await startJob(id, user.id, { phase: "target", targetUrl: website });
+      return NextResponse.json({ job, runId: null, candidates: [] }, { status: 202 });
     }
     const run = await db.targetAccountRun.findFirst({ where: { id: input.runId, userId: user.id, campaignId: id, expiresAt: { gt: new Date() } } });
     const parsed = z.array(candidateSchema).max(12).safeParse(run?.candidates);
@@ -74,7 +86,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     if (inserted === null) return NextResponse.json({ error: "Campaign is no longer active." }, { status: 409 });
     return NextResponse.json({ inserted, duplicates: selected.length - inserted });
-  } catch {
+  } catch (error) {
+    if (error instanceof JobError) return NextResponse.json({ error: error.message }, { status: error.status });
     return NextResponse.json({ error: input.action === "search" ? "Target account research is temporarily unavailable. Try again shortly." : "Could not add those prospects. Try again." }, { status: 502 });
   }
 }

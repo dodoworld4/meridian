@@ -42,6 +42,7 @@
     }
   ],
   "crons": [
+    { "path": "/api/cron/provider-health", "schedule": "0 2 * * *" },
     {
       "path": "/api/cron/signals",
       "schedule": "0 3 * * *"

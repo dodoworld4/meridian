@@ -82,6 +82,9 @@ export default function WebsiteIcpCard({ confirmed, onChange, onConfirm, onRevie
       {draft && (
         <div className="mt-4 space-y-4 border-t border-line pt-4">
           <p className="text-sm font-medium">{confirmed ? "ICP confirmed" : "Review and edit this ICP before saving"}</p>
+          {draft.olderResults ? <p>Using older results. Please check the details.</p> :
+            draft.analysisMode === "partial" ? <p>We couldn’t read enough of this site. Fill in what you sell or continue with existing targeting.</p> :
+            draft.usingBackup && <p>Using a backup source.</p>}
           {draft.analysisMode === "website-text" && (
             <p role="status" className="text-xs text-inkmuted">This draft was extracted from website text. Review the suggested buyer fields before confirming.</p>
           )}

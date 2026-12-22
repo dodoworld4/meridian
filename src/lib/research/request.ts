@@ -7,26 +7,7 @@ import { researchSettings } from "./settings";
 import type { ResearchItem, ResearchProvider, ResearchProspectInput, SearchOptions, SearchResult } from "./types";
 import { publicResearchUrl } from "./urls";
 
-class RequestError extends Error {
-  constructor(readonly status: number, readonly retryAfterMs = 0) {
-    super(`HTTP ${status}`);
-  }
-}
-
-function retryAfter(value: string | null) {
-  if (!value) return 0;
-  const seconds = Number(value);
-  return Math.max(0, Number.isFinite(seconds) ? seconds * 1_000 : (Date.parse(value) - Date.now()) || 0);
-}
-
-function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const abort = () => reject(signal.reason);
-    signal.addEventListener("abort", abort, { once: true });
-    if (signal.aborted) abort();
-    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
-  });
-}
+import { bounded as untilAborted, providerRequest, ProviderError } from "@/lib/reliability";
 
 // Short leases cap actual upstream requests across Next.js instances. No DB
 // connection is held during fetch, and a stopped worker's slot expires.
@@ -58,7 +39,7 @@ interface SearchContext {
 }
 
 export function providerError(error: unknown) {
-  if (error instanceof RequestError) return error.message;
+  if (error instanceof ProviderError) return error.message;
   if (error instanceof Error && /^(TimeoutError|AbortError)$/.test(error.name)) return "Timed out";
   return "Provider request failed";
 }
@@ -70,43 +51,24 @@ export async function runSearch(
   load: (context: SearchContext) => Promise<Omit<SearchResult, "source">>,
 ): Promise<SearchResult> {
   if (!researchSettings.providers[source].enabled) return { source, items: [], error: "Provider disabled or missing API key" };
-  const deadline = Date.now() + researchSettings.timeoutMs;
   const signal = AbortSignal.timeout(researchSettings.timeoutMs);
 
   async function request<T>(endpoint: string | URL, init: RequestInit, parse: (value: unknown) => T, requestSignal = signal): Promise<T> {
-    const maxAttempts = options?.retry ? 2 : 1;
-    const operation = new URL(endpoint).pathname;
-    for (let attempt = 1; ; attempt++) {
-      const token = await claimSlot(source, requestSignal);
-      let status: number | undefined;
-      let error: unknown;
-      const started = performance.now();
-      try {
-        requestSignal.throwIfAborted();
-        const response = await fetch(endpoint, { ...init, cache: "no-store", redirect: "error", signal: requestSignal });
-        status = response.status;
-        if (!response.ok) {
-          void response.body?.cancel().catch(() => {});
-          throw new RequestError(status, retryAfter(response.headers.get("retry-after")));
-        }
-        return parse(await response.json());
-      } catch (err) {
-        error = err;
-      } finally {
-        console.info("research.provider_request", JSON.stringify({
-          provider: source, operation, prospectId: prospect.id, attempt, status,
-          errorCode: error instanceof RequestError ? error.status : error instanceof Error ? error.name : error ? "REQUEST_FAILED" : null,
-          latencyMs: Math.round(performance.now() - started),
-          costEstimateUsd: researchSettings.providers[source].estimatedUsdPerRequest,
-          outcome: error ? providerError(error) : "ok",
-        }));
-        await untilAborted(db.researchProviderSlot.deleteMany({ where: { provider: source, token } }), requestSignal)
-          .catch(() => { /* The lease also expires automatically. */ });
-      }
-      const permanent = error instanceof RequestError && error.status < 500 && ![408, 429, 432].includes(error.status);
-      const backoff = Math.max(350 + Math.random() * 150, error instanceof RequestError ? error.retryAfterMs : 0);
-      if (requestSignal.aborted || permanent || attempt >= maxAttempts || Date.now() + backoff >= deadline) throw error;
-      await delay(backoff, undefined, { signal: requestSignal });
+    const start = performance.now();
+    const token = await claimSlot(source, requestSignal).catch(error => {
+      console.info("research.provider_request", JSON.stringify({ provider: source, task: options?.task ?? "research",
+        operation: "waiting for capacity", status: 0, latencyMs: Math.round(performance.now() - start),
+        outcome: providerError(error), skipped: true }));
+      throw error;
+    });
+    try {
+      return await providerRequest({
+        provider: source, task: options?.task ?? (prospect.id ? "research" : "web"),
+        signal: requestSignal, probe: options?.probe, retry: options?.retry,
+        costEstimateUsd: researchSettings.providers[source].estimatedUsdPerRequest,
+      }, endpoint, init, parse);
+    } finally {
+      await db.researchProviderSlot.deleteMany({ where: { provider: source, token } }).catch(() => {});
     }
   }
 

@@ -28,7 +28,10 @@ export async function GET(req: NextRequest) {
     where.AND = [{ OR: [{ name: match }, { title: match }, { company: match }] }];
   }
   if (filter === "watchlist") where.watchedAt = { not: null };
-  if (filter === "needs-research") where.briefJson = null;
+  if (filter === "needs-research") {
+    const conditions = Array.isArray(where.AND) ? where.AND : [];
+    where.AND = [...conditions, { OR: [{ briefJson: null }, { briefPending: true }] }];
+  }
   if (filter === "hot") where.tier = "hot";
   if (filter === "not-a-fit") where.outcome = "not_a_fit";
   else if (filter !== "watchlist") {
@@ -40,7 +43,7 @@ export async function GET(req: NextRequest) {
     db.prospect.findMany({
       where, skip: (page - 1) * pageSize, take: pageSize,
       orderBy: [{ score: "desc" }, { id: "asc" }],
-      select: { id: true, name: true, title: true, company: true, status: true, score: true,
+      select: { id: true, name: true, title: true, company: true, status: true, score: true, briefPending: true,
         watchedAt: true, sourceUrl: true, outcome: true, outcomeReason: true, recentSignal: true, ownerId: true,
         campaign: { select: { id: true, name: true } } },
     }),

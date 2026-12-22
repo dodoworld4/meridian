@@ -156,6 +156,7 @@ export function publicUser(user: {
     accountRole: user.accountRole ?? "ADMIN",
     hasApollo: Boolean(user.apolloKey),
     hasLusha: Boolean(user.lushaKey),
+    hasPdl: Boolean(process.env.PDL_API_KEY?.trim()),
     isDemo: user.isDemo,
     isOwner: isOwner(user),
     lastLoginAt: user.lastLoginAt ? user.lastLoginAt.toISOString() : null,

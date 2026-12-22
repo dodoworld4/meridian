@@ -12,7 +12,7 @@ import { ProspectOutcome, ProspectSignal } from "./prospect-intelligence";
 import { cn } from "@/lib/utils";
 
 type Campaign = { id: string; name: string };
-type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt" | "outcome" | "outcomeReason" | "recentSignal"> & { campaign: Campaign; canEdit: boolean };
+type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "briefPending" | "score" | "watchedAt" | "outcome" | "outcomeReason" | "recentSignal"> & { campaign: Campaign; canEdit: boolean };
 type Results = { prospects: Row[]; campaigns: Campaign[]; total: number; pageSize: number };
 
 const selectClass = "h-9 min-w-0 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
@@ -111,7 +111,16 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
     setResearching(id);
     setReviewError("");
     try {
-      const { prospect } = await api.researchProspect(id);
+      const { job, campaignId } = await api.researchProspect(id);
+      for (;;) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        const { job: current } = await api.researchStatus(campaignId);
+        if (!current || current.id !== job.id || current.nextRunAt || !["queued","running"].includes(current.status)) {
+          if (current?.items[0]?.message) setReviewError(current.items[0].message);
+          break;
+        }
+      }
+      const { prospect } = await api.getProspect(id);
       setSelected((current) => current?.id === prospect.id ? prospect : current);
       setRefresh((n) => n + 1);
     } catch (err) {
@@ -181,7 +190,7 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                       </span>
                       <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                         <ScoreChip score={row.score} />
-                        <span className="hidden sm:inline"><StatusBadge status={row.status} /></span>
+                        <span className="hidden sm:inline">{row.briefPending ? "Brief pending" : <StatusBadge status={row.status} />}</span>
                         <ChevronRight className="size-4 text-inkfaint" aria-hidden />
                       </span>
                     </button>
