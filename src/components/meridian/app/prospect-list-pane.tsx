@@ -1,11 +1,9 @@
 "use client";
 
-import type { FormEvent, RefObject } from "react";
-import { Bookmark, Search } from "lucide-react";
+import type { RefObject } from "react";
+import { Bookmark, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import type { ProspectDto } from "@/lib/client-api";
-import { ProspectSignal } from "./prospect-intelligence";
 import { cn } from "@/lib/utils";
 
 export type ProspectCampaign = { id: string; name: string };
@@ -21,17 +19,17 @@ const STATUS_LABELS: Record<string, string> = {
   researched: "Researched",
   contacted: "Contacted",
   qualified: "Qualified",
+  meeting: "Meeting booked",
   archived: "Archived",
 };
 
-function ScoreMark({ score, compact }: { score: number; compact: boolean }) {
+function ScoreMark({ score }: { score: number }) {
   const researched = score > 0;
   return (
     <span
       title={researched ? `Fit score ${score} of 100` : "Not researched yet"}
       className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-lg border font-mono text-[11px] font-semibold tabular-nums",
-        !compact && "mt-0.5",
+        "grid size-8 shrink-0 place-items-center rounded-lg border font-mono text-[11px] font-semibold tabular-nums",
         !researched
           ? "border-line bg-bg2 text-inkfaint"
           : score >= 85
@@ -70,14 +68,16 @@ function Row({
         data-prospect-id={row.id}
         disabled={disabled}
         aria-current={active ? "true" : undefined}
+        aria-label={`${row.name}, ${roleLine}, ${status}`}
         onClick={() => onOpen(row.id)}
         className={cn(
-          "flex w-full items-start gap-2.5 px-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-70",
-          compact ? "items-center py-2" : "py-2.5",
-          active ? "bg-goldsoft shadow-[inset_2px_0_0_var(--gold)]" : "hover:bg-bg2",
+          "group relative flex w-full items-start gap-3 px-4 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-70",
+          compact ? "items-center py-2" : "py-3",
+          active ? "bg-goldsoft/70" : "hover:bg-bg2/60",
         )}
       >
-        <ScoreMark score={row.score} compact={compact} />
+        {active && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-gold" />}
+        <ScoreMark score={row.score} />
         {compact ? (
           <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
             <span className="flex min-w-0 max-w-[52%] shrink-0 items-center gap-1 text-[13px] font-semibold text-ink">
@@ -88,29 +88,31 @@ function Row({
           </span>
         ) : (
           <span className="min-w-0 flex-1">
-            <span className="flex min-w-0 items-center gap-1 text-[13px] font-semibold text-ink">
-              <span className="truncate">{row.name}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-sm font-semibold leading-snug text-ink">{row.name}</span>
               {row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}
+              {row.briefPending && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-gold" aria-hidden="true" />}
             </span>
-            <span className="mt-0.5 block break-words text-xs leading-relaxed text-inkmuted">{roleLine}</span>
-            <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-inkfaint">
-              <span className="max-w-full truncate">{row.campaign.name}</span>
+            <span className="mt-0.5 block truncate text-xs text-inkmuted">{roleLine}</span>
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-inkfaint">
+              <span className="min-w-0 truncate">{row.campaign.name}</span>
               {status && status !== "New" && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className={row.briefPending || row.status === "researching" ? "text-gold2" : undefined}>{status}</span>
+                  <span className={cn("shrink-0", row.briefPending || row.status === "researching" ? "text-gold2" : undefined)}>{status}</span>
                 </>
               )}
             </span>
           </span>
         )}
-        {row.briefPending && <span className="mt-1 size-1.5 shrink-0 animate-pulse rounded-full bg-gold" aria-hidden="true" />}
+        <ChevronRight
+          aria-hidden="true"
+          className={cn(
+            "mt-1.5 size-3.5 shrink-0 text-inkfaint transition-opacity sm:mt-2",
+            active ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+          )}
+        />
       </button>
-      {!compact && row.recentSignal && (
-        <div className="pb-2.5 pl-[3.25rem] pr-3">
-          <ProspectSignal prospect={row} dense />
-        </div>
-      )}
     </li>
   );
 }
@@ -119,11 +121,6 @@ type Props = {
   data: ProspectResults | null;
   loading: boolean;
   error: string;
-  input: string;
-  onInputChange: (value: string) => void;
-  onSearch: (event: FormEvent<HTMLFormElement>) => void;
-  campaign: string;
-  onCampaignChange: (value: string) => void;
   page: number;
   pages: number;
   onPage: (page: number) => void;
@@ -135,7 +132,6 @@ type Props = {
   hasFilters: boolean;
   onClearFilters: () => void;
   navigate: (hash: string) => void;
-  searchRef: RefObject<HTMLInputElement | null>;
   listRef: RefObject<HTMLUListElement | null>;
 };
 
@@ -143,11 +139,6 @@ export default function ProspectListPane({
   data,
   loading,
   error,
-  input,
-  onInputChange,
-  onSearch,
-  campaign,
-  onCampaignChange,
   page,
   pages,
   onPage,
@@ -159,41 +150,28 @@ export default function ProspectListPane({
   hasFilters,
   onClearFilters,
   navigate,
-  searchRef,
   listRef,
 }: Props) {
   const compact = density === "compact";
 
   return (
-    <div className="workspace-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel" aria-busy={loading}>
-      <div className="flex-none space-y-2 border-b border-line p-3">
-        <form className="flex min-w-0 gap-1.5" onSubmit={onSearch}>
-          <Input
-            ref={searchRef}
-            value={input}
-            onChange={(event) => onInputChange(event.target.value)}
-            maxLength={120}
-            aria-label="Search prospects"
-            placeholder="Search name, role, or company"
-            className="h-9"
-          />
-          <Button type="submit" variant="outline" className="h-9 w-9 shrink-0 px-0" aria-label="Search prospects" title="Search (press / to focus)">
-            <Search className="size-4" aria-hidden="true" />
-          </Button>
-        </form>
-        <select
-          aria-label="Campaign"
-          className="h-9 w-full min-w-0 rounded-md border border-line bg-bgbg px-2.5 text-sm text-ink"
-          value={campaign}
-          onChange={(event) => onCampaignChange(event.target.value)}
-        >
-          <option value="">All campaigns</option>
-          {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
+    <div
+      className="flex min-h-0 w-full min-w-0 flex-col lg:w-[21rem] lg:flex-none lg:border-r lg:border-line xl:w-[23rem]"
+      aria-busy={loading}
+    >
+      <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <p className="text-xs font-medium text-inkmuted" aria-live="polite">
+          {loading && !data
+            ? "Loading prospects…"
+            : `${data?.total ?? 0} ${data?.total === 1 ? "prospect" : "prospects"}`}
+        </p>
+        <p className="hidden font-mono text-[10px] text-inkfaint sm:block">
+          <kbd>↑</kbd> <kbd>↓</kbd> move <span aria-hidden="true">·</span> <kbd>/</kbd> search
+        </p>
       </div>
 
       {error && (
-        <p role="alert" className="border-b border-line px-3 py-2.5 text-sm text-inkmuted">
+        <p role="alert" className="border-b border-line px-4 py-2.5 text-sm text-inkmuted">
           {error}{" "}
           <button type="button" className="underline" onClick={onRetry}>Refresh</button>
         </p>
@@ -206,7 +184,7 @@ export default function ProspectListPane({
             <div className="workspace-scan mt-3" aria-hidden="true" />
           </div>
         ) : data && (data.prospects.length ? (
-          <ul ref={listRef} aria-label="Prospect results" className="py-1">
+          <ul ref={listRef} aria-label="Prospect results" className="divide-y divide-line/70">
             {data.prospects.map((row) => (
               <Row
                 key={row.id}
@@ -237,16 +215,15 @@ export default function ProspectListPane({
         ))}
       </div>
 
-      {data && (
-        <footer className="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5 text-xs text-inkmuted">
-          <span className="font-mono text-[10.5px] text-inkfaint">
-            {data.total} {data.total === 1 ? "prospect" : "prospects"} <span className="hidden xl:inline">· ↑ ↓ to move · / to search</span>
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" className="h-7 px-2 text-xs" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
-            <span className="font-mono text-[10.5px] tabular-nums">{page} / {pages}</span>
-            <Button variant="outline" size="sm" className="h-7 px-2 text-xs" disabled={loading || page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
-          </div>
+      {data && data.total > 0 && (
+        <footer className="flex flex-none items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>
+            Previous
+          </Button>
+          <span className="font-mono text-[11px] tabular-nums text-inkmuted">{page} / {pages}</span>
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={loading || page >= pages} onClick={() => onPage(page + 1)}>
+            Next
+          </Button>
         </footer>
       )}
     </div>

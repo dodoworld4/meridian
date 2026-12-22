@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ChevronRight, ListChecks, Plus, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Bookmark, ChevronRight, ListChecks, Plus, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ScoreChip, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
@@ -134,39 +134,29 @@ export function TodayView({
       : null;
 
   return (
-    <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-8">
-      <header className="workspace-enter rounded-3xl border border-line bg-panel p-6 shadow-sm sm:p-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gold">Today</p>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              {greeting}, {firstName}.
-            </h1>
+    <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
+      <header className="workspace-enter flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-inkfaint">
+            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
+          </p>
+          <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
+            {greeting}, {firstName}.
+          </h1>
+          {meter && (
             <p className="mt-1.5 text-sm text-inkmuted">
-              {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
-              {meter ? ` · ${meter}` : ""}
-              {remaining !== null ? ` · ${remaining} remaining` : ""}
+              {meter}{remaining !== null ? ` · ${remaining} remaining` : ""}
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button className="hx-glow" onClick={() => navigate("#/app/new")}>
-              <Plus className="h-4 w-4" /> New campaign
-            </Button>
-            <Button variant="outline" className="bg-panel" onClick={() => navigate("#/app/prospects")}>
-              <ListChecks className="h-4 w-4" /> Work the call list
-            </Button>
-          </div>
+          )}
         </div>
-        {accountUsage && accountUsage.plan !== "unlimited" && (
-          <div className="mt-4 max-w-sm">
-            <UsageBar
-              label="Briefs"
-              used={accountUsage.briefsUsed}
-              limit={accountUsage.briefLimit}
-              countLabel="briefs this month"
-            />
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Button className="hx-glow h-10" onClick={() => navigate("#/app/new")}>
+            <Plus className="h-4 w-4" /> New campaign
+          </Button>
+          <Button variant="outline" className="h-10 bg-panel" onClick={() => navigate("#/app/prospects")}>
+            <ListChecks className="h-4 w-4" /> Work the call list
+          </Button>
+        </div>
       </header>
 
       {notice && (
@@ -180,14 +170,14 @@ export function TodayView({
           <Spinner className="text-gold" />
         </div>
       ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
-        <section className="mt-6 rounded-3xl border border-goldline bg-goldsoft p-6 sm:p-8">
+        <section className="mx-auto mt-8 max-w-2xl rounded-2xl border border-goldline bg-goldsoft/60 p-6 sm:p-8">
           <div className="flex items-start gap-3">
-            <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-panel text-gold">
+            <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
               <Sparkles className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold tracking-tight text-ink">Get to your first brief</h2>
-              <p className="mt-1 max-w-xl text-sm text-inkmuted">
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-inkmuted">
                 Describe what you sell and who buys it. Meridian creates a campaign, sources prospects and
                 researches your first brief — your trial includes {accountUsage?.plan === "unlimited" ? "unlimited" : accountUsage?.briefLimit ?? 20} briefs.
               </p>
@@ -206,7 +196,7 @@ export function TodayView({
       ) : (
         <>
           {sampleCampaign && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-sm">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm">
               <span className="text-inkmuted">
                 Sample workspace is loaded — fictional leads with full briefs.
               </span>
@@ -216,81 +206,130 @@ export function TodayView({
             </div>
           )}
 
-          {firstResearched && (
-            <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-goldline bg-panel p-5">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-widest text-gold">Start here</p>
-                <p className="mt-1 font-medium tracking-tight text-ink">
-                  {firstResearched.name}&apos;s brief is ready
-                </p>
-                <p className="mt-0.5 text-sm text-inkmuted">
-                  {[firstResearched.title, firstResearched.company].filter(Boolean).join(" · ")}
-                </p>
-              </div>
-              <Button onClick={() => navigate(`#/app/prospects?open=${firstResearched.id}`)}>
-                Open brief <ArrowUpRight className="h-4 w-4" />
-              </Button>
-            </section>
-          )}
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_336px]">
+            <div className="min-w-0 space-y-5">
+              {firstResearched && (
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-goldline bg-goldsoft/70 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-8 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold" aria-hidden="true">
+                      <Sparkles className="size-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold tracking-tight text-ink">
+                        {firstResearched.name}&apos;s brief is ready
+                      </p>
+                      <p className="truncate text-xs text-inkmuted">
+                        {[firstResearched.title, firstResearched.company].filter(Boolean).join(" · ") || firstResearched.campaign.name}
+                      </p>
+                    </div>
+                  </div>
+                  <Button size="sm" className="h-8" onClick={() => navigate(`#/app/prospects?open=${firstResearched.id}`)}>
+                    Open brief <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Button>
+                </section>
+              )}
 
-          <TodayCalls navigate={navigate} canEdit={user.accountRole === "ADMIN"} />
+              <section aria-labelledby="today-call-list">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 id="today-call-list" className="text-base font-semibold tracking-tight text-ink">Today&apos;s call list</h2>
+                    <p className="mt-0.5 text-sm text-inkmuted">
+                      Ranked by fit and buying signals — {total} {total === 1 ? "person" : "people"} ready to work.
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="sm" className="-mr-2 text-inkmuted" onClick={() => navigate("#/app/prospects")}>
+                    All prospects <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
 
-          <section className="mt-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight text-ink">Today&apos;s call list</h2>
-                <p className="mt-0.5 text-sm text-inkmuted">
-                  Ranked by fit and buying signals — {total} {total === 1 ? "person" : "people"} ready to work.
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" className="text-inkmuted" onClick={() => navigate("#/app/prospects")}>
-                All prospects <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
+                {rows.length === 0 ? (
+                  <div className="mt-3">
+                    <EmptyState
+                      icon={<ListChecks className="h-5 w-5" />}
+                      title="No one on the call list yet"
+                      description="Add prospects to a campaign — import a list or let Meridian source them — and the best calls to make today will show up here."
+                      action={<Button onClick={() => navigate("#/app/new")}><Plus className="h-4 w-4" /> Add prospects</Button>}
+                    />
+                    <GhostPreview variant="brief" />
+                  </div>
+                ) : (
+                  <ol className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
+                    {rows.slice(0, 6).map((row, index) => {
+                      const briefReady = ["researched", "contacted", "qualified"].includes(row.status);
+                      const statusLabel = row.briefPending ? "Brief pending" : briefReady ? "Brief ready" : "Needs research";
+                      return (
+                        <li key={row.id}>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`#/app/prospects?open=${row.id}`)}
+                            className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-bg2/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:gap-4"
+                          >
+                            <span className="w-5 flex-none font-mono text-xs tabular-nums text-inkfaint">{String(index + 1).padStart(2, "0")}</span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <span className="truncate text-sm font-semibold tracking-tight text-ink">{row.name}</span>
+                                {row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-inkmuted">
+                                {[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[11px] text-inkfaint">
+                                {row.campaign.name}
+                                <span className="sm:hidden"> · {statusLabel}</span>
+                              </span>
+                            </span>
+                            <span className="hidden flex-none sm:block">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                                  row.briefPending || !briefReady ? "border-line bg-bg2 text-inkmuted" : "border-goldline bg-goldsoft text-gold2",
+                                )}
+                              >
+                                {statusLabel}
+                              </span>
+                            </span>
+                            <ScoreChip score={row.score} />
+                            <ChevronRight className="size-4 flex-none text-inkfaint transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </section>
             </div>
 
-            {rows.length === 0 ? (
-              <div className="mt-4">
-                <EmptyState
-                  icon={<ListChecks className="h-5 w-5" />}
-                  title="No one on the call list yet"
-                  description="Add prospects to a campaign — import a list or let Meridian source them — and the best calls to make today will show up here."
-                  action={<Button onClick={() => navigate("#/app/new")}><Plus className="h-4 w-4" /> Add prospects</Button>}
-                />
-                <GhostPreview variant="brief" />
-              </div>
-            ) : (
-              <ol className="mt-4 space-y-2">
-                {rows.slice(0, 6).map((row, index) => {
-                  const briefReady = ["researched", "contacted", "qualified"].includes(row.status);
-                  return (
-                    <li key={row.id}>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`#/app/prospects?open=${row.id}`)}
-                        className="glass hx-lift flex w-full items-center gap-4 rounded-2xl p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <span className="w-5 flex-none text-center font-mono text-xs text-inkfaint">{index + 1}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium tracking-tight text-ink">{row.name}</span>
-                          <span className="mt-0.5 block truncate text-xs text-inkmuted">
-                            {[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}
-                          </span>
-                          <span className="mt-0.5 block truncate text-xs text-inkfaint">{row.campaign.name}</span>
-                        </span>
-                        <span className="flex flex-none items-center gap-2">
-                          <span className={cn("hidden text-xs sm:inline", briefReady ? "text-gold" : "text-inkfaint")}>
-                            {row.briefPending ? "Brief pending" : briefReady ? "Brief ready" : "Needs research"}
-                          </span>
-                          <ScoreChip score={row.score} />
-                          <ChevronRight className="h-4 w-4 text-inkfaint" aria-hidden />
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </section>
+            <aside className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start" aria-label="Today at a glance">
+              <TodayCalls navigate={navigate} canEdit={user.accountRole === "ADMIN"} />
+              {accountUsage && (
+                <section className="rounded-2xl border border-line bg-panel p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold tracking-tight text-ink">This month</h2>
+                    <button
+                      type="button"
+                      onClick={() => navigate("#/pricing")}
+                      className="rounded text-xs text-gold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      View plans
+                    </button>
+                  </div>
+                  {accountUsage.plan === "unlimited" ? (
+                    <p className="mt-2 text-sm text-inkmuted">Unlimited briefs on your plan.</p>
+                  ) : (
+                    <div className="mt-3">
+                      <UsageBar
+                        label="Briefs"
+                        used={accountUsage.briefsUsed}
+                        limit={accountUsage.briefLimit}
+                        countLabel="briefs this month"
+                      />
+                      {remaining !== null && <p className="mt-2 text-xs text-inkfaint">{remaining} remaining this month</p>}
+                    </div>
+                  )}
+                </section>
+              )}
+            </aside>
+          </div>
         </>
       )}
     </div>

@@ -88,9 +88,9 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
 
   return (
     <Sheet open={Boolean(prospect)} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full overflow-y-auto border-line bg-bgbg p-0 sm:max-w-[640px] lg:max-w-[1000px] [&>button]:hidden">
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden border-line bg-bgbg p-0 sm:max-w-[680px] lg:max-w-[1080px] [&>button]:hidden">
         <div className="bg-noise" aria-hidden />
-        <SheetHeader className="border-b border-line px-6 pb-5 pt-6">
+        <SheetHeader className="flex-none border-b border-line bg-panel px-6 py-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 flex-none items-center justify-center rounded-full border border-goldline bg-goldsoft font-semibold text-gold">
@@ -125,32 +125,36 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               </Badge>
             )}
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" className="h-8 border-line2" onClick={() => onWatch(!prospect.watchedAt)}>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" className="h-8" onClick={() => onWatch(!prospect.watchedAt)}>
               <Bookmark className="h-3.5 w-3.5" /> {prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}
             </Button>
-          </div>
-          <div className="mt-3">
-            <ProspectTracking key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} onPhoneImported={onPhoneImported} />
+            {brief && (
+              <Button size="sm" variant="outline" className="h-8" disabled={trackingDisabled || researching} onClick={onResearch}>
+                <RefreshCw className={cn("h-3.5 w-3.5", researching && "animate-spin")} /> {researching ? "Researching…" : "Refresh research"}
+              </Button>
+            )}
           </div>
         </SheetHeader>
 
-        <div className="relative px-6 py-6">
+        <div className="desk-scroll min-h-0 flex-1 overflow-y-auto px-6 py-6">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-6">
           {apolloMatch && (
-            <section className="glass mb-5 rounded-xl p-4">
+            <section className="rounded-xl border border-line bg-panel p-4">
               <h3 className="text-sm font-semibold">Why Apollo matched this prospect</h3>
               <p className="mt-1 text-sm text-inkmuted">{apolloMatch}</p>
             </section>
           )}
-          {(researching || prospect.status === "researching") && <div className="mb-4"><ResearchProgress name={prospect.name} /></div>}
+          {(researching || prospect.status === "researching") && <ResearchProgress name={prospect.name} />}
           {!brief && <CallWorkspace key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />}
           {!brief ? (
-            !researching && prospect.status !== "researching" && <div className="space-y-3 py-8 text-center">
-              <p className="text-sm text-inkmuted">This lead has no research brief yet. Run research to check fit, gather sources and prepare an email.</p>
-              <Button onClick={onResearch} disabled={trackingDisabled}>Research this lead · 1 brief</Button>
+            !researching && prospect.status !== "researching" && <div className="rounded-2xl border border-dashed border-line2 bg-panel px-6 py-10 text-center">
+              <p className="mx-auto max-w-sm text-sm leading-relaxed text-inkmuted">This lead has no research brief yet. Run research to check fit, gather sources and prepare an email.</p>
+              <Button className="mt-4" onClick={onResearch} disabled={trackingDisabled}>Research this lead · 1 brief</Button>
             </div>
           ) : (
-            <div className="space-y-7">
+            <div className="space-y-6">
               {brief.olderResults ? <p>Using older results.</p> : brief.usingBackup && <p>Using a backup source.</p>}
               {brief.generationMode === "evidence-only" && (
                 <p role="status" className="rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
@@ -171,7 +175,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               {brief.constraintCheck && <ConstraintCheckNote check={brief.constraintCheck} />}
 
               {/* Evidence — URLs come directly from the search results used for this brief. */}
-              <div className="grid items-start gap-5 lg:grid-cols-2">
+              <div className="grid items-start gap-5">
                 <section className="min-w-0">
                   <SectionTitle icon={<History className="h-3.5 w-3.5" />} label="RESEARCH SOURCES" />
                   {prospect.evidence && <div className="mt-2"><EvidenceText>{prospect.evidence}</EvidenceText></div>}
@@ -242,10 +246,19 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
 
               <details className="rounded-xl border border-line bg-panel p-4"><summary className="cursor-pointer font-semibold">Suggested next steps</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-sm text-inkmuted">{brief.nextSteps?.map((step, i) => <li key={i}>{step}</li>)}</ul></details>
 
+            </div>
+          )}
+            </div>
+
+            <aside className="min-w-0 space-y-4 lg:sticky lg:top-0" aria-label="Lead tracking">
+              <section className="rounded-2xl border border-line bg-panel p-4">
+                <ProspectTracking key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} onPhoneImported={onPhoneImported} />
+              </section>
+
               {/* Contact meta */}
-              <section className="rounded-xl border border-line bg-ink/[0.03] p-4">
+              <section className="rounded-2xl border border-line bg-panel p-4">
                 <p className="mono-label text-[9px]">CONTACT DETAILS</p>
-                <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+                <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs">
                   {prospect.email && (
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <MetaItem icon={<Mail className="h-3 w-3" />} label="Email" value={prospect.email} />
@@ -271,15 +284,15 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               </section>
 
               {/* Activity timeline */}
-              <section>
-                <SectionTitle icon={<History className="h-3.5 w-3.5" />} label="ACTIVITY TIMELINE" />
-                <div className="mt-2.5 rounded-xl border border-line bg-ink/[0.03] p-4">
+              <section className="rounded-2xl border border-line bg-panel p-4">
+                <p className="mono-label text-[9px]">ACTIVITY TIMELINE</p>
+                <div className="mt-3">
                   {activity === null ? (
                     <div className="flex justify-center py-5">
                       <Spinner className="text-gold" />
                     </div>
                   ) : activity.length === 0 ? (
-                    <p className="py-2 text-xs text-inkfaint">No activity recorded for this lead yet.</p>
+                    <p className="py-1 text-xs text-inkfaint">No activity recorded for this lead yet.</p>
                   ) : (
                     <ol className="relative space-y-3 border-l border-line pl-4">
                       {activity.map((event) => (
@@ -297,8 +310,8 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                   )}
                 </div>
               </section>
-            </div>
-          )}
+            </aside>
+          </div>
         </div>
       </SheetContent>
     </Sheet>
