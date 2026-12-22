@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { hashPassword, setSessionCookie, publicUser } from "@/lib/auth";
 import { signupSchema, parseBody } from "@/lib/validation";
-import { guard } from "@/lib/rate-limit";
+import { durableGuard } from "@/lib/rate-limit-durable";
 import { logAudit, AUDIT } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
-  // 5 signups per hour per IP
-  const limited = guard(req, { name: "signup", max: 5, windowMs: 60 * 60 * 1000 });
+  // 5 signups per hour per IP, shared across all instances.
+  const limited = await durableGuard(req, { name: "signup", max: 5, windowMs: 60 * 60 * 1000 });
   if (limited) return limited;
 
   const parsed = await parseBody(req, signupSchema);

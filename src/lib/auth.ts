@@ -112,9 +112,9 @@ export async function getSessionUser(req: NextRequest) {
     const path = req.nextUrl.pathname;
     const method = req.method;
     const allowed =
-      (method === "GET" && (path === "/api/auth/me" || path === "/api/campaigns" || /^\/api\/campaigns\/[^/]+$/.test(path) || path === "/api/prospects/workspace" || /^\/api\/campaigns\/[^/]+\/signals$/.test(path) || /^\/api\/prospects\/[^/]+$/.test(path))) ||
+      (method === "GET" && (path === "/api/auth/me" || path === "/api/campaigns" || /^\/api\/campaigns\/[^/]+$/.test(path) || path === "/api/prospects/workspace" || path === "/api/pilot" || /^\/api\/campaigns\/[^/]+\/signals$/.test(path) || /^\/api\/prospects\/[^/]+$/.test(path))) ||
       (method === "PATCH" && /^\/api\/prospects\/[^/]+$/.test(path)) ||
-      (method === "POST" && (path === "/api/auth/logout" || /^\/api\/prospects\/[^/]+\/activity$/.test(path)));
+      (method === "POST" && (path === "/api/auth/logout" || path === "/api/auth/logout-all" || /^\/api\/prospects\/[^/]+\/activity$/.test(path)));
     if (!allowed) return null;
   }
   return user;

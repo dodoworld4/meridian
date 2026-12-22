@@ -56,13 +56,12 @@ import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import ResearchHandoffCard from "./research-handoff-card";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
-import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto, type PaymentDto } from "@/lib/client-api";
+import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
 import AccountPlanTab from "@/components/meridian/app/account-plan-tab";
 import DeveloperTab from "@/components/meridian/app/developer-tab";
 import { cn } from "@/lib/utils";
 import { navigateHash } from "@/lib/hash-nav";
-import { PLANS } from "@/lib/plans";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
 export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
@@ -543,19 +542,12 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
             <p className="font-medium capitalize tracking-tight">
               {plan.name} plan usage
             </p>
-            {plan.id === "free" ? (
-              <Button size="sm" className="hx-glow" onClick={() => navigate("#/checkout?plan=pro")}>
-                Upgrade to Pro <ArrowUpRight className="h-3.5 w-3.5" />
-              </Button>
-            ) : (
-              <Badge variant="outline" className="border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize">
-                {plan.name}
-              </Badge>
-            )}
+            <Badge variant="outline" className="border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize">
+              {plan.name}
+            </Badge>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <UsageBar label="Research runs this month" used={stats.researchRunsThisMonth} limit={plan.monthlyLeads} />
-            {plan.monthlyWebProspects !== undefined && <UsageBar label="Web prospects this month" used={stats.webProspectsThisMonth} limit={plan.monthlyWebProspects} />}
             <UsageBar label="Active campaigns" used={stats.campaigns} limit={plan.campaigns >= 999 ? 999 : plan.campaigns} />
             <UsageBar label="Avg priority score" used={stats.avgScore} limit={100} />
           </div>
@@ -1075,196 +1067,6 @@ function ProfileTab({ user, onUserUpdated }: { user: UserDto; onUserUpdated: (u:
       >
         Manage Apollo & Lusha integrations →
       </button>
-    </div>
-  );
-}
-
-function PlanTab({
-  user,
-  onUserUpdated,
-  navigate,
-}: {
-  user: UserDto;
-  onUserUpdated: (u: UserDto) => void;
-  navigate: (hash: string) => void;
-}) {
-  const [stats, setStats] = useState<StatsDto | null>(null);
-  const [payments, setPayments] = useState<PaymentDto[] | null>(null);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
-
-  const loadPayments = useCallback(() => {
-    api
-      .getPayments()
-      .then((r) => setPayments(r.payments))
-      .catch(() => setPayments([]));
-  }, []);
-
-  useEffect(() => {
-    api
-      .getStats()
-      .then((r) => setStats(r.stats))
-      .catch(() => undefined);
-    loadPayments();
-  }, [loadPayments]);
-
-  const plan = PLANS[(user.plan as keyof typeof PLANS) in PLANS ? (user.plan as keyof typeof PLANS) : "free"];
-  const isPaid = user.plan === "pro" || user.plan === "scale";
-
-  async function cancelSubscription() {
-    setCancelling(true);
-    try {
-      const { user: updated } = await api.cancelPlan();
-      onUserUpdated(updated);
-      loadPayments();
-    } finally {
-      setCancelling(false);
-      setCancelOpen(false);
-    }
-  }
-
-  return (
-    <div className="mt-4 space-y-5">
-      {/* current plan */}
-      <div className="glass rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold tracking-tight">Plan &amp; billing</h2>
-            <p className="mt-1 text-xs text-inkfaint">
-              {isPaid
-                ? "Your subscription is active — limits are live across the product."
-                : "You are on the Free plan. Upgrade whenever you need more volume."}
-            </p>
-          </div>
-          <Badge variant="outline" className="border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize">
-            Current: {plan.name}
-          </Badge>
-        </div>
-
-        {stats && (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <UsageBar label="Campaigns" used={stats.campaigns} limit={plan.campaigns} />
-            <UsageBar label="Research runs this month" used={stats.researchRunsThisMonth} limit={plan.monthlyLeads} />
-            {plan.monthlyWebProspects !== undefined && <UsageBar label="Web prospects this month" used={stats.webProspectsThisMonth} limit={plan.monthlyWebProspects} />}
-          </div>
-        )}
-
-        {isPaid && (
-          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
-            <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
-              <AlertDialogTrigger asChild>
-                <Button size="sm" variant="ghost" className="text-inkmuted hover:text-destructive">
-                  Cancel subscription
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent className="border-line bg-bg2">
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Cancel your subscription?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Your account moves back to the Free plan immediately. Nothing is deleted —
-                    campaigns, leads and research stay exactly where they are; anything above Free
-                    limits simply becomes read-only until you upgrade again.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep {plan.name}</AlertDialogCancel>
-                  <AlertDialogAction
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    disabled={cancelling}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      void cancelSubscription();
-                    }}
-                  >
-                    {cancelling && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Cancel subscription
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-        )}
-      </div>
-
-      {/* upgrade paths */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(Object.keys(PLANS) as Array<keyof typeof PLANS>)
-          .filter((key) => key !== user.plan)
-          .map((key) => {
-            const p = PLANS[key];
-            const isDowngrade = key === "free";
-            return (
-              <div key={key} className={cn("rounded-2xl border p-4", p.highlight ? "border-goldline/70 bg-goldsoft/40" : "border-line")}>
-                <div className="flex items-center justify-between">
-                  <p className="font-medium tracking-tight">{p.name}</p>
-                  <p className="font-mono text-sm">
-                    {p.price === 0 ? "Free" : `$${p.price}`}
-                    <span className="text-xs text-inkfaint">/mo</span>
-                  </p>
-                </div>
-                <ul className="mt-2.5 space-y-1.5 text-xs text-inkmuted">
-                  {p.features.slice(0, 4).map((f) => (
-                    <li key={f}>· {f}</li>
-                  ))}
-                </ul>
-                {!isDowngrade && (
-                  <Button
-                    size="sm"
-                    variant={p.highlight ? "default" : "outline"}
-                    className="mt-3.5 w-full"
-                    onClick={() => navigate(`#/checkout?plan=${key}`)}
-                  >
-                    Upgrade to {p.name}
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Button>
-                )}
-                {isDowngrade && !isPaid && (
-                  <p className="mt-3.5 text-[10.5px] font-medium uppercase tracking-wider text-inkfaint">
-                    Included with your account
-                  </p>
-                )}
-              </div>
-            );
-          })}
-      </div>
-
-      {/* payment history */}
-      <div className="glass rounded-2xl p-5 sm:p-6">
-        <h2 className="font-semibold tracking-tight">Payment history</h2>
-        {payments === null ? (
-          <p className="mt-3 text-xs text-inkfaint">Loading…</p>
-        ) : payments.length === 0 ? (
-          <p className="mt-3 text-xs text-inkfaint">
-            No payments yet. Your Free plan costs nothing — receipts for upgrades will appear here.
-          </p>
-        ) : (
-          <ul className="mt-4 divide-y divide-line">
-            {payments.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium tracking-tight">
-                    {p.plan === "pro" ? "Pro" : p.plan === "scale" ? "Scale" : p.plan} plan —{" "}
-                    {p.cycle === "annual" ? "annual" : "monthly"}
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-[10px] text-inkfaint">
-                    {p.reference} · {new Date(p.createdAt).toLocaleString()}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-sm tabular-nums">${(p.amount / 100).toFixed(2)}</span>
-                  <Badge variant="outline" className="border-goldline bg-goldsoft font-mono text-[9px] uppercase tracking-wider text-gold">
-                    {p.status}
-                  </Badge>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-4 text-xs text-inkfaint">
-          Billing runs through the sandbox provider in this launch environment — subscriptions
-          activate instantly without charging a card. Connect Stripe for live payments.
-        </p>
-      </div>
     </div>
   );
 }

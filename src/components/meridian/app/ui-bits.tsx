@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Loader2, TrendingUp, Flame, Sun, Snowflake, CircleDashed, PhoneCall, CheckCircle2, Archive, Sparkles, Mail } from "lucide-react";
+import { Check, Copy, Loader2, TrendingUp, Flame, Sun, Snowflake, CircleDashed, PhoneCall, CheckCircle2, Archive, Sparkles, Mail, CalendarCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +60,7 @@ const STATUS_META: Record<string, { label: string; cls: string; icon: React.Reac
   researched: { label: "Researched", cls: "border-line2 text-ink bg-ink/5", icon: <CheckCircle2 className="h-3 w-3" /> },
   contacted: { label: "Contacted", cls: "border-line2 text-ink bg-ink/5", icon: <PhoneCall className="h-3 w-3" /> },
   qualified: { label: "Qualified", cls: "border-goldline text-gold bg-goldsoft", icon: <CheckCircle2 className="h-3 w-3" /> },
+  meeting: { label: "Meeting", cls: "border-lime/40 bg-limesoft text-gold", icon: <CalendarCheck className="h-3 w-3" /> },
   archived: { label: "Archived", cls: "border-line text-inkfaint bg-ink/5", icon: <Archive className="h-3 w-3" /> },
 };
 

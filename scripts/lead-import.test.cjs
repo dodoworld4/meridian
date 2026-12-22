@@ -50,18 +50,20 @@ test("import API deduplicates and enforces the remaining campaign allowance", as
   }).outputText;
   const writes = [];
   const db = {
-    campaign: { findUnique: async () => ({ userId: "u", name: "Campaign", status: "draft" }), update: x => x },
+    campaign: { findUnique: async () => ({ userId: "u", accountId: "a", name: "Campaign", status: "draft" }), update: x => x },
     prospect: {
       findMany: async () => [{ name: "Jane", company: "Acme", email: "j@example.com", source: "csv" }],
       createMany: x => { writes.push(x.data); return x; },
     },
     activityEvent: { createMany: x => x },
-    $transaction: async () => {},
+    $executeRaw: async () => 1,
+    $queryRaw: async () => [],
+    $transaction: async (arg) => (typeof arg === "function" ? arg(db) : Promise.all(arg)),
   };
   const mocks = {
     "next/server": { NextResponse: { json: (body, options) => ({ body, options }) } },
-    "@/lib/db": { db }, "@/lib/auth": { getSessionUser: async () => ({ id: "u", plan: "free" }) },
-    "@/lib/plans": { getPlan: () => ({ csvLeadsPerCampaign: 2 }) },
+    "@/lib/db": { db }, "@/lib/auth": { getSessionUser: async () => ({ id: "u" }) },
+    "@/lib/account": { accountForUser: async () => ({ role: "ADMIN", account: { id: "a" }, plan: "trial", limits: { csvLeadsPerCampaign: 2 } }) },
     "@/lib/validation": { parseBody: async req => ({ ok: true, data: req }) },
     "@/lib/rate-limit": { guard: () => null },
     "@/lib/audit": { logAudit: async () => {}, AUDIT: { CAMPAIGN_IMPORTED: "import" } },

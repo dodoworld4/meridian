@@ -13,6 +13,7 @@ function load(path, mocks = {}, env = {}) {
     if (name === "@/lib/search/page") return {};
     if (name in mocks) return mocks[name];
     if (name === "@/lib/research/merge-hits") return load("src/lib/research/merge-hits.ts");
+    if (name === "@/lib/research/excerpt") return load("src/lib/research/excerpt.ts");
     if (name === '@/lib/campaign-intelligence' || name === '@/lib/campaign-intelligence-server') return {};
     return require(name);
   };
@@ -127,7 +128,7 @@ test('provider failure is distinct from no match', async () => {
   const api = preview([{ url: 'https://example.com/team', name: 'Team', snippet: 'A leadership profile with enough context to evaluate a named person.' }], null);
   const result = await (await api.POST(request())).json();
   assert.equal(result.kind, "source");
-  assert.match(result.explanation, /unverified/i);
+  assert.match(result.explanation, /no named prospect was confirmed/i);
 });
 
 test('campaign keeps a sourced person when one query fails and drops invented names', async () => {

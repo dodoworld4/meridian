@@ -600,6 +600,15 @@ model CampaignJob {
   @@index([status, updatedAt])
 }
 
+/* Durable rate-limit counters shared across serverless instances (auth endpoints) */
+model RateLimitCounter {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime
+
+  @@index([windowStart])
+}
+
 model ProviderHealth {
   id           String @id
   provider     String

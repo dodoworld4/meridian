@@ -373,7 +373,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             </Badge>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-inkfaint">
-            {campaign.sourceMix && <span>Sources: <span className="capitalize">{campaign.sourceMix}</span></span>}
+            {campaign.sourceMix && <span>Sources: <span>{campaign.sourceMix.split(",").map((s) => ({ ai: "AI Web", csv: "CSV", apollo: "Apollo", lusha: "Lusha", manual: "Manual" } as Record<string, string>)[s.trim()] || s.trim()).join(", ")}</span></span>}
             {campaign.icpJson && (
               <span className="inline-flex items-center gap-1 text-gold">
                 <CheckCircle2 className="h-3 w-3" /> ICP analyzed

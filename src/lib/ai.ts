@@ -199,11 +199,13 @@ export async function analyzeIcp(
     const valid = schema.safeParse(parsed);
     if (valid.success) return valid.data;
     // Preserve explicit targeting if the model is temporarily unavailable.
+    const notes = brief.split(/\nTargeting filters selected in Meridian:/)[0].trim() || brief.trim();
     const roles = (filters?.personas?.length ? filters.personas : [])
       .flatMap(persona => filters?.seniorities?.length
         ? filters.seniorities.map(level => `${level} ${persona}`) : [persona]).slice(0, 8);
     return {
-      productSummary: brief.slice(0, 350), marketSummary: (filters?.industries || []).join(", "),
+      productSummary: notes.length > 350 ? notes.slice(0, 349).replace(/\s+\S*$/, "") + "…" : notes,
+      marketSummary: (filters?.industries || []).join(", "),
       targetIndustries: filters?.industries || [], targetTitles: roles.length ? roles : filters?.seniorities || [],
       targetRegions: filters?.geographies || [], companySize: "", buyingSignals: [], painPoints: [],
       pitchAngle: "", discoveryQuestions: [], searchQueries: discoveryQueries(brief),

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { DM_Sans, Instrument_Sans, Instrument_Serif, IBM_Plex_Mono, Fraunces, Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
 import "./motion.css";
@@ -114,11 +115,15 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Every page must render per request so src/proxy.ts's CSP nonce can be
+  // stamped on Next.js scripts; prerendered HTML would have no nonce and
+  // strict-dynamic would block it.
+  await connection();
   return (
     <html
       lang="en"

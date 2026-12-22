@@ -44,6 +44,14 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
+  // Node-run CJS test harnesses and scripts: CommonJS globals are expected here and
+  // Next.js app-router rules do not apply.
+  files: ["scripts/**/*.cjs", "tests/**/*.cjs"],
+  rules: {
+    "@typescript-eslint/no-require-imports": "off",
+    "@next/next/no-assign-module-variable": "off",
+  },
+}, {
   ignores: ["node_modules/**", ".next/**", ".vercel/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills"]
 }];
 
