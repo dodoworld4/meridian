@@ -51,7 +51,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
-import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, LiveBadge, AmbienceToggle, initialsOf, type Ambience } from "@/components/meridian/app/ui-bits";
+import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, LiveBadge, initialsOf } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import ResearchHandoffCard from "./research-handoff-card";
@@ -95,21 +95,17 @@ interface AppViewProps {
 export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, navigate }: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  // HorizonX-style ambience: Off / Wave / Space. Persisted per browser.
-  const [ambience, setAmbience] = useState<Ambience>(() => {
-    if (typeof window === "undefined") return "wave";
-    const saved = window.localStorage.getItem("hx-ambience");
-    return saved === "off" || saved === "space" || saved === "wave" ? saved : "wave";
-  });
-  useEffect(() => {
-    try {
-      window.localStorage.setItem("hx-ambience", ambience);
-    } catch {
-      /* storage unavailable — ambience just resets on reload */
-    }
-  }, [ambience]);
   const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
   useEffect(() => { void fetch("/api/campaigns", { cache: "no-store" }).then(async (response) => { if (response.ok) setAccountUsage((await response.json()).usage); }); }, [route]);
+
+  // Discard the retired workspace preference on browsers that previously saved it.
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem("hx-ambience");
+    } catch {
+      // Browser storage may be disabled.
+    }
+  }, []);
 
   // Cmd+K / Ctrl+K opens the command palette
   useEffect(() => {
@@ -271,7 +267,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   );
 
   return (
-    <div className="meridian-app flex min-h-screen bg-bgbg" data-ambience={ambience}>
+    <div className="meridian-app flex min-h-screen bg-bgbg">
       {/* Desktop sidebar */}
       <aside className="hidden w-[248px] flex-none border-r border-everline bg-everbg lg:block">
         {sidebar}
@@ -333,7 +329,6 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 {accountUsage.briefsUsed}/{accountUsage.plan === "unlimited" ? "∞" : accountUsage.briefLimit} briefs
               </span>
             )}
-            <AmbienceToggle value={ambience} onChange={setAmbience} />
             {!isMember && (
               <Button size="sm" className="hx-glow h-8 rounded-lg px-3" onClick={() => navigate("#/app/new")}>
                 <Plus className="h-3.5 w-3.5" /> New campaign
@@ -356,10 +351,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </div>
         </header>
 
-        <div className="relative isolate pt-16 lg:pt-0">
-          <div className="hx-aurora" aria-hidden="true">
-            <span className="hx-orb3" />
-          </div>
+        <div className="relative pt-16 lg:pt-0">
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
             {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
