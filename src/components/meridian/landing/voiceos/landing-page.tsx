@@ -15,6 +15,7 @@ import { SectionSocialProof } from "./social-proof";
 import { SectionFaq } from "./faq";
 import { SectionFinalCta } from "./final-cta";
 import Footer from "./footer";
+import LightRaysBackdrop from "./light-rays-backdrop";
 /* voiceos.css is imported globally in src/app/layout.tsx so inner
    pages (research, legal, 404) share the same tokens. */
 
@@ -50,22 +51,27 @@ export default function VoiceosLanding({
 
   return (
     <div id="top" className="vos relative min-h-screen bg-white">
-      {/* bra-ko-inspired interaction chrome: adaptive cursor, magnetic
-          buttons, smooth scrolling. No-ops on touch / reduced motion. */}
-      <MotionLayer />
-      <Nav signedIn={signedIn} onNavigate={onNavigate} />
-      <Hero signedIn={signedIn} onNavigate={onNavigate} />
-      <IntegrationsStrip />
-      <ResearchValue />
-      <IcpRanking />
-      <SectionSteps />
-      <SectionPricing />
-      <SectionDataTrust />
-      <SectionSocialProof />
-      <MarqueeBand />
-      <SectionFaq />
-      <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
-      <Footer onNavigate={onNavigate} />
+      {/* the hero's light-warp rays carried down the whole page, behind
+          every section (no particles — streaks only) */}
+      <LightRaysBackdrop />
+      <div className="relative z-10">
+        {/* bra-ko-inspired interaction chrome: adaptive cursor, magnetic
+            buttons, smooth scrolling. No-ops on touch / reduced motion. */}
+        <MotionLayer />
+        <Nav signedIn={signedIn} onNavigate={onNavigate} />
+        <Hero signedIn={signedIn} onNavigate={onNavigate} />
+        <IntegrationsStrip />
+        <ResearchValue />
+        <IcpRanking />
+        <SectionSteps />
+        <SectionPricing />
+        <SectionDataTrust />
+        <SectionSocialProof />
+        <MarqueeBand />
+        <SectionFaq />
+        <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
+        <Footer onNavigate={onNavigate} />
+      </div>
     </div>
   );
 }
