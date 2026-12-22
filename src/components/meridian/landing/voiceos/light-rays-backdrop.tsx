@@ -266,6 +266,8 @@ export default function LightRaysBackdrop() {
     let time = 0;
     let disposed = false;
     let lost = false;
+    let scrolling = false;
+    let scrollIdle: ReturnType<typeof setTimeout> | undefined;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -496,15 +498,17 @@ export default function LightRaysBackdrop() {
 
     const draw = () => {
       if (!gl || !format || disposed || lost || !programs.composite) return;
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      // The canvas is fixed to the viewport. Avoid layout reads in the frame loop.
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      if (!viewportWidth || !viewportHeight) return;
       const dpr = Math.min(
         window.devicePixelRatio || 1,
-        1.5,
-        Math.sqrt(1400000 / Math.max(1, rect.width * rect.height)),
+        1.25,
+        Math.sqrt(900000 / Math.max(1, viewportWidth * viewportHeight)),
       );
-      const width = Math.max(1, Math.round(rect.width * dpr));
-      const height = Math.max(1, Math.round(rect.height * dpr));
+      const width = Math.max(1, Math.round(viewportWidth * dpr));
+      const height = Math.max(1, Math.round(viewportHeight * dpr));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
@@ -580,6 +584,7 @@ export default function LightRaysBackdrop() {
 
     const frame = (now: number) => {
       raf = 0;
+      if (last && now - last < 33) { schedule(); return; }
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
       time += dt * SPEED;
       last = now;
@@ -594,6 +599,7 @@ export default function LightRaysBackdrop() {
         !lost &&
         programs.composite &&
         !document.hidden &&
+        !scrolling &&
         !motion.matches
       ) {
         raf = requestAnimationFrame(frame);
@@ -642,6 +648,14 @@ export default function LightRaysBackdrop() {
       const resizeObserver = new ResizeObserver(kick);
       resizeObserver.observe(canvas);
       const onVisibility = () => kick();
+      const onScroll = () => {
+        scrolling = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        if (scrollIdle) clearTimeout(scrollIdle);
+        scrollIdle = setTimeout(() => { scrolling = false; kick(); }, 180);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
       document.addEventListener("visibilitychange", onVisibility);
       motion.addEventListener("change", kick);
       canvas.addEventListener("webglcontextlost", onLost);
@@ -652,6 +666,8 @@ export default function LightRaysBackdrop() {
         cancelAnimationFrame(raf);
         raf = 0;
         resizeObserver.disconnect();
+        window.removeEventListener("scroll", onScroll);
+        if (scrollIdle) clearTimeout(scrollIdle);
         document.removeEventListener("visibilitychange", onVisibility);
         motion.removeEventListener("change", kick);
         canvas.removeEventListener("webglcontextlost", onLost);
