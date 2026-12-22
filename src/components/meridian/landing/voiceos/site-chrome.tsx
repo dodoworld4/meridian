@@ -66,7 +66,7 @@ export function VosSiteFooter() {
             <h4 className="font-mono text-[15px] font-medium text-[#0a0a0a]">Company</h4>
             <ul className="mt-4 space-y-3">
               {[
-                { label: "Contact sales", href: "mailto:dodoworld04@gmail.com" },
+                { label: "Contact", href: "/contact" },
               ].map((l) => (
                 <li key={l.href}>
                   <Link

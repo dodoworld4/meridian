@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { writeResearchBrief } from "@/lib/ai";
+import { recordSearchUsage } from "@/lib/cost";
 import { db } from "@/lib/db";
 import type { ResearchBrief } from "@/lib/types";
 import { researchSettings } from "./settings";
@@ -37,6 +38,7 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
   const { evidence: results, outcomes, olderResults, usingBackup } = await webSearch(query, {
     prospect, prospectResearch: true, includeEvidence: true, limit: 12, retry: true, fresh: options.force,
   });
+  recordSearchUsage(outcomes);
   const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const terms = [company, name].filter(Boolean).map(term => normalize(term!)).filter(Boolean);
   const host = companySite(website)?.hostname.replace(/^www\./, "");

@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
       const existing = await tx.campaign.findFirst({ where: { id, userId: user.id }, select: { id: true } });
       if (existing) return { created: false, campaign: existing };
-      const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
+      const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" }, isSample: false } });
       if (membership.plan !== "unlimited" && count >= membership.limits.campaigns) return null;
       const prospect = result.kind === "prospect" ? result : null;
       const campaign = await tx.campaign.create({

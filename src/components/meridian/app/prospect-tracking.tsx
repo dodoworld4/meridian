@@ -14,7 +14,7 @@ const DISPOSITIONS = [
   ["archived", "Archived"],
 ] as const;
 
-export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported }: {
+export function ProspectContact({ prospect, disabled, onUpdate, onPhoneImported }: {
   prospect: ProspectDto;
   disabled: boolean;
   onUpdate: (patch: ProspectPatch) => Promise<void>;
@@ -27,9 +27,10 @@ export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported
   const [phoneStatus, setPhoneStatus] = useState<"pending" | "unavailable" | "saved" | null>(null);
   const [phoneError, setPhoneError] = useState("");
   const canImportPhone = Boolean(onPhoneImported && !prospect.phone && !editing);
+  const blocked = disabled || saving;
 
   async function importPhone() {
-    if (!canImportPhone || phoneBusy || disabled) return;
+    if (!canImportPhone || phoneBusy || blocked) return;
     setPhoneBusy(true);
     setPhoneError("");
     try {
@@ -44,20 +45,90 @@ export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported
     }
   }
 
-  async function save(patch: ProspectPatch) {
+  async function saveContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (blocked) return;
+    const fields = new FormData(event.currentTarget);
+    const patch: ProspectPatch = {
+      email: String(fields.get("email") ?? "").trim(),
+      phone: String(fields.get("phone") ?? "").trim(),
+    };
     setSaving(true);
     try {
       await onUpdate(patch);
+      setPhoneError("");
       if (patch.email !== undefined) setEditing(false);
+    } catch (err) {
+      setPhoneError(err instanceof Error ? err.message : "Could not save contact details.");
     } finally {
       setSaving(false);
     }
   }
 
-  function saveContact(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    void save({ email: String(fields.get("email")).trim(), phone: String(fields.get("phone")).trim() }).catch(() => undefined);
+  return (
+    <div className="space-y-3 text-sm">
+      {editing ? (
+        <form className="grid gap-2 sm:grid-cols-2" onSubmit={saveContact}>
+          <label className="grid gap-1 text-xs">Email <Input name="email" type="email" maxLength={160} defaultValue={prospect.email ?? ""} /></label>
+          <label className="grid gap-1 text-xs">Phone number <Input name="phone" type="tel" maxLength={60} defaultValue={prospect.phone ?? ""} /></label>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button size="sm" type="submit" disabled={blocked}>{saving ? "Saving…" : "Save contact"}</Button>
+            <Button size="sm" type="button" variant="ghost" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-inkmuted">
+          <div className="min-w-0 space-y-1 break-all">
+            <p>Email: {prospect.email || "—"}</p>
+            <p>Phone: {prospect.phone || "—"}</p>
+          </div>
+          <Button size="sm" type="button" variant="outline" disabled={blocked} onClick={() => setEditing(true)}>Edit contact</Button>
+        </div>
+      )}
+      {canImportPhone && phoneStatus !== "unavailable" && (
+        <div className="space-y-2">
+          {confirmPhone ? (
+            <>
+              <p className="text-xs text-inkmuted">Phone lookup may use credits from Apollo, Lusha or People Data Labs.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" type="button" disabled={blocked || phoneBusy} onClick={() => void importPhone()}>{phoneBusy ? "Requesting…" : "Request number"}</Button>
+                <Button size="sm" type="button" variant="ghost" disabled={phoneBusy} onClick={() => setConfirmPhone(false)}>Cancel</Button>
+              </div>
+            </>
+          ) : (
+            <Button size="sm" type="button" variant="outline" disabled={blocked || phoneBusy} onClick={() => {
+              if (phoneStatus === "pending") void importPhone();
+              else setConfirmPhone(true);
+            }}>
+              {phoneBusy ? "Checking…" : phoneStatus === "pending" ? "Check Apollo result" : "Reveal phone"}
+            </Button>
+          )}
+        </div>
+      )}
+      {phoneStatus === "pending" && <p role="status" className="text-xs text-inkmuted">Apollo is looking up this number. Check the result in a few seconds. Checking again uses the same request.</p>}
+      {phoneStatus === "unavailable" && <p role="status" className="text-xs text-inkmuted">No confirmed direct number was found.</p>}
+      {phoneStatus === "saved" && <p role="status" className="text-xs text-inkmuted">Phone number saved to the lead.</p>}
+      {phoneError && <p role="alert" className="text-xs text-destructive">{phoneError}</p>}
+    </div>
+  );
+}
+
+export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported }: {
+  prospect: ProspectDto;
+  disabled: boolean;
+  onUpdate: (patch: ProspectPatch) => Promise<void>;
+  onPhoneImported?: (phone: string) => void;
+}) {
+  const [saving, setSaving] = useState(false);
+
+  async function save(patch: ProspectPatch) {
+    if (disabled || saving) return;
+    setSaving(true);
+    try {
+      await onUpdate(patch);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -77,48 +148,13 @@ export function ProspectTracking({ prospect, disabled, onUpdate, onPhoneImported
       <ProspectSignal prospect={prospect} />
       <ProspectOutcome prospect={prospect} onUpdate={save} disabled={disabled || saving} />
       <ProspectTargetEvidence prospect={prospect} />
-      {editing ? (
-        <form className="grid gap-2 sm:grid-cols-2" onSubmit={saveContact}>
-          <label className="grid gap-1 text-xs">Email <Input name="email" type="email" maxLength={160} defaultValue={prospect.email ?? ""} /></label>
-          <label className="grid gap-1 text-xs">Phone number <Input name="phone" type="tel" maxLength={60} defaultValue={prospect.phone ?? ""} /></label>
-          <div className="flex gap-2 sm:col-span-2">
-            <Button size="sm" type="submit" disabled={disabled || saving}>{saving ? "Saving…" : "Save contact"}</Button>
-            <Button size="sm" type="button" variant="ghost" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
-          </div>
-        </form>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-inkmuted">
-          <div className="min-w-0 space-y-1 break-all">
-            <p>Email: {prospect.email || "—"}</p>
-            <p>Phone: {prospect.phone || "—"}</p>
-          </div>
-          <Button size="sm" type="button" variant="outline" disabled={disabled || saving} onClick={() => setEditing(true)}>Edit contact</Button>
-        </div>
-      )}
-      {canImportPhone && phoneStatus !== "unavailable" && (
-        <div className="space-y-2">
-          {confirmPhone ? (
-            <>
-              <p className="text-xs text-inkmuted">Phone lookup may use credits from Apollo, Lusha or People Data Labs.</p>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" type="button" disabled={disabled || phoneBusy} onClick={() => void importPhone()}>{phoneBusy ? "Requesting…" : "Request number"}</Button>
-                <Button size="sm" type="button" variant="ghost" disabled={phoneBusy} onClick={() => setConfirmPhone(false)}>Cancel</Button>
-              </div>
-            </>
-          ) : (
-            <Button size="sm" type="button" variant="outline" disabled={disabled || phoneBusy} onClick={() => {
-              if (phoneStatus === "pending") void importPhone();
-              else setConfirmPhone(true);
-            }}>
-              {phoneBusy ? "Checking…" : phoneStatus === "pending" ? "Check Apollo result" : "Reveal phone"}
-            </Button>
-          )}
-        </div>
-      )}
-      {phoneStatus === "pending" && <p role="status" className="text-xs text-inkmuted">Apollo is looking up this number. Check the result in a few seconds. Checking again uses the same request.</p>}
-      {phoneStatus === "unavailable" && <p role="status" className="text-xs text-inkmuted">No confirmed direct number was found.</p>}
-      {phoneStatus === "saved" && <p role="status" className="text-xs text-inkmuted">Phone number saved to the lead.</p>}
-      {phoneError && <p role="alert" className="text-xs text-destructive">{phoneError}</p>}
+      <ProspectContact
+        key={prospect.id}
+        prospect={prospect}
+        disabled={disabled || saving || prospect.status === "researching"}
+        onUpdate={save}
+        onPhoneImported={onPhoneImported}
+      />
     </div>
   );
 }

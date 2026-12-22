@@ -4,6 +4,7 @@ import { accountForUser } from "@/lib/account";
 import { active, jobStatus } from "@/lib/research/jobs";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, unauthorized } from "@/lib/auth";
+import { track } from "@/lib/events";
 import { guard } from "@/lib/rate-limit";
 import { parseBody } from "@/lib/validation";
 import { JobError, startJob, retryItem } from "@/lib/research/jobs";
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest, { params }: Context) {
   if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 });
   try {
     const job = await startJob(id, user.id, { phase: "research", ids: body.data.prospectIds, force: body.data.force });
+    await track("research_started", { userId: user.id, accountId: user.account?.id ?? user.accountId ?? null, campaignId: id, meta: { requested: body.data.prospectIds?.length ?? 0, force: Boolean(body.data.force) } });
     return NextResponse.json({ job }, { status: 202 });
   } catch (err) {
     if (err instanceof JobError) return NextResponse.json({ error: err.message }, { status: err.status });
@@ -53,11 +55,19 @@ async function access(req: NextRequest, id: string, cancel = false) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
   const membership = await accountForUser(user.id);
-  if (!membership || membership.role !== "ADMIN" ||
-      !await db.campaign.count({ where: { id, accountId: membership.account.id } })) {
+  if (!membership) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  // Reading run status follows campaign visibility (admins and shared members);
+  // starting, retrying and cancelling runs stay admin-only.
+  const campaign = await db.campaign.findUnique({
+    where: { id },
+    select: { accountId: true, shares: { where: { userId: user.id }, select: { userId: true } } },
+  });
+  if (!campaign || campaign.accountId !== membership.account.id ||
+      (membership.role !== "ADMIN" && campaign.shares.length === 0)) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
   if (cancel) {
+    if (membership.role !== "ADMIN") return NextResponse.json({ error: "Admin access required." }, { status: 403 });
     const runId = req.nextUrl.searchParams.get("run");
     if (!runId) return NextResponse.json({ error: "Missing run ID." }, { status: 400 });
     await db.campaignJob.updateMany({ where: { campaignId: id, id: runId, lane: "work", status: { in: active } },

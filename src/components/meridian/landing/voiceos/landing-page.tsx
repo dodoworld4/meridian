@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import type { PlanTier } from "@/lib/entitlements";
 import Nav from "./nav";
 import Hero from "./hero";
 import MotionLayer from "./motion-layer";
@@ -11,7 +12,6 @@ import { IcpRanking } from "./icp-ranking";
 import { SectionSteps } from "./steps";
 import { SectionPricing } from "./pricing";
 import { SectionDataTrust } from "./data-trust";
-import { SectionSocialProof } from "./social-proof";
 import { SectionFaq } from "./faq";
 import { SectionFinalCta } from "./final-cta";
 import Footer from "./footer";
@@ -33,9 +33,11 @@ const SECTION_ANCHORS = [
 export default function VoiceosLanding({
   signedIn,
   onNavigate,
+  onSelectPlan,
 }: {
   signedIn: boolean;
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
+  onSelectPlan?: (plan: PlanTier) => void;
 }) {
   useEffect(() => {
     // Deep links like /#product should still land on their section.
@@ -64,9 +66,8 @@ export default function VoiceosLanding({
         <ResearchValue />
         <IcpRanking />
         <SectionSteps />
-        <SectionPricing />
+        <SectionPricing onSelectPlan={onSelectPlan} />
         <SectionDataTrust />
-        <SectionSocialProof />
         <MarqueeBand />
         <SectionFaq />
         <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { VosSiteNav, VosSiteFooter } from "@/components/meridian/landing/voiceos/site-chrome";
 
-export const legalContact = "dodoworld04@gmail.com";
+export const legalContact = "/contact";
 
 /*
  * Legal pages in the VoiceOS look: glass pill nav, white readable

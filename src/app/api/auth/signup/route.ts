@@ -4,6 +4,7 @@ import { hashPassword, setSessionCookie, publicUser } from "@/lib/auth";
 import { signupSchema, parseBody } from "@/lib/validation";
 import { durableGuard } from "@/lib/rate-limit-durable";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { track } from "@/lib/events";
 
 export const runtime = "nodejs";
 
@@ -30,13 +31,15 @@ export async function POST(req: NextRequest) {
         passwordHash: hashPassword(password),
         name: name?.trim() || null,
         company: company?.trim() || null,
-        /* Every new account lands on the Free plan — upgrades go through checkout. */
+        /* Every new account lands on the 7-day trial — upgrades go through checkout. */
         plan: "free",
-            account: { create: { plan: "trial", trialEndsAt: new Date(Date.now() + 7 * 86400000) } },
+        account: { create: { plan: "trial", trialEndsAt: new Date(Date.now() + 7 * 86400000) } },
         lastLoginAt: new Date(),
       },
+      include: { account: { select: { id: true, pilot: true } } },
     });
     await logAudit(user.id, AUDIT.SIGNUP, `account: ${email}`, req);
+    await track("signup", { userId: user.id, accountId: user.account?.id, plan: "trial" });
     const res = NextResponse.json({ user: publicUser(user) });
     return setSessionCookie(res, user.id, user.tokenVersion);
   } catch (err) {

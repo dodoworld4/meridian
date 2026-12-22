@@ -1,7 +1,5 @@
 "use client";
 
-import JobItems from "./job-items";
-
 import { EvidenceText } from "@/components/meridian/evidence-text";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -16,7 +14,6 @@ import {
   Pencil,
   PhoneCall,
   Trash2,
-  X,
   Flame,
   CheckCircle2,
   ChevronDown,
@@ -29,12 +26,14 @@ import {
   Link2,
   Users,
   ClipboardPaste,
+  ListOrdered,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
+import ResearchQueue, { ResearchRunStrip } from "@/components/meridian/app/research-queue";
 import { ProspectOutcome, ProspectSignal } from "@/components/meridian/app/prospect-intelligence";
 import TargetAccountDialog from "@/components/meridian/app/target-account-dialog";
 import { inCallList } from "@/lib/campaign-intelligence";
@@ -90,6 +89,9 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   const [outreachRows, setOutreachRows] = useState<OutreachDto[] | null>(null);
   const [meetingsCount, setMeetingsCount] = useState(0);
   const [bookingCount, setBookingCount] = useState(0);
+  const [tab, setTab] = useState("prospects");
+  const [queuing, setQueuing] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   const refreshCounts = useCallback(() => {
     return Promise.all([api.listOutreach(campaignId), api.listMeetings(campaignId), api.getCampaignBooking(campaignId)]).then(([o, m, b]) => {
@@ -105,10 +107,15 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
   const [job, setJob] = useState<CampaignJobDto | null>(null);
   const researching = job?.status === "queued" || job?.status === "running";
-  const progress = { done: job?.saved || 0, failed: job?.failed || 0, total: job?.total || 0 };
   const [singleResearch, setSingleResearch] = useState<ProspectDto | null>(null);
   const [stopping, setStopping] = useState(false);
   const researchLock = useRef(false);
+  const canManage = user.accountRole !== "MEMBER";
+
+  const queueAttention = useMemo(
+    () => (job && job.status !== "cancelled" ? (job.items || []).filter((item) => item.status === "needs attention").length : 0),
+    [job],
+  );
 
   const refresh = useCallback(() => {
     return api.getCampaign(campaignId).then(({ campaign, prospects }) => {
@@ -132,7 +139,6 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
   // Poll only for progress. Closing the campaign never interrupts the worker.
   useEffect(() => {
-    if (user.accountRole === "MEMBER") return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     let lastCursor = -1;
@@ -162,18 +168,30 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     };
     void check();
     return () => { alive = false; clearTimeout(timer); };
-  }, [campaignId, refresh, user.accountRole, job?.id, researching, addOpen]);
+  }, [campaignId, refresh, job?.id, researching, addOpen]);
 
   async function queueResearch(ids?: string[]) {
     if (researchLock.current || researching) return;
     researchLock.current = true;
+    setQueuing(true);
     try {
       const result = await api.researchBatch(campaignId, ids, !!ids);
       setJob(result.job);
       setSelected(new Set());
     } catch (err) {
       toast({ title: "Could not start research", description: err instanceof Error ? err.message : "", variant: "destructive" });
-    } finally { researchLock.current = false; }
+    } finally {
+      researchLock.current = false;
+      setQueuing(false);
+    }
+  }
+
+  function openQueue() {
+    setTab("queue");
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      tabsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
   }
 
   async function stopResearch() {
@@ -424,11 +442,6 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             Export CSV
           </Button>
-          {researching && (
-            <Button variant="ghost" size="icon" aria-label="Stop research" disabled={stopping} onClick={() => void stopResearch()}>
-              <X className="h-4 w-4" />
-            </Button>
-          )}
         </div>
       </div>
 
@@ -438,18 +451,18 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         {campaign.buyerIcp.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 text-xs underline">ICP source {i + 1}</a>)}
       </div>}
       {prospects.some((p) => !inCallList(p.outcome)) && <p className="mt-3 text-xs text-inkmuted">Meridian learned from {Math.min(20, prospects.filter((p) => !inCallList(p.outcome)).length)} rejected leads in this campaign.</p>}
-      {job && <div className="mt-4 rounded-lg border border-line p-3 text-sm" role="status">
-        {job.requested > 0 && <span>{job.found} of {job.requested} new contacts found. </span>}
-        {researching ? <span>{job.phase === "search" ? "Searching public sources." : "Research in progress."} You can close this tab.</span>
-          : <span>{job.status === "cancelled" ? "Stopped." : job.status === "failed" ? "Run interrupted." : "Complete."}
-            {job.phase === "research" && ` ${job.saved} of ${job.total} briefs saved.`}</span>}
-        {job.preliminary > 0 && <span> {job.preliminary} briefs pending. Evidence saved without charge.</span>}
-        <JobItems campaignId={campaignId} job={job} onRetry={setJob} />
-        {job.warning && <p className="mt-1 text-inkmuted">{job.warning}</p>}
-      </div>}
-      {((researching && job?.phase === "research") || singleResearch) && (
+      {job && (
+        <ResearchRunStrip
+          job={job}
+          canManage={canManage}
+          stopping={stopping}
+          onStop={() => void stopResearch()}
+          onOpenQueue={openQueue}
+        />
+      )}
+      {singleResearch && (
         <div className="mt-5">
-          {researching ? <ResearchProgress progress={progress} stopping={stopping} /> : <ResearchProgress name={singleResearch?.name} />}
+          <ResearchProgress name={singleResearch.name} />
         </div>
       )}
 
@@ -464,11 +477,27 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
       {/* Post-research workspace tabs */}
       {campaign.previewEvidenceJson && <CampaignPreviewEvidence value={campaign.previewEvidenceJson} brief={campaign.brief} />}
-      <Tabs defaultValue="prospects" className="mt-2">
+      <div ref={tabsRef} className="scroll-mt-20">
+      <Tabs value={tab} onValueChange={setTab} className="mt-2">
         <TabsList className="h-auto flex-wrap bg-ink/5">
           <TabsTrigger value="prospects" className="gap-1.5">
             <Users className="h-3.5 w-3.5" /> Prospects
             <span className="font-mono text-[10px] text-inkfaint">{stats.total}</span>
+          </TabsTrigger>
+          <TabsTrigger value="queue" className="gap-1.5">
+            <ListOrdered className="h-3.5 w-3.5" /> Queue
+            {queueAttention > 0 && (
+              <>
+                <span aria-hidden="true" className="rounded-full bg-warning/10 px-1.5 font-mono text-[10px] text-warning">{queueAttention}</span>
+                <span className="sr-only">{queueAttention} need attention</span>
+              </>
+            )}
+            {queueAttention === 0 && researching && (
+              <>
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-gold motion-safe:animate-pulse" />
+                <span className="sr-only">Research in progress</span>
+              </>
+            )}
           </TabsTrigger>
           <TabsTrigger value="outreach" className="gap-1.5">
             <Send className="h-3.5 w-3.5" /> Email drafts
@@ -614,6 +643,23 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       </div>
         </TabsContent>
 
+        <TabsContent value="queue" className="mt-0">
+          <ResearchQueue
+            key={job?.id ?? "idle"}
+            campaignId={campaignId}
+            job={job}
+            pendingCount={pending.length}
+            canManage={canManage}
+            stopping={stopping}
+            starting={queuing}
+            onStart={() => void queueResearch()}
+            onStop={() => void stopResearch()}
+            onOpenProspect={(id) => setDrawerId(id)}
+            onAddLeads={() => setAddOpen(true)}
+            onJobChange={setJob}
+          />
+        </TabsContent>
+
         <TabsContent value="outreach" className="mt-0">
           <OutreachTab campaignId={campaignId} prospects={prospects} onChanged={refreshCounts} />
         </TabsContent>
@@ -631,9 +677,10 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </TabsContent>
 
         <TabsContent value="signals" className="mt-0">
-          <SignalsPanel campaignId={campaignId} canRefresh={user.accountRole !== "MEMBER"} />
+          <SignalsPanel campaignId={campaignId} canRefresh={canManage} />
         </TabsContent>
       </Tabs>
+      </div>
 
       {/* Add leads dialog */}
       {targetOpen && <TargetAccountDialog campaignId={campaignId} open={targetOpen} onOpenChange={setTargetOpen}
@@ -1232,11 +1279,11 @@ function AddLeadsDialog({
               {!plan.integrations ? (
                 <div className="mt-4 rounded-lg border border-goldline bg-goldsoft px-3.5 py-3">
                   <p className="text-xs leading-relaxed text-inkmuted">
-                    Apollo &amp; Lusha integrations are available on <span className="font-medium text-ink">Pro and Scale</span>.
+                    Apollo &amp; Lusha integrations are available on <span className="font-medium text-ink">Solo, Team and Scale</span>.
                     Use AI sourcing or CSV import meanwhile.
                   </p>
-                  <Button size="sm" className="mt-3" onClick={() => navigate("#/checkout?plan=pro")}>
-                    Upgrade to Pro <ArrowUpRight className="h-3.5 w-3.5" />
+                  <Button size="sm" className="mt-3" onClick={() => navigate("#/checkout?plan=solo")}>
+                    View plans <ArrowUpRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               ) : (

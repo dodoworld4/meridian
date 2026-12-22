@@ -27,7 +27,7 @@ const faqs = [
   },
   {
     q: "Can I open a workspace before paid activation?",
-    a: "Yes. The trial plan is free and needs no card. You can explore the sample workspace and run your first searches before deciding between Solo and Team.",
+    a: "Yes. The trial plan is free and needs no card. You can explore the sample workspace and run your first searches before deciding between Solo, Team and Scale.",
   },
   {
     q: "How accurate is the AI research?",
@@ -43,7 +43,7 @@ const faqs = [
   },
   {
     q: "Can my whole team use it?",
-    a: "The Team plan shares campaigns, briefs and drafts across your workspace, with roles for managers and reps.",
+    a: "Team, Scale and Enterprise plans share campaigns, briefs and drafts across your workspace, with roles for managers and reps.",
   },
   {
     q: "Can I work from ChatGPT?",

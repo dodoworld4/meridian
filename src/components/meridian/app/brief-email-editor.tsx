@@ -93,7 +93,7 @@ export function BriefEmailEditor({ campaignId, prospectId, suggestion, canGenera
           <p className="text-xs font-medium text-inkmuted">Suggested email from the brief</p>
           <p className="break-words text-sm font-medium">{suggestion.subject}</p>
           <p className="whitespace-pre-wrap break-words text-sm text-inkmuted">{suggestion.body}</p>
-          <CopyButton label="suggested email" text={`Subject: ${suggestion.subject}\n\n${suggestion.body}`} />
+          <CopyButton label="suggested email" text={`Subject: ${suggestion.subject}\n\n${suggestion.body}`} onCopied={() => void api.trackEvent("draft_copied", { prospect_id: prospectId, campaign_id: campaignId, kind: "suggested" })} />
         </div>
       )}
       {loaded && !draft && canGenerate && <Button size="sm" disabled={busy} onClick={() => void generate()}>{busy ? "Creating…" : "Create email draft"}</Button>}
@@ -110,7 +110,7 @@ export function BriefEmailEditor({ campaignId, prospectId, suggestion, canGenera
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {editable && <Button type="submit" size="sm" disabled={busy || !subject.trim() || !body.trim() || (subject === draft.subject && body === draft.body)}>{busy ? "Saving…" : "Save draft"}</Button>}
-            <CopyButton label="email" text={`Subject: ${subject}\n\n${body}`} />
+            <CopyButton label="email" text={`Subject: ${subject}\n\n${body}`} onCopied={() => void api.trackEvent("draft_copied", { prospect_id: prospectId, campaign_id: campaignId, kind: "draft" })} />
           </div>
         </form>
       )}

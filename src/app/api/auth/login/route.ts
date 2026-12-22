@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await db.user.findUnique({ where: { email } });
+    const user = await db.user.findUnique({ where: { email }, include: { account: { select: { pilot: true } } } });
     const passwordOk = verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || user.blockedAt || !passwordOk) {
       await Promise.all([

@@ -1,6 +1,7 @@
 import "server-only";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { providerRequest, ProviderError } from "@/lib/reliability";
+import { recordModelUsage } from "@/lib/cost";
 
 export interface Model {
   provider: string;
@@ -86,6 +87,7 @@ export async function complete(system: string, input: string, opts: Options) {
             ...(opts.json !== false && { response_format: { type: "json_object" } }),
             messages: [{ role: "system", content: system }, { role: "user", content: input }] }),
         }, value => {
+          recordModelUsage(model, (value as { usage?: { prompt_tokens?: number; completion_tokens?: number } })?.usage);
           const choice = (value as {choices?: {message?: {content?: string}; finish_reason?: string}[]})?.choices?.[0];
           const content = choice?.message?.content;
           if (!content?.trim() || choice?.finish_reason === "length") throw new ProviderError("Incomplete model response", 502);

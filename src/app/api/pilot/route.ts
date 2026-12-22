@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
   const membership = await accountForUser(user.id);
   if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
+  if (!membership.account.pilot) return NextResponse.json({ error: "Pilot results are not enabled for this account." }, { status: 404 });
   const admin = membership.role === "ADMIN";
   try {
     const results = await readPilotResults(membership.account.id, admin ? membership.account.createdAt : membership.user.createdAt, admin ? undefined : user.id);

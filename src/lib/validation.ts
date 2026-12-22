@@ -63,11 +63,8 @@ export const profileSchema = z.object({
 /* ------------------------------------------------------------------ */
 
 export const checkoutSchema = z.object({
-  plan: z.literal("pro", { message: "Choose the Meridian plan." }),
-  cycle: z.literal("monthly").default("monthly"),
-  /** Sandbox checkout fields — validated for shape only, never charged. */
-  cardName: trimmed(120).optional(),
-  cardLast4: z.string().trim().regex(/^\d{4}$/, "Enter a valid card number.").optional(),
+  plan: z.enum(["solo", "team", "scale"], { message: "Choose a plan." }),
+  cycle: z.enum(["monthly", "annual"]).default("monthly"),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;

@@ -58,6 +58,8 @@ model Campaign {
   name      String
   brief     String
   status    String     @default("draft")
+  /* Seeded sample workspace content — removable in one click */
+  isSample  Boolean    @default(false)
   /* Structured ICP filters chosen in the wizard (industries, seniorities, personas, geographies) */
   filtersJson String?
   icpJson   String?
@@ -521,12 +523,16 @@ model Account {
   enterpriseBriefLimit Int?
   enterpriseCampaignLimit Int?
   enterpriseSeatLimit Int?
+  /* Pilot results are only shown to accounts explicitly enrolled in a pilot */
+  pilot Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   users User[]
   campaigns Campaign[]
   usage AccountUsage[]
   invites AccountInvite[]
+  briefCosts BriefCost[]
+  planRequests PlanRequest[]
 }
 
 model AccountInvite {
@@ -545,8 +551,66 @@ model AccountUsage {
   accountId String
   month DateTime @db.Date
   briefs Int @default(0)
+  /* Rolled-up provider + model cost of the briefs in this month, in USD micros (1e-6) */
+  costMicros Int @default(0)
   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
   @@id([accountId, month])
+}
+
+/* Per-brief provider and model cost, written when a brief is generated */
+model BriefCost {
+  id           String   @id @default(cuid())
+  accountId    String
+  campaignId   String?
+  prospectId   String?
+  plan         String
+  provider     String
+  model        String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  searchCalls  Int      @default(0)
+  /* Total estimated cost in USD micros (1e-6) */
+  costMicros   Int      @default(0)
+  createdAt    DateTime @default(now())
+  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([createdAt])
+}
+
+/* Interim paid-plan requests while self-serve checkout is switched off */
+model PlanRequest {
+  id        String    @id @default(cuid())
+  userId    String
+  accountId String?
+  email     String
+  plan      String
+  cycle     String    @default("monthly")
+  /* pending | activated | declined */
+  status    String    @default("pending")
+  note      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  account   Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([accountId])
+}
+
+/* Product funnel events emitted by the app */
+model FunnelEvent {
+  id         String   @id @default(cuid())
+  name       String
+  userId     String?
+  accountId  String?
+  campaignId String?
+  prospectId String?
+  plan       String?
+  meta       String?
+  createdAt  DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([accountId, createdAt])
 }
 
 model CampaignShare {

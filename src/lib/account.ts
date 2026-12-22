@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { PLAN_CATALOG, PAID_PLAN_IDS, type AccountPlan, type PaidTier, type PlanEntitlement, type PlanTier } from "@/lib/entitlements";
 
-export type AccountPlan = "trial" | "solo" | "team" | "enterprise" | "unlimited";
+export type { AccountPlan };
 
 const UNLIMITED = Number.MAX_SAFE_INTEGER;
 
@@ -17,53 +18,35 @@ interface AccountPlanConfig {
   features: string[];
 }
 
+function fromCatalog(tier: PlanEntitlement): AccountPlanConfig {
+  return {
+    name: tier.id === "trial" ? "Trial" : tier.name,
+    price: tier.monthly ?? 0,
+    campaigns: tier.campaigns ?? UNLIMITED,
+    briefs: tier.briefs ?? 0,
+    seats: tier.seats ?? 0,
+    aiLeadsPerCampaign: tier.aiLeadsPerCampaign,
+    csvLeadsPerCampaign: tier.csvLeadsPerCampaign,
+    integrations: tier.integrations,
+    features: tier.features,
+  };
+}
+
 /**
- * Single source of truth for account plans: labels, pricing and limits.
+ * Limits for every account plan. Names, prices, brief allowances, seats and
+ * campaigns come from the single entitlements catalogue (`src/lib/entitlements.ts`).
  * Enterprise limits are configured per account and override these values.
  */
 export const ACCOUNT_PLANS: Record<AccountPlan, AccountPlanConfig> = {
-  trial: {
-    name: "Trial",
-    price: 0,
-    campaigns: 1,
-    briefs: 20,
-    seats: 1,
-    aiLeadsPerCampaign: 10,
-    csvLeadsPerCampaign: 25,
-    integrations: false,
-    features: ["1 active campaign", "20 research briefs", "25 CSV leads per campaign"],
-  },
-  solo: {
-    name: "Solo",
-    price: 29,
-    campaigns: 3,
-    briefs: 200,
-    seats: 1,
-    aiLeadsPerCampaign: 40,
-    csvLeadsPerCampaign: 2000,
-    integrations: true,
-    features: ["3 active campaigns", "200 research briefs / month", "2,000 CSV leads per campaign"],
-  },
-  team: {
-    name: "Team",
-    price: 79,
-    campaigns: 10,
-    briefs: 750,
-    seats: 3,
-    aiLeadsPerCampaign: 40,
-    csvLeadsPerCampaign: 5000,
-    integrations: true,
-    features: ["10 active campaigns", "750 research briefs / month", "Up to 3 seats", "5,000 CSV leads per campaign"],
-  },
+  trial: fromCatalog(PLAN_CATALOG.trial),
+  solo: fromCatalog(PLAN_CATALOG.solo),
+  team: fromCatalog(PLAN_CATALOG.team),
+  scale: fromCatalog(PLAN_CATALOG.scale),
   enterprise: {
-    name: "Enterprise",
-    price: 0,
-    campaigns: 0,
+    ...fromCatalog(PLAN_CATALOG.enterprise),
+    campaigns: UNLIMITED,
     briefs: 0,
     seats: 0,
-    aiLeadsPerCampaign: 250,
-    csvLeadsPerCampaign: UNLIMITED,
-    integrations: true,
     features: ["Custom campaign, brief and seat limits"],
   },
   unlimited: {
@@ -81,6 +64,9 @@ export const ACCOUNT_PLANS: Record<AccountPlan, AccountPlanConfig> = {
 
 /** Per-plan ceiling lookup (campaigns, briefs, seats, CSV leads). */
 export const PLAN_LIMITS = ACCOUNT_PLANS;
+
+export { PAID_PLAN_IDS };
+export type { PaidTier, PlanTier };
 
 export function normalizeAccountPlan(value: string | null | undefined): AccountPlan {
   return value && value in ACCOUNT_PLANS ? (value as AccountPlan) : "trial";
@@ -117,7 +103,7 @@ export function planDto(membership: AccountMembership) {
     aiLeadsPerCampaign: config.aiLeadsPerCampaign,
     csvLeadsPerCampaign: membership.limits.csvLeadsPerCampaign,
     monthlyLeads: membership.limits.briefs,
-    campaigns: membership.limits.campaigns,
+    campaigns: membership.limits.campaigns >= UNLIMITED ? 999 : membership.limits.campaigns,
     integrations: config.integrations,
     seats: membership.limits.seats,
     features: config.features,
@@ -125,7 +111,7 @@ export function planDto(membership: AccountMembership) {
 }
 
 export async function activeCampaignCount(accountId: string) {
-  return db.campaign.count({ where: { accountId, status: { not: "archived" } } });
+  return db.campaign.count({ where: { accountId, status: { not: "archived" }, isSample: false } });
 }
 
 export async function accountUsage(accountId: string, plan: AccountPlan) {
@@ -141,20 +127,20 @@ export async function reserveBrief(accountId: string) {
 
 // Reuse the account lock when saving a result and advancing a job atomically.
 export async function chargeBrief(tx: Prisma.TransactionClient, accountId: string) {
-    const rows = await tx.$queryRaw<Array<{plan:string; trialEndsAt:Date; planExpiresAt:Date|null; enterpriseBriefLimit:number|null}>>
-      `SELECT "plan", "trialEndsAt", "planExpiresAt", "enterpriseBriefLimit" FROM "Account" WHERE "id" = ${accountId} FOR UPDATE`;
+    const rows = await tx.$queryRaw<Array<{plan:string; trialEndsAt:Date; planExpiresAt:Date|null; enterpriseBriefLimit:number|null}>>`
+      SELECT "plan", "trialEndsAt", "planExpiresAt", "enterpriseBriefLimit" FROM "Account" WHERE "id" = ${accountId} FOR UPDATE`;
     const account = rows[0];
-    if (!account) return { ok: false, reason: "Account not found." };
+    if (!account) return { ok: false as const, reason: "Account not found.", code: "account" as const };
     const plan = normalizeAccountPlan(account.plan);
     const expiry = plan === "unlimited" ? null : plan === "trial" ? account.trialEndsAt : account.planExpiresAt;
-    if (expiry && expiry <= new Date()) return { ok: false, reason: "Your plan has expired. Choose a plan to continue researching." };
+    if (expiry && expiry <= new Date()) return { ok: false as const, reason: "Your plan has expired. Choose a plan to continue researching.", code: "expired" as const };
     const limit = plan === "enterprise" ? account.enterpriseBriefLimit ?? 0 : ACCOUNT_PLANS[plan].briefs;
     const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
     const usage = plan === "trial" ? await tx.accountUsage.aggregate({where:{accountId},_sum:{briefs:true}}) : null;
     const used = usage?._sum.briefs ?? (await tx.accountUsage.findUnique({where:{accountId_month:{accountId,month}}}))?.briefs ?? 0;
-    if (plan !== "unlimited" && used >= limit) return { ok: false, reason: "Research brief limit reached. Choose a plan to continue." };
+    if (plan !== "unlimited" && used >= limit) return { ok: false as const, reason: "Research brief limit reached. Choose a plan to continue.", code: "limit" as const };
     await tx.accountUsage.upsert({where:{accountId_month:{accountId,month}},create:{accountId,month,briefs:1},update:{briefs:{increment:1}}});
-    return {ok:true,month};
+    return {ok:true as const,month,plan};
 }
 
 export async function releaseBrief(accountId:string,month:Date) {

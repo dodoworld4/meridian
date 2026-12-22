@@ -6,6 +6,7 @@ import { campaignCreateSchema, parseBody } from "@/lib/validation";
 import { composeBrief, normalizeFilters, parseFiltersJson } from "@/lib/filters";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { track } from "@/lib/events";
 import { withWebsiteSources } from "@/lib/campaign-intelligence-server";
 import { inCallList, applyConfirmedBuyer } from "@/lib/campaign-intelligence";
 import { campaignDescription } from "@/lib/campaign-description";
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest) {
     brief: c.brief,
     status: c.status,
     sourceMix: c.sourceMix,
+    isSample: c.isSample,
     /* Fields declared on CampaignDto — null here; full payloads come from /api/campaigns/[id]. */
     filters: parseFiltersJson(c.filtersJson),
     icpJson: null,
@@ -76,12 +78,16 @@ export async function POST(req: NextRequest) {
     const analysis = applyConfirmedBuyer(null, confirmed);
     const campaign = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${membership.account.id} FOR UPDATE`;
-      const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" } } });
+      const count = await tx.campaign.count({ where: { accountId: membership.account.id, status: { not: "archived" }, isSample: false } });
       if (membership.plan !== "unlimited" && count >= membership.limits.campaigns) return null;
       return tx.campaign.create({ data: { userId: user.id, accountId: membership.account.id, name, brief: composedBrief, filtersJson: JSON.stringify(cleanFilters), buyerIcp: confirmed, ...(analysis && { icpJson: JSON.stringify(analysis) }) } });
     });
-    if (!campaign) return NextResponse.json({ error: `Your ${membership.plan} plan allows ${membership.limits.campaigns} active campaigns. Upgrade or archive one to continue.`, upgrade: true }, { status: 402 });
+    if (!campaign) {
+      await track("limit_hit", { userId: user.id, accountId: membership.account.id, plan: membership.plan, meta: { kind: "campaigns" } });
+      return NextResponse.json({ error: `Your ${membership.plan} plan allows ${membership.limits.campaigns} active campaigns. Upgrade or archive one to continue.`, upgrade: true }, { status: 402 });
+    }
     await logAudit(user.id, AUDIT.CAMPAIGN_CREATED, campaign.name, req);
+    await track("campaign_created", { userId: user.id, accountId: membership.account.id, campaignId: campaign.id, plan: membership.plan });
     return NextResponse.json({ campaign });
   } catch (err) {
     console.error("campaign create error", err);

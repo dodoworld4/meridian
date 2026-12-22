@@ -36,7 +36,7 @@ export function SalesForm() {
     if (response?.ok) {
       setDone(true);
     } else {
-      setError("Could not send your request. Email us instead and we will reply.");
+      setError("Could not send your request. Try again or use the contact page.");
     }
   }
 
@@ -45,8 +45,7 @@ export function SalesForm() {
       <div role="status" className="vos-shadow-soft rounded-3xl bg-white p-8 text-center">
         <h3 className="text-[22px] font-semibold tracking-tight text-[#0a0a0a]">Request received</h3>
         <p className="mt-3 text-[15px] text-[#4b5563]">
-          Thank you — we will review your note and reply from{" "}
-          <span className="font-mono">dodoworld04@gmail.com</span>.
+          Thank you — we will review your note and reply to the email address you provided.
         </p>
       </div>
     );
@@ -79,8 +78,8 @@ export function SalesForm() {
       {error && (
         <p role="alert" className="text-[14px] text-[#dc2626]">
           {error}{" "}
-          <a href="mailto:dodoworld04@gmail.com" className="underline">
-            dodoworld04@gmail.com
+          <a href="/contact" className="underline">
+            Contact Meridian
           </a>
         </p>
       )}

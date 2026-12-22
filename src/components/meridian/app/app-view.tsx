@@ -51,11 +51,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
-import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, LiveBadge, initialsOf } from "@/components/meridian/app/ui-bits";
-import { WorkspaceMetrics } from "./workspace-metrics";
-import { WeeklyActivity } from "./weekly-activity";
+import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, initialsOf } from "@/components/meridian/app/ui-bits";
+import { TodayView, InsightsView } from "@/components/meridian/app/today-view";
 import ResearchHandoffCard from "./research-handoff-card";
-import { TodayCalls } from "./today-calls";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
@@ -65,11 +63,12 @@ import { cn } from "@/lib/utils";
 import { navigateHash } from "@/lib/hash-nav";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
-export type AppRoute = "overview" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
+export type AppRoute = "today" | "insights" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
 
 const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
   pilot: "Pilot results",
-  overview: "Overview",
+  today: "Today",
+  insights: "Insights",
   campaigns: "Campaigns",
   new: "New campaign",
   campaign: "Campaign",
@@ -90,14 +89,29 @@ interface AppViewProps {
   onLogout: () => void;
   route: AppRoute;
   campaignId: string | null;
+  prospectId?: string | null;
   navigate: (hash: string) => void;
 }
 
-export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, navigate }: AppViewProps) {
+export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, navigate }: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
-  useEffect(() => { void fetch("/api/campaigns", { cache: "no-store" }).then(async (response) => { if (response.ok) setAccountUsage((await response.json()).usage); }); }, [route]);
+  const [insightsUnlocked, setInsightsUnlocked] = useState(false);
+  const refreshUsage = useCallback(() => {
+    void fetch("/api/campaigns", { cache: "no-store" })
+      .then(async (response) => { if (response.ok) setAccountUsage((await response.json()).usage); })
+      .catch(() => undefined);
+  }, []);
+  useEffect(() => { refreshUsage(); }, [route, refreshUsage]);
+  useEffect(() => {
+    let alive = true;
+    api
+      .getStats()
+      .then(({ stats }) => { if (alive) setInsightsUnlocked(stats.researched > 0); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [route]);
 
   // Discard the retired workspace preference on browsers that previously saved it.
   useEffect(() => {
@@ -120,15 +134,20 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; isNew?: boolean; group: "Workspace" | "Intelligence" | "System" }[] = [
-    { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, target: "#/app", group: "Workspace" },
+  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Workspace" | "Intelligence" | "System" }[] = [
+    { key: "today", label: "Today", icon: <ListChecks className="h-4 w-4" />, target: "#/app", group: "Workspace" },
     { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Workspace" },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Workspace" },
-    { key: "pilot", label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Workspace" },
-    { key: "command", label: "Command Center", icon: <Command className="h-4 w-4" />, target: "#/app/command", isNew: true, group: "Workspace" },
+    ...(insightsUnlocked
+      ? [{ key: "insights" as const, label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Workspace" as const }]
+      : []),
+    ...(user.pilot
+      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Workspace" as const }]
+      : []),
+    { key: "command", label: "Command Center", icon: <Command className="h-4 w-4" />, target: "#/app/command", group: "Workspace" },
     { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
-    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true, group: "Intelligence" },
-    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", isNew: true, group: "Intelligence" },
+    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", group: "Intelligence" },
+    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", group: "Intelligence" },
     { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "System" },
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "System" },
   ];
@@ -187,9 +206,8 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const active =
-                    (route === "overview" && item.key === "overview") ||
-                    ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns") ||
-                    route === item.key;
+                    route === item.key ||
+                    ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns");
                   return (
                     <button
                       key={item.key}
@@ -204,8 +222,6 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                     >
                       <span className="app-nav-icon">{item.icon}</span>
                       {item.label}
-                      {item.isNew && <LiveBadge className="ml-auto">new</LiveBadge>}
-                      {item.key === "campaigns" && route === "new" && <LiveBadge className="ml-auto">new</LiveBadge>}
                     </button>
                   );
                 })}
@@ -230,7 +246,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             </span>
           </div>
           <div className="mt-3 space-y-2.5">
-            <UsageBar label="Briefs this month" used={accountUsage?.briefsUsed ?? 0} limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20} />
+            <UsageBar label="Briefs" used={accountUsage?.briefsUsed ?? 0} limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20} countLabel="briefs this month" />
             <UsageBar label="Active campaigns" used={accountUsage?.activeCampaigns ?? 0} limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1} />
           </div>
           {accountUsage && !accountUsage.active && (
@@ -324,10 +340,12 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             {accountUsage && (
               <span
                 className="hidden h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 font-mono text-[11px] text-inkmuted xl:flex"
-                title="Research briefs used this month"
+                title="Briefs used this month"
               >
                 <Gauge className="h-3.5 w-3.5 text-gold" />
-                {accountUsage.briefsUsed}/{accountUsage.plan === "unlimited" ? "∞" : accountUsage.briefLimit} briefs
+                {accountUsage.plan === "unlimited"
+                  ? "Unlimited briefs this month"
+                  : `${accountUsage.briefsUsed} of ${accountUsage.briefLimit} briefs this month`}
               </span>
             )}
             {!isMember && (
@@ -354,16 +372,17 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 
         <div className="relative pt-16 lg:pt-0">
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            {route === "overview" && <><ResearchHandoffCard navigate={navigate} /><Overview user={user} navigate={navigate} /></>}
-            {route === "prospects" && <ProspectsWorkspace navigate={navigate} />}
-            {route === "pilot" && <PilotView />}
+            {route === "today" && <><ResearchHandoffCard navigate={navigate} /><TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} /></>}
+            {route === "prospects" && <ProspectsWorkspace navigate={navigate} initialProspectId={prospectId ?? null} />}
+            {route === "insights" && <InsightsView navigate={navigate} />}
+            {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}
             {route === "command" && <CommandCenterView navigate={navigate} />}
             {route === "playbooks" && <PlaybooksView />}
             {route === "crm" && <CrmLazy navigate={navigate} />}
             {route === "meeting" && campaignId && <MeetingRoomLazy bookingId={campaignId} navigate={navigate} />}
             {route === "campaigns" && <CampaignsList navigate={navigate} />}
             {route === "waitlist" && user.isOwner === true && <WaitlistView />}
-            {route === "waitlist" && user.isOwner !== true && <Overview user={user} navigate={navigate} />}
+            {route === "waitlist" && user.isOwner !== true && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
             {route === "memory" && <MemoryLazy />}
             {route === "integrations" && <IntegrationsView user={user} onUserUpdated={onUserUpdated} />}
             {route === "settings" && (isMember ? <div className="p-6"><TeamTab user={user} /></div> : <SettingsView user={user} onUserUpdated={onUserUpdated} navigate={navigate} onLogout={onLogout} />)}
@@ -434,255 +453,6 @@ function ViewLoader() {
   return (
     <div className="flex items-center justify-center py-32">
       <Spinner className="text-gold" />
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Overview                                                            */
-/* ------------------------------------------------------------------ */
-
-function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) => void }) {
-  const [stats, setStats] = useState<StatsDto | null>(null);
-  const [plan, setPlan] = useState<PlanDto | null>(null);
-  const [campaigns, setCampaigns] = useState<CampaignSummaryDto[] | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .getStats()
-      .then((s) => {
-        if (!alive) return;
-        setStats(s.stats);
-        setPlan(s.plan);
-      })
-      .catch(() => undefined);
-    api
-      .listCampaigns()
-      .then((c) => {
-        if (alive) setCampaigns(c.campaigns);
-      })
-      .catch(() => {
-        if (alive) setCampaigns([]);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const firstName = (user.name || user.email).split(" ")[0];
-  const current = campaigns?.find(campaign => campaign.status === "active");
-
-  return (
-    <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-8">
-      <header className="workspace-enter relative overflow-hidden rounded-3xl border border-line bg-panel p-6 shadow-sm sm:p-8">
-        <div className="relative min-w-0"><p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gold">Workspace overview</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            {greeting}, {firstName}.
-          </h1>
-          <p className="mt-1.5 text-sm text-inkmuted">
-            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
-            {" "}· Track campaigns and pick up prospect research.
-          </p>
-        </div>
-        <div className="relative mt-4 flex flex-wrap items-center gap-2">
-          {current && (
-            <Button variant="outline" className="bg-panel" onClick={() => navigate(`#/app/campaigns/${current.id}`)}>
-              <span className="max-w-[220px] truncate">Continue {current.name}</span>
-              <ChevronRight className="size-4" />
-            </Button>
-          )}
-        </div>
-      </header>
-
-      <TodayCalls navigate={navigate} canEdit={user.accountRole === "ADMIN"} />
-      <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
-
-
-
-      {/* Quick actions */}
-      <h2 className="mt-8 text-lg font-semibold tracking-tight">Quick actions</h2>
-      <div className="workspace-stagger mt-3 grid gap-3 sm:grid-cols-3">
-        <button
-          type="button"
-          onClick={() => navigate("#/app/new")}
-          className="workspace-action hx-lift group rounded-2xl border border-goldline bg-goldsoft p-4 text-left transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Sparkles className="h-4 w-4 text-gold" />
-          <p className="mt-2.5 font-medium tracking-tight">New campaign</p>
-          <p className="mt-1 text-xs text-inkmuted">Describe your ICP — AI does the rest</p>
-          <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-gold transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate("#/app/prospects")}
-          className="workspace-action hx-lift group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <ListChecks className="h-4 w-4 text-inkmuted" />
-          <p className="mt-2.5 font-medium tracking-tight">Work your prospects</p>
-          <p className="mt-1 text-xs text-inkmuted">Review briefs and start dialing</p>
-          <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-inkfaint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate("#/app/integrations")}
-          className="workspace-action hx-lift group rounded-2xl border border-line p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Plug className="h-4 w-4 text-inkmuted" />
-          <p className="mt-2.5 font-medium tracking-tight">Connect data</p>
-          <p className="mt-1 text-xs text-inkmuted">Apollo & Lusha with your own keys</p>
-          <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-inkfaint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </button>
-      </div>
-
-      {stats && <PipelineAnalytics stats={stats} />}
-
-      {/* Plan usage */}
-      {plan && stats && (
-        <div className="glass mt-6 rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="font-medium capitalize tracking-tight">
-              {plan.name} plan usage
-            </p>
-            <Badge variant="outline" className="border-goldline bg-goldsoft font-medium text-[10.5px] tracking-normal text-gold2 capitalize">
-              {plan.name}
-            </Badge>
-          </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            <UsageBar label="Research runs this month" used={stats.researchRunsThisMonth} limit={plan.monthlyLeads} />
-            <UsageBar label="Active campaigns" used={stats.campaigns} limit={plan.campaigns >= 999 ? 999 : plan.campaigns} />
-            <UsageBar label="Avg priority score" used={stats.avgScore} limit={100} />
-          </div>
-        </div>
-      )}
-
-      {/* Recent campaigns */}
-      <div className="mt-8">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold tracking-tight">Recent campaigns</h2>
-          <Button variant="ghost" size="sm" className="text-inkmuted" onClick={() => navigate("#/app/campaigns")}>
-            View all <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-        <div className="mt-4 space-y-3">
-          {campaigns === null ? (
-            <div className="flex justify-center py-10">
-              <Spinner className="text-gold" />
-            </div>
-          ) : campaigns.length === 0 ? (
-            <EmptyState
-              icon={<Target className="h-5 w-5" />}
-              title="No campaigns yet"
-              description="Create a campaign for what you sell, import your leads, then choose who to research. Each brief helps you check fit and prepare an email."
-              action={
-                <Button onClick={() => navigate("#/app/new")}>
-                  <Plus className="h-4 w-4" /> New campaign
-                </Button>
-              }
-            />
-          ) : (
-            campaigns.slice(0, 3).map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => navigate(`#/app/campaigns/${c.id}`)}
-                className="glass hx-lift flex w-full items-center justify-between gap-4 rounded-2xl p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium tracking-tight">{c.name}</p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-inkfaint">
-                    <span>{c.prospectCount} prospects</span>
-                    <span className="text-gold">{c.hot} hot</span>
-                    <span>{c.researched} researched</span>
-                    {c.sourceMix && <SourceChip source={c.sourceMix.split(",")[0]?.trim() || "ai"} />}
-                  </div>
-                </div>
-                <div className="flex flex-none items-center gap-2">
-                  {c.hot > 0 && <TierBadge tier="hot" />}
-                  <ChevronRight className="h-4 w-4 text-inkfaint" />
-                </div>
-              </button>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Pipeline analytics (funnel, score distribution, weekly cadence)     */
-/* ------------------------------------------------------------------ */
-
-function PipelineAnalytics({ stats }: { stats: StatsDto }) {
-  const total = stats.funnel[0]?.value || 0;
-  const funnel = stats.funnel;
-
-  return (
-    <div className="pipeline-overview mt-6 grid gap-3 lg:grid-cols-3">
-      {/* Conversion funnel */}
-      <div className="glass rounded-2xl p-5 lg:col-span-1">
-        <div className="flex items-center justify-between">
-          <p className="mono-label text-[9px]">PIPELINE FUNNEL</p>
-          <TrendingUp className="h-3.5 w-3.5 text-inkfaint" />
-        </div>
-        <div className="mt-4 space-y-3">
-          {funnel.map((f, i) => {
-            const prev = i === 0 ? null : funnel[i - 1].value;
-            const conv = prev && prev > 0 ? Math.round((f.value / prev) * 100) : 100;
-            const width = total > 0 ? Math.min((f.value / total) * 100, 100) : 0;
-            return (
-              <div key={f.stage}>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-inkmuted">{f.stage}</span>
-                  <span className="font-mono tabular-nums text-inkfaint">
-                    {f.value}
-                    {i > 0 && prev !== null && prev > 0 ? <span className="ml-1.5 text-gold">{conv}%</span> : ""}
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/10">
-                  <div
-                    className={cn("h-full rounded-full transition-all", i === funnel.length - 1 ? "bg-gold" : "bg-gold/50")}
-                    style={{ width: `${width}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {funnel[0]?.value === 0 && (
-          <p className="mt-3 text-xs text-inkfaint">Add leads to a campaign to see your funnel.</p>
-        )}
-      </div>
-
-      {/* Score distribution */}
-      <div className="glass rounded-2xl p-5 lg:col-span-1">
-        <p className="mono-label text-[9px]">PRIORITY SCORE SPREAD</p>
-        <div className="mt-4 flex h-[120px] items-stretch gap-2.5">
-          {stats.scoreDistribution.map((d) => {
-            const max = Math.max(...stats.scoreDistribution.map((x) => x.count), 1);
-            const pct = (d.count / max) * 100;
-            const isHot = d.bucket === "85-100";
-            return (
-              <div key={d.bucket} className="flex flex-1 flex-col items-center gap-1.5" title={`${d.label}: ${d.count}`}>
-                <span className={cn("font-mono text-[10px] tabular-nums", isHot && d.count > 0 ? "text-gold" : "text-inkfaint")}>{d.count || ""}</span>
-                <div className="flex w-full flex-1 items-end">
-                  <div
-                    className={cn("w-full rounded-t-md transition-all", isHot ? "bg-gold/80" : "bg-ink/15")}
-                    style={{ height: `${pct}%` }}
-                  />
-                </div>
-                <span className="text-[10px] text-inkfaint">{d.bucket}</span>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-[10px] text-inkfaint">85+ = call today. 75-84 = call this week.</p>
-      </div>
-
-      <WeeklyActivity days={stats.weekly} />
     </div>
   );
 }
