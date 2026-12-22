@@ -27,7 +27,7 @@ test("discovers an account then finds an evidenced contact without requiring siz
   const leads = load("campaign-leads", {
     "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
     "./research/web-search": { webSearch: async query => query.includes('"Acme"') ? [personHit] : [accountHit] },
-    "./ai": { discoveryJson: async () => ++calls === 1
+    "./ai": { verifyPublicEmail: async () => null, discoveryJson: async () => ++calls === 1
       ? { accounts: [{ company: "Acme", refs: [0] }], people: [] }
       : { accounts: [], people: [{ name: "Jane Smith", title: "VP Sales", company: "Acme", refs: [0], reason: "Relevant sales leader", fit: "uncertain" }] } },
   });
@@ -42,7 +42,7 @@ test("rejects invented and duplicate contacts", async () => {
   const leads = load("campaign-leads", {
     "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
     "./research/web-search": { webSearch: async () => [personHit] },
-    "./ai": { discoveryJson: async () => ({ accounts: [], people: [
+    "./ai": { verifyPublicEmail: async () => null, discoveryJson: async () => ({ accounts: [], people: [
       { name: "Invented Person", title: "VP Sales", company: "Acme", refs: [0], reason: "Fit", fit: "supported" },
       { name: "Jane Smith", title: "VP Sales", company: "Acme", refs: [0], reason: "Fit", fit: "supported" },
     ] }) },
@@ -56,7 +56,7 @@ test("uses explicit appointment evidence when all AI providers fail", async () =
   const leads = load("campaign-leads", {
     "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
     "./research/web-search": { webSearch: async () => [hit] },
-    "./ai": { discoveryJson: async () => null },
+    "./ai": { verifyPublicEmail: async () => null, discoveryJson: async () => null },
   });
   const result = await leads.sourceCampaignLeads(icp, 10, new Set(), new Headers());
   assert.equal(result.length, 1);
@@ -64,6 +64,34 @@ test("uses explicit appointment evidence when all AI providers fail", async () =
   assert.equal(result[0].title, "VP of Sales");
   assert.equal(result[0].company, "Convoso");
   assert.equal(result[0].sourceUrl, hit.url);
+});
+
+test("attaches a publicly verified email once and checks the page where the person was found", async () => {
+  const hits = [
+    { name: "Jane Smith, VP Sales at Acme", snippet: "Jane Smith is VP Sales at Acme.", url: "https://acme.com/team", host: "acme.com", date: "" },
+    { name: "John Doe, VP Sales at Acme", snippet: "John Doe is VP Sales at Acme.", url: "https://acme.com/leadership", host: "acme.com", date: "" },
+  ];
+  const checks = [];
+  const leads = load("campaign-leads", {
+    "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
+    "./research/web-search": { webSearch: async () => hits },
+    "./ai": {
+      discoveryJson: async () => ({ accounts: [], people: [
+        { name: "Jane Smith", title: "VP Sales", company: "Acme", refs: [0], reason: "Fit", fit: "supported" },
+        { name: "John Doe", title: "VP Sales", company: "Acme", refs: [1], reason: "Fit", fit: "supported" },
+      ] }),
+      verifyPublicEmail: async (prospect, extraUrls, maxPages, deadline) => {
+        checks.push({ prospect, extraUrls, maxPages, deadline });
+        return { email: "jane.smith@acme.com", source: "acme.com" };
+      },
+    },
+  });
+  const result = await leads.sourceCampaignLeads(icp, 10, new Set(), new Headers());
+  assert.equal(result.length, 2);
+  assert.deepEqual(checks.map(c => c.extraUrls[0]).sort(), ["https://acme.com/leadership", "https://acme.com/team"]);
+  assert.equal(result.filter(r => r.email === "jane.smith@acme.com").length, 1);
+  assert.equal(result.find(r => r.email)?.emailSource, "acme.com");
+  assert.equal(result.filter(r => !r.email).length, 1);
 });
 
 test("does not infer an employer from an unrelated publisher", () => {

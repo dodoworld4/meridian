@@ -4,7 +4,7 @@ import { EvidenceText } from "@/components/meridian/evidence-text";
 import { useId, useRef } from "react";
 import { ArrowUpRight, Bookmark, FileText, Link2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
+import { ConstraintCheckNote, ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
 import { BriefEmailEditor } from "./brief-email-editor";
 import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
@@ -103,6 +103,7 @@ export default function ProspectReview({ prospect, loading, researching, saving,
       <section className="workspace-review-section space-y-3 p-5 sm:p-6" data-review-section="0" tabIndex={-1} aria-labelledby={sectionId + "-fit"}>
         <h3 id={sectionId + "-fit"} className="font-medium">Fit and timing</h3>
         {scoreReasoning && <p className="break-words text-sm leading-relaxed text-inkmuted">{scoreReasoning}</p>}
+        {brief?.constraintCheck && <ConstraintCheckNote check={brief.constraintCheck} />}
         {whyCallNow && <div className="rounded-lg border border-goldline bg-goldsoft p-3">
           <p className="text-xs font-medium text-gold">AI interpretation · review against sources</p>
           <p className="mt-1 break-words text-sm leading-relaxed">{whyCallNow}</p>

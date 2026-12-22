@@ -3,7 +3,7 @@ import { readPageHtml } from "@/lib/search/page";
 import { z } from "zod";
 import { recentLeadSignal } from "@/lib/campaign-intelligence";
 import { signalFromHits, signalPoints } from "@/lib/campaign-intelligence-server";
-import type { IcpAnalysis, ProspectCandidate, ResearchBrief, ResearchClaimCitation } from "@/lib/types";
+import type { CompanyConstraintCheck, IcpAnalysis, ProspectCandidate, ResearchBrief, ResearchClaimCitation } from "@/lib/types";
 import { FILTER_GEOGRAPHIES, FILTER_INDUSTRIES, FILTER_PERSONAS, FILTER_SENIORITIES, normalizeFilters, type CampaignFilters } from "@/lib/filters";
 
 import type { RankedItem } from "@/lib/research/rank";
@@ -108,7 +108,7 @@ Produce a precise, INTENT-DRIVEN research plan. Every signal must be an observab
 }
 Be specific to the user's business. No markdown, no commentary.`;
 
-export async function verifyCompanyConstraints(company: string, brief: string, headers: Headers) {
+export async function verifyCompanyConstraints(company: string, brief: string, headers: Headers): Promise<CompanyConstraintCheck> {
   const range = brief.match(/(\d[\d,]*)\s*(?:to|[-–])\s*(\d[\d,]*)\s*(?:employees?|staff|people)/i);
   const hiring = /\b(?:actively hiring|hiring|recruiting)\b/i.test(brief);
   if (!range && !hiring) return { verified: true, sources: [] as Array<{title:string;url:string;quote:string}> };
@@ -362,7 +362,7 @@ function domainOf(url: string | undefined | null): string {
   }
 }
 
-interface FoundEmail {
+export interface FoundEmail {
   email: string;
   source: string;
 }
@@ -425,14 +425,17 @@ function sitePageCandidates(site: string): string[] {
  * best-matching email with the host it was found on, or null when nothing is
  * genuinely published — the campaign only accepts public emails.
  */
-async function verifyPublicEmail(
+export async function verifyPublicEmail(
   prospect: { name: string; company: string; website?: string },
   extraUrls: string[] = [],
   maxPages = 3,
   deadline = 0
 ): Promise<FoundEmail | null> {
-  const urls: string[] = sitePageCandidates(prospect.website || "").slice(0, 3);
-  for (const u of extraUrls) {
+  const sitePages = sitePageCandidates(prospect.website || "");
+  // Contact page first, then the page where the prospect was found (team page,
+  // directory, roster), then the remaining general site pages.
+  const urls: string[] = sitePages.slice(0, 1);
+  for (const u of [...extraUrls, ...sitePages.slice(1)]) {
     if (urls.length >= maxPages) break;
     if (u && /^https?:\/\//i.test(u) && !urls.includes(u)) urls.push(u);
   }

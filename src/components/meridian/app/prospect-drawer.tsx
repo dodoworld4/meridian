@@ -25,7 +25,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource } from "@/components/meridian/app/ui-bits";
+import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource, ConstraintCheckNote } from "@/components/meridian/app/ui-bits";
 import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
@@ -168,6 +168,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                     <p className="mt-1 text-sm leading-relaxed text-inkmuted">{brief.scoreReasoning}</p>
                   </div>
                 </div>
+                {brief.constraintCheck && <div className="mt-3"><ConstraintCheckNote check={brief.constraintCheck} /></div>}
               </section>
 
               {/* Why call now */}

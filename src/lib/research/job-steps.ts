@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Campaign, CampaignJob, Prisma } from "@prisma/client";
 import { accountUsage, chargeBrief, type accountForUser } from "@/lib/account";
-import { analyzeIcp, tierForScore } from "@/lib/ai";
+import { analyzeIcp, tierForScore, verifyCompanyConstraints } from "@/lib/ai";
 import { applyConfirmedBuyer, buyerContext, recentLeadSignal } from "@/lib/campaign-intelligence";
 import { callableOutcome, rejectionContext, signalFromHits, targetCandidates } from "@/lib/campaign-intelligence-server";
 import { sourceCampaignLeads } from "@/lib/campaign-leads";
@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { parseFiltersJson } from "@/lib/filters";
 import { generateBrief } from "@/lib/ai/index";
 import { makeItem, progress, rawSources, retry, type WorkItem } from "./work-items";
-import type { IcpAnalysis } from "@/lib/types";
+import type { CompanyConstraintCheck, IcpAnalysis } from "@/lib/types";
 import { researchProspect } from "./index";
 import { canonicalUrlKey } from "./urls";
 import { webSearch } from "./web-search";
@@ -75,7 +75,8 @@ export async function searchStep(job: CampaignJob, campaign: Campaign, headers: 
         website: c.website?.slice(0, 200) || null, email, source: "ai", sourceUrl: c.sourceUrl || null,
         evidence: c.whyMatch || null,
         notes: [c.whyMatch && "Why matched: " + c.whyMatch, c.sourceUrl && "Source: " + c.sourceUrl,
-          c.website && "Company website: " + c.website, !email && "Email not publicly verified"].filter(Boolean).join(" — "),
+          c.website && "Company website: " + c.website,
+          email ? "Public email found via " + (c.emailSource || c.sourceUrl || "public web") : "Email not publicly verified"].filter(Boolean).join(" — "),
       }];
     });
     if (rows.length) {
@@ -142,16 +143,30 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
   } });
   const sellerContext = [await rejectionContext(campaign.id), buyerContext(campaign.brief, campaign.buyerIcp)].filter(Boolean).join("\n");
   const icp = profile(campaign);
+  const companySize = icp?.companySize?.trim() || "";
+  const constraintChecks = new Map<string, Promise<CompanyConstraintCheck | null>>();
+  const checkConstraints = (company: string) => {
+    if (!companySize || !company.trim()) return Promise.resolve(null);
+    const cached = constraintChecks.get(company);
+    if (cached) return cached;
+    const pending = verifyCompanyConstraints(company, companySize, new Headers()).catch(() => null);
+    constraintChecks.set(company, pending);
+    return pending;
+  };
   const results = await Promise.allSettled(group.map(async item => {
     const prospect = prospects.find(p => p.id === item.id);
     if (!prospect || (!job.force && !item.pending && !prospect.briefPending && !["new", "researching"].includes(prospect.status))) return null;
     item.label = prospect.name;
     let backup = false;
-    const brief = await researchProspect({ ...prospect, icp }, {
-      batch: true, force: job.force && !item.pending, sellerContext,
-      complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
-    });
+    const [brief, constraintCheck] = await Promise.all([
+      researchProspect({ ...prospect, icp }, {
+        batch: true, force: job.force && !item.pending, sellerContext,
+        complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
+      }),
+      checkConstraints(prospect.company || ""),
+    ]);
     brief.usingBackup ||= backup;
+    if (constraintCheck && (!constraintCheck.verified || constraintCheck.sources.length)) brief.constraintCheck = constraintCheck;
     return { prospect, brief };
   }));
   return async tx => {

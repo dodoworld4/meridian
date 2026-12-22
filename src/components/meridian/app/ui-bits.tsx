@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Loader2, TrendingUp, Flame, Sun, Snowflake, CircleDashed, PhoneCall, CheckCircle2, Archive, Sparkles, Mail, CalendarCheck } from "lucide-react";
+import { Check, Copy, Loader2, TrendingUp, Flame, Sun, Snowflake, CircleDashed, PhoneCall, CheckCircle2, Archive, Sparkles, Mail, CalendarCheck, ArrowUpRight, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { EvidenceText } from "@/components/meridian/evidence-text";
+import type { ResearchBrief } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /* ---------------- Numeric score chip ---------------- */
@@ -283,6 +285,39 @@ export function initialsOf(name: string): string {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join("");
+}
+
+/* ---------------- ICP requirement check ---------------- */
+
+/**
+ * Result of the independent public-source check of the prospect's company
+ * against the campaign's hard requirement (for example employee range).
+ */
+export function ConstraintCheckNote({ check }: { check: NonNullable<ResearchBrief["constraintCheck"]> }) {
+  const verified = Boolean(check.verified);
+  const reasons = (check.reasons || []).filter(Boolean);
+  const sources = (check.sources || []).filter((source) => /^https?:\/\//i.test(source.url));
+  return (
+    <div role="note" className={cn("rounded-lg border p-3 text-sm", verified ? "border-line bg-bg2" : "border-goldline bg-goldsoft")}>
+      <p className="flex items-center gap-1.5 text-xs font-medium text-gold">
+        {verified ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden />}
+        {verified ? "Company requirement verified against your ICP" : "Company requirement not verified against your ICP"}
+      </p>
+      {!verified && reasons.length > 0 && (
+        <ul className="mt-1.5 list-disc space-y-1 pl-4 leading-relaxed text-inkmuted">
+          {reasons.map((reason) => <li key={reason}>{reason}</li>)}
+        </ul>
+      )}
+      {sources.map((source) => (
+        <div key={source.url} className="mt-2 border-l-2 border-goldline pl-3">
+          <EvidenceText>{source.quote}</EvidenceText>
+          <a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 pb-1 text-xs font-medium text-gold underline underline-offset-4">
+            {source.title || "Source"} <ArrowUpRight size={12} aria-hidden />
+          </a>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /* ---------------- Live badge ---------------- */
