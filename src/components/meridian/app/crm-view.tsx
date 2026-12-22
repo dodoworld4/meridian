@@ -148,7 +148,7 @@ export default function CrmView({ navigate }: { navigate: (hash: string) => void
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mono-label">CRM &amp; ANALYTICS</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Revenue statistics</h1>
+          <h1 className="desk-title mt-2">Revenue statistics</h1>
           <p className="mt-1.5 text-sm text-inkmuted">Every stage of your outbound pipeline — measured, not guessed.</p>
         </div>
         <Badge variant="outline" className="border-goldline bg-goldsoft font-mono text-[10px] uppercase tracking-wider text-gold">

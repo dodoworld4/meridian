@@ -33,16 +33,16 @@ export function TodayCalls({ navigate, canEdit }: { navigate: (hash: string) => 
   }
   const rows = [...(queue?.due || []), ...(queue?.ready || [])].slice(0, 6);
   return (
-    <section className="rounded-2xl border border-line bg-panel p-5" aria-labelledby="today-calls-heading">
+    <section className="desk-panel p-5" aria-labelledby="today-calls-heading">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id="today-calls-heading" className="flex items-center gap-2 text-sm font-semibold tracking-tight text-ink">
-            <span className="grid size-6 flex-none place-items-center rounded-md bg-goldsoft text-gold" aria-hidden="true">
-              <PhoneCall className="size-3.5" />
+          <h2 id="today-calls-heading" className="flex items-center gap-2 text-[13px] font-semibold tracking-tight text-ink">
+            <span className="grid size-6 flex-none place-items-center rounded-full border border-goldline bg-goldsoft text-gold" aria-hidden="true">
+              <PhoneCall className="size-3" />
             </span>
             Today&apos;s calls
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-inkmuted">Scheduled follow-ups and high priority leads.</p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-inkmuted">Scheduled follow-ups and high priority leads.</p>
         </div>
         <button
           type="button"

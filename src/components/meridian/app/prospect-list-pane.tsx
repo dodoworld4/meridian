@@ -23,23 +23,25 @@ const STATUS_LABELS: Record<string, string> = {
   archived: "Archived",
 };
 
-function ScoreMark({ score }: { score: number }) {
+function FitMark({ score }: { score: number }) {
   const researched = score > 0;
   return (
-    <span
-      title={researched ? `Fit score ${score} of 100` : "Not researched yet"}
-      className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-lg border font-mono text-[11px] font-semibold tabular-nums",
-        !researched
-          ? "border-line bg-bg2 text-inkfaint"
-          : score >= 85
-            ? "border-goldline bg-goldsoft text-gold2"
-            : score >= 65
-              ? "border-line2 bg-panel text-ink"
-              : "border-line bg-bg2 text-inkmuted",
-      )}
-    >
-      {researched ? score : "—"}
+    <span className="flex w-10 flex-none flex-col gap-1.5 pt-0.5" title={researched ? `Fit score ${score} of 100` : "Not researched yet"}>
+      <span
+        className={cn(
+          "font-serif text-[22px] leading-none tabular-nums",
+          researched ? (score >= 85 ? "text-gold" : "text-ink") : "text-inkfaint",
+        )}
+      >
+        {researched ? score : "—"}
+      </span>
+      <span className="fit-track block w-9" aria-hidden="true">
+        <span
+          className="fit-fill block h-full"
+          data-tier={researched && score < 65 ? "cold" : undefined}
+          style={{ width: `${researched ? Math.max(4, Math.min(100, score)) : 0}%` }}
+        />
+      </span>
       <span className="sr-only">fit score</span>
     </span>
   );
@@ -60,6 +62,7 @@ function Row({
 }) {
   const roleLine = [row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable";
   const status = row.briefPending ? "Brief pending" : STATUS_LABELS[row.status] ?? row.status;
+  const pending = row.briefPending || row.status === "researching";
 
   return (
     <li>
@@ -72,43 +75,35 @@ function Row({
         onClick={() => onOpen(row.id)}
         className={cn(
           "group relative flex w-full items-start gap-3 px-4 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-70",
-          compact ? "items-center py-2" : "py-3",
-          active ? "bg-goldsoft/70" : "hover:bg-bg2/60",
+          compact ? "items-center py-2.5" : "py-3",
+          active ? "bg-goldsoft/60" : "hover:bg-bg2/50",
         )}
       >
-        {active && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-gold" />}
-        <ScoreMark score={row.score} />
-        {compact ? (
-          <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-            <span className="flex min-w-0 max-w-[52%] shrink-0 items-center gap-1 text-[13px] font-semibold text-ink">
-              <span className="truncate">{row.name}</span>
-              {row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}
-            </span>
-            <span className="min-w-0 truncate text-xs text-inkmuted">{roleLine}</span>
+        {active && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] rounded-r bg-gold" />}
+        <FitMark score={row.score} />
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13.5px] font-semibold leading-snug text-ink">{row.name}</span>
+            {row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}
+            {pending && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-gold" aria-hidden="true" />}
           </span>
-        ) : (
-          <span className="min-w-0 flex-1">
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate text-sm font-semibold leading-snug text-ink">{row.name}</span>
-              {row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}
-              {row.briefPending && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-gold" aria-hidden="true" />}
-            </span>
-            <span className="mt-0.5 block truncate text-xs text-inkmuted">{roleLine}</span>
-            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-inkfaint">
+          <span className="mt-0.5 block truncate text-[12px] text-inkmuted">{roleLine}</span>
+          {!compact && (
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[10.5px] text-inkfaint">
               <span className="min-w-0 truncate">{row.campaign.name}</span>
               {status && status !== "New" && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className={cn("shrink-0", row.briefPending || row.status === "researching" ? "text-gold2" : undefined)}>{status}</span>
+                  <span className={cn("shrink-0", pending ? "text-gold2" : undefined)}>{status}</span>
                 </>
               )}
             </span>
-          </span>
-        )}
+          )}
+        </span>
         <ChevronRight
           aria-hidden="true"
           className={cn(
-            "mt-1.5 size-3.5 shrink-0 text-inkfaint transition-opacity sm:mt-2",
+            "mt-1.5 size-3.5 shrink-0 text-inkfaint transition-opacity",
             active ? "opacity-100" : "opacity-0 group-hover:opacity-100",
           )}
         />
@@ -156,17 +151,21 @@ export default function ProspectListPane({
 
   return (
     <div
-      className="flex min-h-0 w-full min-w-0 flex-col lg:w-[21rem] lg:flex-none lg:border-r lg:border-line xl:w-[23rem]"
+      className="flex min-h-0 w-full min-w-0 flex-col lg:w-[340px] lg:flex-none lg:border-r lg:border-line xl:w-[372px]"
       aria-busy={loading}
     >
       <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <p className="text-xs font-medium text-inkmuted" aria-live="polite">
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-inkfaint" aria-live="polite">
           {loading && !data
-            ? "Loading prospects…"
+            ? "Loading…"
             : `${data?.total ?? 0} ${data?.total === 1 ? "prospect" : "prospects"}`}
         </p>
-        <p className="hidden font-mono text-[10px] text-inkfaint sm:block">
-          <kbd>↑</kbd> <kbd>↓</kbd> move <span aria-hidden="true">·</span> <kbd>/</kbd> search
+        <p className="hidden items-center gap-1 text-[10px] text-inkfaint sm:flex">
+          <span className="desk-kbd">↑</span>
+          <span className="desk-kbd">↓</span>
+          <span className="ml-1">move</span>
+          <span className="desk-kbd ml-2">/</span>
+          <span>search</span>
         </p>
       </div>
 
@@ -216,7 +215,7 @@ export default function ProspectListPane({
       </div>
 
       {data && data.total > 0 && (
-        <footer className="flex flex-none items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+        <footer className="flex flex-none items-center justify-between gap-2 border-t border-line px-3 py-2">
           <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>
             Previous
           </Button>
