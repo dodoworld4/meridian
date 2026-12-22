@@ -3,17 +3,33 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { outcomeLabels, outcomes, recentLeadSignal, rejectionReasons } from "@/lib/campaign-intelligence";
+import { hostOf, safePublicUrl, type LedgerItem } from "@/lib/prospect-view";
 import type { ProspectDto, ProspectPatch } from "@/lib/client-api";
+import { SourceLedgerRow } from "./source-ledger";
 
-export function ProspectSignal({ prospect }: { prospect: Pick<ProspectDto, "recentSignal"> }) {
+export function ProspectSignal({ prospect, dense = false }: { prospect: Pick<ProspectDto, "recentSignal">; dense?: boolean }) {
   const signal = recentLeadSignal(prospect.recentSignal);
-  if (!signal) return <p className="mt-2 text-xs text-inkmuted">No recent signal</p>;
+  if (!signal) return null;
+  const href = safePublicUrl(signal.url) ?? undefined;
+  const item: LedgerItem = {
+    id: "signal",
+    status: "observed",
+    claim: signal.headline,
+    href,
+    host: hostOf(href),
+    date: signal.date,
+  };
+  if (dense) {
+    return (
+      <ul className="min-w-0" aria-label="Recent signal">
+        <SourceLedgerRow item={item} dense />
+      </ul>
+    );
+  }
   return (
-    <div className="mt-2 min-w-0 break-words text-xs text-inkmuted">
-      <span className="font-semibold text-ink">Signal</span>{" "}
-      <a className="underline" href={signal.url} target="_blank" rel="noreferrer">{signal.headline}</a>
-      {" · "}<time dateTime={signal.date}>{signal.date}</time>
-    </div>
+    <ul className="mt-2 overflow-hidden rounded-lg border border-line bg-bg2/50" aria-label="Recent signal">
+      <SourceLedgerRow item={item} compact />
+    </ul>
   );
 }
 

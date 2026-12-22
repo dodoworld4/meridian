@@ -1,22 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowUpRight, Bookmark, ChevronRight, Search } from "lucide-react";
-import { api, type ProspectDto } from "@/lib/client-api";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { ScoreChip, StatusBadge, PublicEmailChip, publicEmailSource } from "@/components/meridian/app/ui-bits";
-import ProspectReview from "@/components/meridian/app/prospect-review";
-import { ProspectOutcome, ProspectSignal } from "./prospect-intelligence";
+import ProspectListPane, { type ProspectResults } from "@/components/meridian/app/prospect-list-pane";
+import ProspectBriefPane from "@/components/meridian/app/prospect-brief-pane";
+import ProspectActionsPane from "@/components/meridian/app/prospect-actions-pane";
 import { cn } from "@/lib/utils";
 
-type Campaign = { id: string; name: string };
-type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "email" | "notes" | "status" | "briefPending" | "score" | "watchedAt" | "outcome" | "outcomeReason" | "recentSignal"> & { campaign: Campaign; canEdit: boolean };
-type Results = { prospects: Row[]; campaigns: Campaign[]; total: number; pageSize: number };
+const FILTERS: [string, string][] = [
+  ["all", "Call list"],
+  ["hot", "Hot leads"],
+  ["watchlist", "Watchlist"],
+  ["needs-research", "Needs research"],
+  ["not-a-fit", "Not a fit"],
+];
 
-const selectClass = "h-9 min-w-0 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
-const wideLayout = "(min-width: 1024px)";
+const DENSITIES: ["comfortable" | "compact", string][] = [
+  ["comfortable", "Comfortable"],
+  ["compact", "Compact"],
+];
+
+const wideLayout = "(min-width: 1280px)";
 
 function subscribeToLayout(callback: () => void) {
   const media = window.matchMedia(wideLayout);
@@ -29,10 +36,11 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
   const [query, setQuery] = useState("");
   const [campaign, setCampaign] = useState("");
   const [filter, setFilter] = useState("all");
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<Results | null>(null);
+  const [data, setData] = useState<ProspectResults | null>(null);
   const [selected, setSelected] = useState<ProspectDto | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [showReview, setShowReview] = useState(false);
@@ -42,6 +50,9 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
   const [reviewError, setReviewError] = useState("");
   const wide = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(wideLayout).matches, () => false);
   const autoOpened = useRef(false);
+  const openSeq = useRef(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     if (!initialProspectId || autoOpened.current) return;
@@ -55,7 +66,7 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
     fetch("/api/prospects/workspace?" + params, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load your prospects.");
-        return response.json() as Promise<Results>;
+        return response.json() as Promise<ProspectResults>;
       })
       .then((results) => {
         if (!controller.signal.aborted) {
@@ -84,33 +95,48 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
     setQuery(next);
   }
 
+  function clearFilters() {
+    startListLoad();
+    setQuery("");
+    setInput("");
+    setCampaign("");
+    setFilter("all");
+    setPage(1);
+  }
+
   async function openProspect(id: string) {
-    if (opening) return;
+    const seq = ++openSeq.current;
     setReviewError("");
     setOpening(id);
     setShowReview(true);
+    setSelected((current) => (current?.id === id ? current : null));
     try {
       const result = await api.getProspect(id);
-      setSelected(result.prospect);
+      if (seq === openSeq.current) setSelected(result.prospect);
     } catch {
-      setSelected(null);
-      setReviewError("Could not open this prospect. Select it again to retry.");
-    } finally { setOpening(null); }
+      if (seq === openSeq.current) {
+        setSelected(null);
+        setReviewError("Could not open this prospect. Select it again to retry.");
+      }
+    } finally {
+      if (seq === openSeq.current) setOpening(null);
+    }
   }
 
-  async function update(patch: Parameters<typeof api.updateProspect>[1]) {
+  async function update(patch: ProspectPatch) {
     if (!selected || saving || researching) return;
     setSaving(true);
     setReviewError("");
     try {
       const { prospect } = await api.updateProspect(selected.id, patch);
-      setSelected((current) => current?.id === prospect.id ? prospect : current);
+      setSelected((current) => (current?.id === prospect.id ? prospect : current));
       setRefresh((n) => n + 1);
     } catch (err) {
-      setReviewError("Could not update this prospect.");
+      setReviewError(err instanceof Error ? err.message : "Could not update this prospect.");
       throw err;
+    } finally {
+      setSaving(false);
     }
-    finally { setSaving(false); }
   }
 
   async function research(id: string) {
@@ -120,143 +146,194 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
     try {
       const { job, campaignId } = await api.researchProspect(id);
       for (;;) {
-        await new Promise(resolve => setTimeout(resolve, 3000));
+        await new Promise((resolve) => setTimeout(resolve, 3000));
         const { job: current } = await api.researchStatus(campaignId);
-        if (!current || current.id !== job.id || current.nextRunAt || !["queued","running"].includes(current.status)) {
-          if (current?.items[0]?.message) setReviewError(current.items[0].message);
+        if (!current || current.id !== job.id || current.nextRunAt || !["queued", "running"].includes(current.status)) {
+          if (current?.items?.[0]?.message) setReviewError(current.items[0].message);
           break;
         }
       }
       const { prospect } = await api.getProspect(id);
-      setSelected((current) => current?.id === prospect.id ? prospect : current);
+      setSelected((current) => (current?.id === prospect.id ? prospect : current));
       setRefresh((n) => n + 1);
     } catch (err) {
       setReviewError(err instanceof Error ? err.message : "Could not research this prospect.");
-    } finally { setResearching(null); }
+    } finally {
+      setResearching(null);
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (event.key === "/") {
+      event.preventDefault();
+      searchRef.current?.focus();
+      searchRef.current?.select();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const rows = data?.prospects ?? [];
+    if (!rows.length) return;
+    event.preventDefault();
+    const currentId = opening ?? selected?.id ?? null;
+    const currentIndex = rows.findIndex((row) => row.id === currentId);
+    const nextIndex = event.key === "ArrowDown"
+      ? (currentIndex < 0 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
+      : (currentIndex < 0 ? rows.length - 1 : Math.max(0, currentIndex - 1));
+    const next = rows[nextIndex];
+    if (!next || next.id === currentId) return;
+    void openProspect(next.id);
+    window.requestAnimationFrame(() => {
+      listRef.current?.querySelector<HTMLButtonElement>(`[data-prospect-id="${next.id}"]`)?.focus();
+    });
   }
 
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 25)));
-  const review = (
-    <>
-      {reviewError && <p role="alert" className="border-b border-line px-5 py-3 text-sm text-destructive">{reviewError}</p>}
-      <ProspectReview prospect={selected} loading={Boolean(opening)} researching={researching !== null} saving={saving || researching !== null}
-        onResearch={() => { if (selected) void research(selected.id); }}
-        onWatch={() => void update({ watched: !selected?.watchedAt }).catch(() => undefined)}
-        onUpdate={update} />
-    </>
-  );
+  const selectedRow = data?.prospects.find((row) => row.id === selected?.id);
+  const canEdit = selectedRow ? selectedRow.canEdit : true;
+  const hasFilters = Boolean(campaign || query || filter !== "all");
+  const researchSelected = () => { if (selected) void research(selected.id); };
+  const watchSelected = () => { if (selected) void update({ watched: !selected.watchedAt }).catch(() => undefined); };
 
   return (
-    <section className="workspace-enter mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <section
+      onKeyDown={handleKeyDown}
+      aria-label="Prospect workspace"
+      className="workspace-enter mx-auto flex max-w-[1680px] flex-col p-4 sm:p-6 lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden xl:px-8"
+    >
+      <header className="flex flex-none flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
-          <p className="mt-1.5 max-w-xl text-sm text-inkmuted">Select a person to research, review their brief and prepare outreach.</p>
+          <p className="mt-1 max-w-xl text-sm text-inkmuted">Work the list, read the source-linked brief and act on it — without leaving the desk.</p>
         </div>
         <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
       </header>
-      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)] xl:gap-5">
-        <div aria-busy={loading} className="workspace-panel min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
-          <div className="flex flex-wrap gap-3 border-b border-line p-4">
-            <form className="flex w-full min-w-0 gap-2" onSubmit={search}>
-              <Input value={input} onChange={(event) => setInput(event.target.value)} maxLength={120}
-                aria-label="Search prospects" placeholder="Name, role, or company" />
-              <Button type="submit" variant="outline"><Search className="size-4" /> Search</Button>
-            </form>
-            <select aria-label="Campaign" className={selectClass} value={campaign} onChange={(event) => {
-              startListLoad(); setPage(1); setCampaign(event.target.value);
-            }}>
-              <option value="">All campaigns</option>
-              {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-            <div className="prospect-filters" role="group" aria-label="Prospect filter">
-              {[["all", "Call list"], ["hot", "Hot leads"], ["watchlist", "Watchlist"], ["needs-research", "Needs research"], ["not-a-fit", "Not a fit"]].map(([key, label]) =>
-                <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
-                  if (key === filter) return;
-                  startListLoad(); setPage(1); setFilter(key);
-                }}>{label}</button>
-              )}
-            </div>
-          </div>
-          {listError && <p role="alert" className="p-4 text-sm text-inkmuted">{listError} <button type="button" className="underline" onClick={() => {
-            startListLoad(); setRefresh((n) => n + 1);
-          }}>Refresh</button></p>}
-          {loading ? <div className="p-5"><p role="status" className="text-sm text-inkmuted">Loading prospects…</p><div className="workspace-scan mt-3" aria-hidden="true" /></div> :
-            data && (data.prospects.length ? (
-              <ul aria-label="Prospect results" className="workspace-enter divide-y divide-line">
-                {data.prospects.map((row) => {
-                  const emailSource = publicEmailSource(row.notes);
-                  return (
-                  <li key={row.id}>
-                    <button type="button" disabled={Boolean(opening)} onClick={() => void openProspect(row.id)}
-                      aria-current={wide && (opening ?? selected?.id) === row.id ? "true" : undefined}
-                      className={cn("workspace-result flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-bg2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                        wide && (opening ?? selected?.id) === row.id && "bg-goldsoft shadow-[inset_2px_0_0_var(--gold)]")}>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-1.5 break-words text-sm font-semibold text-ink">{row.name}{row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}</span>
-                        <span className="mt-0.5 block break-words text-xs leading-relaxed text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
-                        <span className="mt-0.5 block break-words text-xs text-inkfaint">{row.campaign.name}</span>
-                        {row.email && (
-                          <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-inkmuted">
-                            <span className="break-all">{row.email}</span>
-                            {emailSource && <PublicEmailChip sourceHost={emailSource} />}
-                          </span>
-                        )}
-                      </span>
-                      <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                        <ScoreChip score={row.score} />
-                        <span className="hidden sm:inline">{row.briefPending ? "Brief pending" : <StatusBadge status={row.status} />}</span>
-                        <ChevronRight className="size-4 text-inkfaint" aria-hidden />
-                      </span>
-                    </button>
-                    <div className="px-4 pb-3">
-                      <ProspectSignal prospect={row} />
-                      {row.canEdit && <ProspectOutcome prospect={row} compact onUpdate={async (patch) => {
-                        const { prospect } = await api.updateProspect(row.id, patch);
-                        setSelected((current) => current?.id === row.id ? prospect : current);
-                        setRefresh((n) => n + 1);
-                      }} />}
-                    </div>
-                  </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <div className="p-6">
-                {campaign || query || filter !== "all" ? (
-                  <div>
-                    <p className="font-medium text-ink">No matches for these filters</p>
-                    <Button variant="outline" className="mt-3" onClick={() => { setQuery(""); setInput(""); setCampaign(""); setFilter("all"); setPage(1); }}>Clear filters</Button>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="font-medium text-ink">Your prospect list is empty</p>
-                    <p className="mt-1 text-sm text-inkmuted">Create a campaign and add prospects — the best calls to make will appear here with their briefs.</p>
-                    <Button className="mt-3" onClick={() => navigate("#/app/new")}>Create a campaign</Button>
-                  </div>
-                )}
-              </div>
-            ))}
-          {data && <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-inkmuted">
-            <span>{data.total} {data.total === 1 ? "prospect" : "prospects"}</span>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => { startListLoad(); setPage(page - 1); }}>Previous</Button>
-              <span>{page} / {pages}</span>
-              <Button variant="outline" size="sm" disabled={loading || page >= pages} onClick={() => { startListLoad(); setPage(page + 1); }}>Next</Button>
-            </div>
-          </footer>}
-        </div>
 
-        {wide ? <aside aria-label="Prospect review" className="workspace-panel min-w-0 overflow-hidden rounded-xl border border-line bg-panel">{review}</aside> : (
-          <Sheet open={showReview} onOpenChange={setShowReview}>
-            <SheetContent side="right" className="w-full overflow-y-auto border-line bg-panel p-0 pt-7 sm:max-w-lg">
-              <SheetTitle className="sr-only">Prospect review</SheetTitle>
-              <SheetDescription className="sr-only">Fit, evidence, and email draft for the selected person</SheetDescription>
-              {review}
-            </SheetContent>
-          </Sheet>
+      <div className="mt-4 flex flex-none flex-wrap items-center justify-between gap-2">
+        <div className="prospect-filters" role="group" aria-label="Prospect filter">
+          {FILTERS.map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={filter === key}
+              onClick={() => {
+                if (key === filter) return;
+                startListLoad();
+                setPage(1);
+                setFilter(key);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="hidden items-center gap-0.5 rounded-lg bg-bg2 p-0.5 lg:flex" role="group" aria-label="List density">
+          {DENSITIES.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={density === key}
+              onClick={() => setDensity(key)}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                density === key ? "bg-panel text-ink shadow-[0_1px_2px_rgba(24,24,27,0.08)]" : "text-inkmuted hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "mt-3 grid min-h-0 flex-1 gap-3",
+          wide ? "grid-cols-[minmax(16rem,19.5rem)_minmax(0,1fr)_minmax(17rem,20.5rem)]" : "grid-cols-1",
+        )}
+      >
+        <ProspectListPane
+          data={data}
+          loading={loading}
+          error={listError}
+          input={input}
+          onInputChange={setInput}
+          onSearch={search}
+          campaign={campaign}
+          onCampaignChange={(value) => { startListLoad(); setPage(1); setCampaign(value); }}
+          page={page}
+          pages={pages}
+          onPage={(next) => { startListLoad(); setPage(next); }}
+          density={density}
+          selectedId={selected?.id ?? null}
+          opening={opening}
+          onOpen={(id) => void openProspect(id)}
+          onRetry={() => { startListLoad(); setRefresh((n) => n + 1); }}
+          hasFilters={hasFilters}
+          onClearFilters={clearFilters}
+          navigate={navigate}
+          searchRef={searchRef}
+          listRef={listRef}
+        />
+
+        {wide && (
+          <>
+            <aside aria-label="Prospect brief" className="workspace-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
+              {reviewError && <p role="alert" className="flex-none border-b border-line px-4 py-2.5 text-sm text-destructive">{reviewError}</p>}
+              <ProspectBriefPane
+                prospect={selected}
+                loading={Boolean(opening)}
+                researching={researching !== null}
+                canEdit={canEdit}
+                onResearch={researchSelected}
+              />
+            </aside>
+            <aside aria-label="Prospect actions" className="workspace-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
+              <div className="desk-scroll min-h-0 flex-1 overflow-y-auto">
+                <ProspectActionsPane
+                  prospect={selected}
+                  researching={researching !== null}
+                  saving={saving}
+                  canEdit={canEdit}
+                  onUpdate={update}
+                  onResearch={researchSelected}
+                  onWatch={watchSelected}
+                />
+              </div>
+            </aside>
+          </>
         )}
       </div>
+
+      {!wide && (
+        <Sheet open={showReview} onOpenChange={setShowReview}>
+          <SheetContent side="right" className="w-full overflow-y-auto border-line bg-panel p-0 pt-7 sm:max-w-xl">
+            <SheetTitle className="sr-only">Prospect workspace</SheetTitle>
+            <SheetDescription className="sr-only">Source-linked brief, draft, pipeline and contact actions for the selected person</SheetDescription>
+            {reviewError && <p role="alert" className="border-b border-line px-5 py-3 text-sm text-destructive">{reviewError}</p>}
+            <ProspectBriefPane
+              prospect={selected}
+              loading={Boolean(opening)}
+              researching={researching !== null}
+              canEdit={canEdit}
+              onResearch={researchSelected}
+              stacked
+            />
+            <div className="border-t border-line">
+              <ProspectActionsPane
+                prospect={selected}
+                researching={researching !== null}
+                saving={saving}
+                canEdit={canEdit}
+                onUpdate={update}
+                onResearch={researchSelected}
+                onWatch={watchSelected}
+              />
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
     </section>
   );
 }

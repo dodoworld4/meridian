@@ -1554,6 +1554,11 @@
 @keyframes workspace-scan-motion { from { transform:translateX(0); } to { transform:translateX(185%); } }
 .workspace-result .lucide-chevron-right { transition:translate .18s ease; }
 .workspace-result:is(:hover,:focus-visible) .lucide-chevron-right { translate:3px 0; }
+/* Three-pane prospect desk: panes scroll on their own, chrome stays still */
+.desk-scroll { scrollbar-width:thin; scrollbar-color:var(--line2) transparent; overscroll-behavior:contain; }
+.desk-scroll::-webkit-scrollbar { width:8px; }
+.desk-scroll::-webkit-scrollbar-thumb { background:var(--line2); border-radius:999px; border:2px solid transparent; background-clip:content-box; }
+.desk-scroll::-webkit-scrollbar-track { background:transparent; }
 @media (prefers-reduced-motion:reduce) {
   .workspace-enter,.workspace-stagger > *,.workspace-rings,.workspace-scan::before { animation:none; }
   .workspace-action,.workspace-result .lucide-chevron-right { transition:none; }
