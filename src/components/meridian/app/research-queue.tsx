@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -8,12 +8,15 @@ import {
   BrainCircuit,
   Check,
   CircleStop,
+  Keyboard,
   Loader2,
   Plus,
   RotateCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, type CampaignJobDto } from "@/lib/client-api";
+import { resolveQueueShortcut, type QueueShortcutAction } from "@/lib/research/queue-shortcuts";
 import {
   buildQueueView,
   retrySeconds,
@@ -78,6 +81,143 @@ function hostOf(url: string) {
     return "";
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Keyboard shortcuts                                                  */
+/* ------------------------------------------------------------------ */
+
+const OVERLAY_SELECTOR =
+  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]';
+const ACTIVATOR_SELECTOR =
+  'button, a[href], summary, input, select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]';
+const TYPING_SELECTOR =
+  'input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="textbox"], [role="combobox"], [role="searchbox"]';
+
+function matchesSelector(target: EventTarget | null, selector: string) {
+  return target instanceof Element ? Boolean(target.closest(selector)) : false;
+}
+
+type ShortcutOptions = {
+  hasRows: boolean;
+  canClear: boolean;
+  canOpen: boolean;
+  canRetry: boolean;
+  canStart: boolean;
+  canStop: boolean;
+  onAction: (action: QueueShortcutAction) => void;
+};
+
+function useQueueShortcuts(options: ShortcutOptions) {
+  const latest = useRef(options);
+  useEffect(() => {
+    latest.current = options;
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const current = latest.current;
+      const action = resolveQueueShortcut(
+        {
+          key: event.key,
+          modifier: event.metaKey || event.ctrlKey || event.altKey,
+          composing: event.isComposing || event.keyCode === 229,
+          repeat: event.repeat,
+          editing: matchesSelector(event.target, TYPING_SELECTOR),
+          overlayOpen: Boolean(document.querySelector(OVERLAY_SELECTOR)),
+          nativeActivator: matchesSelector(event.target, ACTIVATOR_SELECTOR),
+        },
+        current,
+      );
+      if (!action) return;
+      event.preventDefault();
+      current.onAction(action);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line2 bg-bg2 px-1.5 font-mono text-[10.5px] font-medium leading-none text-ink">
+      {children}
+    </kbd>
+  );
+}
+
+const SHORTCUT_ITEMS = {
+  idle: [
+    { keys: ["S"], label: "Start research on queued leads" },
+    { keys: ["?"], label: "Show keyboard shortcuts" },
+  ],
+  active: [
+    { keys: ["J", "K", "↑", "↓"], label: "Move between rows" },
+    { keys: ["Enter", "O"], label: "Open the selected lead's brief" },
+    { keys: ["R"], label: "Retry the selected lead, or the first one needing attention" },
+    { keys: ["S"], label: "Start research on waiting leads" },
+    { keys: ["X"], label: "Stop the active run" },
+    { keys: ["Esc"], label: "Clear the selected row" },
+    { keys: ["?"], label: "Show keyboard shortcuts" },
+  ],
+} as const;
+
+function ShortcutsButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      className="h-8 gap-1.5 px-2.5 text-inkmuted hover:text-ink"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      aria-keyshortcuts="?"
+    >
+      <Keyboard className="size-3.5" aria-hidden="true" />
+      Shortcuts
+      <Kbd>?</Kbd>
+    </Button>
+  );
+}
+
+function QueueShortcutsDialog({
+  open,
+  onOpenChange,
+  scope,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  scope: "idle" | "active";
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[460px] border-line bg-popover text-ink">
+        <DialogHeader>
+          <DialogTitle className="text-ink">Research queue shortcuts</DialogTitle>
+          <DialogDescription className="text-pretty leading-relaxed text-inkmuted">
+            Shortcuts work while the Queue tab is open. They pause while you type in a field or another dialog is open.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-bg2/40">
+          {SHORTCUT_ITEMS[scope].map((item) => (
+            <li key={item.label} className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+              <span className="text-pretty text-sm text-ink">{item.label}</span>
+              <span className="flex flex-none items-center gap-1">
+                {item.keys.map((key) => (
+                  <Kbd key={key}>{key}</Kbd>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type RowNav = {
+  cursor: string | null;
+  registerRow: (id: string, el: HTMLLIElement | null) => void;
+  onActivateRow: (id: string) => void;
+};
 
 /* ------------------------------------------------------------------ */
 /* Summary strip shown above the campaign tabs                         */
@@ -172,7 +312,23 @@ function IdleQueue({
   onStart: () => void;
   onAddLeads: () => void;
 }) {
+  const [helpOpen, setHelpOpen] = useState(false);
   const leads = `${pendingCount} ${pendingCount === 1 ? "lead" : "leads"}`;
+  const canStart = canManage && pendingCount > 0 && !starting;
+
+  useQueueShortcuts({
+    hasRows: false,
+    canClear: false,
+    canOpen: false,
+    canRetry: false,
+    canStart,
+    canStop: false,
+    onAction: (action) => {
+      if (action === "help") setHelpOpen(true);
+      else if (action === "start") onStart();
+    },
+  });
+
   return (
     <section aria-label="Research queue" className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-6">
@@ -189,17 +345,21 @@ function IdleQueue({
               : "Only workspace admins can start research. Leads queued by an admin appear here with live progress."}
           </p>
         </div>
-        {canManage && (pendingCount > 0 ? (
-          <Button onClick={onStart} disabled={starting}>
-            {starting ? <Loader2 className="size-4 animate-spin" /> : <BrainCircuit className="size-4" aria-hidden="true" />}
-            {starting ? "Starting…" : `Research ${leads}`}
-          </Button>
-        ) : (
-          <Button variant="outline" className="border-line2" onClick={onAddLeads}>
-            <Plus className="size-4" aria-hidden="true" /> Add leads
-          </Button>
-        ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage && (pendingCount > 0 ? (
+            <Button onClick={onStart} disabled={starting} aria-keyshortcuts="S">
+              {starting ? <Loader2 className="size-4 animate-spin" /> : <BrainCircuit className="size-4" aria-hidden="true" />}
+              {starting ? "Starting…" : `Research ${leads}`}
+            </Button>
+          ) : (
+            <Button variant="outline" className="border-line2" onClick={onAddLeads}>
+              <Plus className="size-4" aria-hidden="true" /> Add leads
+            </Button>
+          ))}
+          <ShortcutsButton onClick={() => setHelpOpen(true)} />
+        </div>
       </div>
+      <QueueShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} scope="idle" />
     </section>
   );
 }
@@ -220,6 +380,10 @@ function ActiveQueue({
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [retryError, setRetryError] = useState<{ jobId: string; message: string } | null>(null);
   const [showAllDone, setShowAllDone] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const rowEls = useRef(new Map<string, HTMLLIElement>());
+  const focusOnCursorRef = useRef(false);
   const ticking = view.active || view.counts.retrying > 0;
   const now = useTick(ticking);
 
@@ -242,6 +406,92 @@ function ActiveQueue({
   const doneHidden = !showAllDone && view.done.length > 6 ? view.done.length - 6 : 0;
   const doneRows = doneHidden ? view.done.slice(0, 6) : view.done;
 
+  const navigableRows = view.phase === "search" ? [] : [...view.now, ...view.next, ...view.blocked, ...view.stopped, ...doneRows];
+  const cursorRow = cursor ? navigableRows.find((row) => row.id === cursor) ?? null : null;
+  const openableRow = cursorRow && view.phase === "research" && onOpenProspect ? cursorRow : null;
+  const retryTarget =
+    cursorRow && canRetry && (cursorRow.state === "attention" || cursorRow.state === "retrying")
+      ? cursorRow
+      : view.blocked.find((row) => row.state === "attention" || row.state === "retrying") ?? null;
+
+  const registerRow = useCallback((id: string, el: HTMLLIElement | null) => {
+    if (el) rowEls.current.set(id, el);
+    else rowEls.current.delete(id);
+  }, []);
+
+  useEffect(() => {
+    if (!cursor || !focusOnCursorRef.current) return;
+    focusOnCursorRef.current = false;
+    const el = rowEls.current.get(cursor);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
+
+  function moveCursor(step: number) {
+    if (navigableRows.length === 0) return;
+    const index = cursorRow ? navigableRows.indexOf(cursorRow) : -1;
+    const nextIndex =
+      index < 0
+        ? step > 0 ? 0 : navigableRows.length - 1
+        : Math.max(0, Math.min(navigableRows.length - 1, index + step));
+    const next = navigableRows[nextIndex];
+    if (next.id === cursor) {
+      rowEls.current.get(next.id)?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    focusOnCursorRef.current = true;
+    setCursor(next.id);
+  }
+
+  function clearCursor() {
+    if (!cursor) return;
+    const el = rowEls.current.get(cursor);
+    if (el && el.contains(document.activeElement) && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setCursor(null);
+  }
+
+  useQueueShortcuts({
+    hasRows: navigableRows.length > 0,
+    canClear: Boolean(cursor),
+    canOpen: Boolean(openableRow),
+    canRetry: canRetry && retryingId === null && Boolean(retryTarget),
+    canStart: canManage && !view.active && pendingCount > 0 && !starting,
+    canStop: view.active && canManage && !stopping,
+    onAction: (action) => {
+      switch (action) {
+        case "help":
+          setHelpOpen(true);
+          break;
+        case "clear":
+          clearCursor();
+          break;
+        case "next":
+          moveCursor(1);
+          break;
+        case "prev":
+          moveCursor(-1);
+          break;
+        case "open":
+          if (openableRow) onOpenProspect?.(openableRow.id);
+          break;
+        case "retry":
+          if (retryTarget && retryingId === null) retry(retryTarget);
+          break;
+        case "start":
+          onStart();
+          break;
+        case "stop":
+          onStop();
+          break;
+      }
+    },
+  });
+
+  const nav: RowNav = { cursor: cursorRow?.id ?? null, registerRow, onActivateRow: setCursor };
+
   return (
     <section aria-label="Research queue" className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 px-5 pb-4 pt-5">
@@ -255,17 +505,18 @@ function ActiveQueue({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!view.active && canManage && pendingCount > 0 && (
-            <Button size="sm" onClick={onStart} disabled={starting}>
+            <Button size="sm" onClick={onStart} disabled={starting} aria-keyshortcuts="S">
               {starting ? <Loader2 className="size-3.5 animate-spin" /> : <BrainCircuit className="size-3.5" aria-hidden="true" />}
               {starting ? "Starting…" : `Research ${pendingCount} waiting`}
             </Button>
           )}
           {view.active && canManage && (
-            <Button variant="outline" size="sm" className="border-line2" onClick={onStop} disabled={stopping}>
+            <Button variant="outline" size="sm" className="border-line2" onClick={onStop} disabled={stopping} aria-keyshortcuts="X">
               {stopping ? <Loader2 className="size-3.5 animate-spin" /> : <CircleStop className="size-3.5" aria-hidden="true" />}
               {stopping ? "Stopping…" : "Stop run"}
             </Button>
           )}
+          <ShortcutsButton onClick={() => setHelpOpen(true)} />
         </div>
       </header>
 
@@ -285,21 +536,22 @@ function ActiveQueue({
           <QueueMeter view={view} />
           <div className="border-t border-line">
             {view.now.length > 0 && (
-              <QueueSection title="In progress" rows={view.now} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
+              <QueueSection title="In progress" rows={view.now} nav={nav} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
             )}
             {view.next.length > 0 && (
-              <QueueSection title="Up next" hint="In queue order" rows={view.next} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
+              <QueueSection title="Up next" hint="In queue order" rows={view.next} nav={nav} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
             )}
             {view.blocked.length > 0 && (
-              <QueueSection title="Needs attention" tone="warning" rows={view.blocked} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
+              <QueueSection title="Needs attention" tone="warning" rows={view.blocked} nav={nav} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
             )}
             {view.stopped.length > 0 && (
-              <QueueSection title="Stopped" rows={view.stopped} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
+              <QueueSection title="Stopped" rows={view.stopped} nav={nav} jobStatus={job.status} phase={view.phase} now={now} canRetry={canRetry} retryingId={retryingId} onRetry={retry} onOpenProspect={onOpenProspect} />
             )}
             {view.done.length > 0 && (
               <QueueSection
                 title="Saved"
                 rows={doneRows}
+                nav={nav}
                 jobStatus={job.status}
                 phase={view.phase}
                 now={now}
@@ -319,6 +571,8 @@ function ActiveQueue({
           </div>
         </>
       )}
+
+      <QueueShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} scope="active" />
 
       <footer className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line bg-bg2/60 px-5 py-3 text-xs text-inkmuted">
         <span>{view.active ? "Research continues in the background — you can leave this page." : "Completed results are saved and stay available in Prospects."}</span>
@@ -372,6 +626,7 @@ function QueueSection({
   hint,
   tone,
   rows,
+  nav,
   jobStatus,
   phase,
   now,
@@ -385,6 +640,7 @@ function QueueSection({
   hint?: string;
   tone?: "warning";
   rows: QueueRow[];
+  nav: RowNav;
   jobStatus: string;
   phase: string;
   now: number;
@@ -408,6 +664,9 @@ function QueueSection({
           <QueueRowItem
             key={row.id}
             row={row}
+            active={nav.cursor === row.id}
+            registerRow={nav.registerRow}
+            onActivate={() => nav.onActivateRow(row.id)}
             jobStatus={jobStatus}
             phase={phase}
             now={now}
@@ -445,6 +704,9 @@ const ROW_STATUS_COLOR: Record<QueueRowState, string> = {
 
 function QueueRowItem({
   row,
+  active,
+  registerRow,
+  onActivate,
   jobStatus,
   phase,
   now,
@@ -455,6 +717,9 @@ function QueueRowItem({
   onOpenProspect,
 }: {
   row: QueueRow;
+  active: boolean;
+  registerRow: (id: string, el: HTMLLIElement | null) => void;
+  onActivate: () => void;
   jobStatus: string;
   phase: string;
   now: number;
@@ -476,7 +741,16 @@ function QueueRowItem({
   const showRetry = canRetry && jobStatus !== "cancelled" && (row.state === "attention" || row.state === "retrying");
 
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3", row.state === "running" && "bg-goldsoft/40")}>
+    <li
+      ref={(el) => registerRow(row.id, el)}
+      tabIndex={-1}
+      onFocus={onActivate}
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 outline-none transition-colors",
+        active ? "bg-bg2 shadow-[inset_3px_0_0_0_var(--gold)]" : row.state === "running" && "bg-goldsoft/40",
+      )}
+    >
       <StateNode state={row.state} position={row.position} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
