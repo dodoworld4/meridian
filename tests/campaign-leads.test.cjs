@@ -100,6 +100,55 @@ test("does not infer an employer from an unrelated publisher", () => {
   assert.equal(result.people.length, 0);
 });
 
+test("discovery queries use the buyer's offer, signals, pains and recent activity", () => {
+  const leads = load("campaign-leads", { "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
+    "./research/web-search": {}, "./ai": {} });
+  const buyer = { ...icp, targetIndustries: ["dental clinics"], targetRegions: ["Texas"], targetTitles: ["Office Manager"],
+    buyingSignals: ["Opened a second location (press release)"], painPoints: ["No-shows waste 20% of chair time"],
+    productSummary: "Automated patient recall software" };
+  const queries = leads.leadSearchQueries(buyer);
+  assert.ok(queries.length >= 4);
+  assert.ok(queries.some(q => /dental clinics/i.test(q)));
+  assert.ok(queries.some(q => /office manager/i.test(q)));
+  assert.ok(queries.some(q => /second location|no-shows|patient recall/i.test(q)));
+  assert.ok(queries.some(q => q.includes(String(new Date().getUTCFullYear()))));
+  assert.ok(queries.every(q => q.length <= 300));
+});
+
+test("discovery searches recent activity sources but leaves role pages undated", async () => {
+  const seen = [];
+  const leads = load("campaign-leads", {
+    "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
+    "./research/web-search": { webSearch: async (query, options) => { seen.push({ query, options }); return []; } },
+    "./ai": { verifyPublicEmail: async () => null, discoveryJson: async () => null },
+  });
+  await leads.sourceCampaignLeads(icp, 10, new Set(), new Headers());
+  assert.ok(seen.length >= 4);
+  assert.ok(seen.some(entry => entry.options.recencyDays === 240));
+  assert.ok(seen.some(entry => !entry.options.recencyDays));
+  assert.ok(seen.every(entry => entry.options.prospect?.icp));
+});
+
+test("ranks recent, well-supported leads ahead of stale or uncertain ones", async () => {
+  const hits = [
+    { name: "Northwind Labs team", snippet: "Northwind Labs' VP Sales Jordan Blake manages the revenue team.",
+      url: "https://northwindlabs.com/team", host: "northwindlabs.com", date: "2021-01-05" },
+    { name: "Brightline Robotics news", snippet: "Brightline Robotics' VP Sales Casey Reed is building an outbound team after a Series A.",
+      url: "https://brightlinerobotics.com/news", host: "brightlinerobotics.com", date: new Date(Date.now() - 5 * 86400000).toISOString() },
+  ];
+  const leads = load("campaign-leads", {
+    "server-only": {}, "./research/urls": urls, "./lead-evidence": evidence,
+    "./research/web-search": { webSearch: async () => hits },
+    "./ai": { verifyPublicEmail: async () => null, discoveryJson: async () => ({ accounts: [], people: [
+      { name: "Jordan Blake", title: "VP Sales", company: "Northwind Labs", refs: [0], reason: "Fits", fit: "uncertain" },
+      { name: "Casey Reed", title: "VP Sales", company: "Brightline Robotics", refs: [1], reason: "Recently hired AEs", fit: "supported" },
+    ] }) },
+  });
+  const result = await leads.sourceCampaignLeads(icp, 10, new Set(), new Headers());
+  assert.deepEqual(result.map(row => row.name), ["Casey Reed", "Jordan Blake"]);
+  assert.match(result[0].whyMatch, /Recent public source/);
+});
+
 test("website campaign descriptions retain the reviewed ICP and do not duplicate it on edits", () => {
   const intelligence = load("campaign-intelligence");
   const { campaignDescription } = load("campaign-description", { "./campaign-intelligence": intelligence });

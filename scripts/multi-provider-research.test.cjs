@@ -307,6 +307,19 @@ test("news fan-out sends date and category to Exa, Brave news and Tavily",async 
   assert.equal(requests.tavily.topic,"news");
 });
 
+test("discovery search queries every enabled provider instead of stopping at the first", async () => {
+  const called = new Set();
+  const { load } = harness(async (url, init) => {
+    const address = new URL(url);
+    const provider = names.find(name => address.host.includes(name));
+    called.add(provider);
+    return responseFor(provider, init);
+  }, keys);
+  const hits = await load("web-search").webSearch("dental clinics Texas hiring 2026", { task: "discovery" });
+  assert.ok(hits.length);
+  assert.deepEqual([...called].sort(), ["brave", "exa", "tavily"]);
+});
+
 test("a slow provider cannot suppress a healthy search or hold the worker",async () => {
   const {load} = harness(async (url,init)=>new URL(url).hostname.includes("exa") ? new Promise(()=>{}) : responseFor("brave",init));
   load("settings").researchSettings.timeoutMs = 50;

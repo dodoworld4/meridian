@@ -340,7 +340,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                   {prospect.email && (
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <MetaItem icon={<Mail className="h-3 w-3" />} label="Email" value={prospect.email} />
-                      <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />
+                      {publicEmailSource(prospect.notes) && <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />}
                     </div>
                   )}
                   {prospect.phone && <MetaItem icon={<PhoneCall className="h-3 w-3" />} label="Phone" value={prospect.phone} />}

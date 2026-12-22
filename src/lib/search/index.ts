@@ -36,10 +36,9 @@ export async function searchSources(prospect: ResearchProspectInput, options: Se
     }
     if (!useful()) await wave("tavily");
   } else if (task === "discovery") {
-    for (const source of ["exa", "brave", "tavily"] as const) {
-      await wave(source);
-      if (useful() >= 5) break;
-    }
+    // Lead discovery fans out across every configured provider at once so one
+    // index's popular results cannot crowd out the rest of the accessible web.
+    await wave("exa", "brave", "tavily");
     if (site) await wave("firecrawl");
   } else if (task === "research") {
     await wave("exa", "brave", "tavily");

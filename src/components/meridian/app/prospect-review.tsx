@@ -2,9 +2,9 @@
 
 import { EvidenceText } from "@/components/meridian/evidence-text";
 import { useId, useRef } from "react";
-import { ArrowUpRight, Bookmark, FileText, Link2, Search, Users } from "lucide-react";
+import { ArrowUpRight, Bookmark, FileText, Link2, Mail, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ConstraintCheckNote, ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
+import { ConstraintCheckNote, PublicEmailChip, ScoreChip, StatusBadge, publicEmailSource } from "@/components/meridian/app/ui-bits";
 import { BriefEmailEditor } from "./brief-email-editor";
 import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
@@ -52,6 +52,7 @@ export default function ProspectReview({ prospect, loading, researching, saving,
   const profile = safePublicUrl(prospect.linkedinUrl);
   const website = safePublicUrl(prospect.website);
   const importSource = safePublicUrl(prospect.sourceUrl);
+  const emailSource = publicEmailSource(prospect.notes);
   const sources = (Array.isArray(brief?.sources) ? brief.sources : []).flatMap((source) => {
     const url = safePublicUrl(source?.url);
     return url ? [{ url, title: textValue(source.title), host: textValue(source.host), date: textValue(source.date), snippet: textValue(source.snippet) }] : [];
@@ -77,6 +78,13 @@ export default function ProspectReview({ prospect, loading, researching, saving,
           {profile && <a href={profile} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold underline underline-offset-4">Professional profile <ArrowUpRight size={13} aria-hidden /></a>}
           {website && <a href={website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold underline underline-offset-4">Company site <ArrowUpRight size={13} aria-hidden /></a>}
         </div>
+        {prospect.email && (
+          <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-inkmuted">
+            <Mail size={14} className="shrink-0 text-gold" aria-hidden />
+            <span className="break-all">{prospect.email}</span>
+            {emailSource && <PublicEmailChip sourceHost={emailSource} />}
+          </p>
+        )}
         <ProspectTracking key={prospect.id} prospect={prospect} disabled={saving} onUpdate={onUpdate} />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={researching} onClick={onResearch}><Search size={14} aria-hidden />{researching ? "Researching…" : brief ? "Refresh research" : "Research prospect"}</Button>
