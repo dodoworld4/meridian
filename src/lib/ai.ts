@@ -647,19 +647,19 @@ The supplied RECENT SIGNAL is the only event you may present as a current trigge
 Return ONLY valid JSON exactly matching:
 {
   "score": 0-85 integer for fit, decision-maker relevance and evidence quality,
-  "scoreReasoning": "2-3 sentences explaining the strongest fit factors, the verified buying trigger (or that none was found), and any important evidence gaps. Clearly distinguish facts from inference.",
-  "whyCallNow": "2-3 sentences naming the strongest verified trigger, or an empty string when no reason to call now is verified",
+  "scoreReasoning": "One short sentence explaining role and account fit and any important evidence gap. Distinguish facts from inference.",
+  "whyCallNow": "Two short sentences explaining why this person is relevant to the seller, with a dated verified trigger if available. Say when no recent trigger is confirmed.",
   "urgency": "high" | "medium" | "low",
   "intentHook": "ONE sentence — the sharpest intent hook for this specific lead, e.g. 'Just closed a $12M Series B and is hiring 3 AEs this month'. This is the concrete event or observation the whole outreach hangs on. Never generic.",
   "callOpeners": [{"type": "signal-based" | "insight" | "direct", "text": "..."}] (exactly 3, each 1-3 sentences, natural spoken language referencing the prospect's world and their trigger),
-  "pitchAngle": "3-4 sentences: how to position the seller's product to THIS prospect specifically — connect their trigger to the pain it will cause and the outcome the product delivers",
+  "pitchAngle": "One or two sentences connecting the seller’s offer to a plausible outcome for this role. Frame unverified needs as hypotheses.",
   "icebreakers": ["3 short conversation starters referencing location, background, company news or shared context"],
   "triggerEvents": ["0-4 concrete events found in results (funding, hiring, expansion, leadership change, product launch) — each phrased with its source"],
   "accountFacts": ["0-6 verified facts about the company: what they do, size, markets, tech, recent moves"],
   "objections": [{"objection": "likely objection from this prospect", "response": "how to handle it"}] (exactly 3),
   "emailDraft": {"subject": "short personalized subject referencing their specific trigger or world (no clickbait, under 9 words)", "body": "60-110 word cold email that OPENS with their specific trigger or intentHook, connects it to a pain THIS prospect will feel, positions the product's outcome in one line, ends with a low-friction CTA tied to the trigger. No fluff, no 'I hope this finds you well', no generic value talk."},
   "linkedinDraft": "40-70 word LinkedIn connection message referencing their trigger",
-  "bestTimeToCall": "practical suggested time window, with a local timezone if established by evidence",
+  "bestTimeToCall": "Give a practical suggested business hours window in the verified local time zone when known. State uncertainty and avoid claiming availability.",
   "questionsToAsk": ["3-4 open-ended discovery questions tied to the pitch and the prospect's verified context"],
   "nextSteps": ["3-4 concrete steps for the SDR"]
 }

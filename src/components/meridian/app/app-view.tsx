@@ -475,10 +475,10 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
   const current = campaigns?.find(campaign => campaign.status === "active");
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
-      <header className="workspace-enter flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold tracking-tight text-ink">
+    <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-8">
+      <header className="workspace-enter relative overflow-hidden rounded-3xl border border-line bg-panel p-6 shadow-sm sm:p-8">
+        <div className="relative min-w-0"><p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gold">Workspace overview</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             {greeting}, {firstName}.
           </h1>
           <p className="mt-1.5 text-sm text-inkmuted">
@@ -486,7 +486,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
             {" "}· Track campaigns and pick up prospect research.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="relative mt-4 flex flex-wrap items-center gap-2">
           {current && (
             <Button variant="outline" className="bg-panel" onClick={() => navigate(`#/app/campaigns/${current.id}`)}>
               <span className="max-w-[220px] truncate">Continue {current.name}</span>
@@ -498,11 +498,11 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
 
       <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
 
-      {/* Pipeline analytics */}
-      {stats && <PipelineAnalytics stats={stats} />}
+
 
       {/* Quick actions */}
-      <div className="workspace-stagger mt-6 grid gap-3 sm:grid-cols-3">
+      <h2 className="mt-8 text-lg font-semibold tracking-tight">Quick actions</h2>
+      <div className="workspace-stagger mt-3 grid gap-3 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => navigate("#/app/new")}
@@ -534,6 +534,8 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
           <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-inkfaint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </button>
       </div>
+
+      {stats && <PipelineAnalytics stats={stats} />}
 
       {/* Plan usage */}
       {plan && stats && (
