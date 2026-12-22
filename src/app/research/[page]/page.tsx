@@ -9,6 +9,7 @@ import { MethodExplorer } from "@/components/meridian/landing/voiceos/method-exp
 import { SalesForm } from "@/components/meridian/landing/voiceos/sales-form";
 import { ManagedForm } from "@/components/meridian/landing/voiceos/managed-form";
 import HashScroll from "@/components/meridian/landing/voiceos/hash-scroll";
+import { PricingTable } from "@/components/meridian/landing/voiceos/pricing-table";
 
 /* Each page carries its own accent color — set as --page-accent on the
    page wrapper and picked up by the chrome, CTAs and section highlights. */
@@ -61,14 +62,14 @@ const pages = {
   pricing: {
     accent: "#4F46E5",
     title: "Plans for your research workflow",
-    description: "Start with a seven day trial or choose a plan for your individual or shared workspace.",
+    description: "Start with a seven-day free trial, then choose the plan that matches how many briefs your team researches each month.",
     sections: [
       ["Research briefs", "One brief covers one lead. Researching the same lead again uses another brief. Imports and discovery do not consume briefs."],
-      ["Shared workspaces", "Team and Enterprise accounts can share campaigns and assign leads. Members can update their assigned leads and log activity."],
-      ["Plan activation", "Meridian activates paid plans after payment is confirmed. Existing campaigns remain viewable when a plan expires."],
+      ["Shared workspaces", "Team, Scale and Enterprise accounts can share campaigns and assign leads. Members can update their assigned leads and log activity."],
+      ["Plan activation", "Online checkout is not open yet: choose a plan to request access and Meridian activates paid plans after payment is confirmed. Existing campaigns remain viewable when a plan or trial ends."],
     ],
     details: [
-      ["Billing notes", ["Monthly and annual billing available — annual gets 2 months free", "Prices in USD, per workspace", "Upgrade or cancel at any time", "Briefs reset monthly and do not roll over"]],
+      ["Billing notes", ["Annual billing is 12 months for the price of 10 (2 months free)", "Prices in USD, per workspace", "Request a plan change at any time", "Briefs reset monthly and do not roll over"]],
       ["What every plan includes", ["Source-linked research briefs", "ICP ranking scored by fit and buying signals", "Draft first email per prospect", "Import from CSV, Excel, Apollo or Lusha"]],
     ],
   },
@@ -89,12 +90,6 @@ const pages = {
   },
 } as const;
 
-const plans = [
-  { name: "Trial", price: "Free", detail: "7 days", features: ["1 user", "1 active campaign", "20 research briefs"], featured: false },
-  { name: "Solo", price: "$29", detail: "/ month", features: ["1 user", "3 active campaigns", "200 briefs per month"], featured: false },
-  { name: "Team", price: "$79", detail: "/ month", features: ["3 users including admin", "10 active campaigns", "750 shared briefs per month"], featured: true },
-  { name: "Enterprise", price: "Custom", detail: "", features: ["Custom users, campaigns and briefs", "Account level controls", "Contact sales for terms"], featured: false },
-];
 
 type PageKey = keyof typeof pages;
 function isPageKey(value: string): value is PageKey {
@@ -128,7 +123,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
       : page === "managed"
         ? { label: "See how it works", href: "/research/method" }
         : page === "pricing"
-          ? { label: "Contact sales", href: "#sales-form" }
+          ? { label: "Talk to us", href: "/contact" }
           : { label: "Read the method", href: "/research/method" };
 
   return (
@@ -183,49 +178,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
         {page === "method" && <MethodExplorer />}
         {page === "pricing" && (
           <section id="plans" aria-label="Plans" className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {plans.map((plan) => (
-                <div
-                  key={plan.name}
-                  className={`flex flex-col rounded-3xl p-7 ${
-                    plan.featured
-                      ? "vos-shadow-lift"
-                      : "vos-shadow-soft bg-white"
-                  }`}
-                  style={plan.featured ? { background: `${accent}0f`, border: `1px solid ${accent}40` } : undefined}
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[16px] font-semibold text-[#0a0a0a]">{plan.name}</h3>
-                    {plan.featured && (
-                      <span className="rounded-full px-3 py-1 font-mono text-[11px] text-white" style={{ background: accent }}>
-                        POPULAR
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-5 text-[40px] font-semibold leading-none tracking-tight text-[#0a0a0a]">
-                    {plan.price}
-                    {plan.detail && <span className="ml-1 text-[15px] font-normal text-[#6b7280]">{plan.detail}</span>}
-                  </p>
-                  <ul className="mt-6 space-y-2.5 text-[14px] leading-relaxed text-[#4b5563]">
-                    {plan.features.map((f) => <li key={f}>{f}</li>)}
-                  </ul>
-                  <Link
-                    href={plan.name === "Enterprise" ? "#sales-form" : "/#/signup"}
-                    className={`mt-7 inline-flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-medium transition-all duration-200 ${
-                      plan.featured
-                        ? "text-white hover:-translate-y-px"
-                        : "border border-[#e5e7eb] text-[#0a0a0a] hover:border-[#c9ced6]"
-                    }`}
-                    style={plan.featured ? { background: accent, boxShadow: `0 8px 20px ${accent}59` } : undefined}
-                  >
-                    {plan.name === "Enterprise" ? "Talk to us" : plan.name === "Trial" ? "Start trial" : "Choose " + plan.name}
-                  </Link>
-                </div>
-              ))}
-            </div>
-            <p className="mt-6 text-center font-mono text-[12px] text-[#8a94a3]">
-              Monthly and annual billing available — annual gets 2 months free.
-            </p>
+            <PricingTable surface="pricing" />
           </section>
         )}
 

@@ -27,7 +27,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Plans, orders, and payments</h2>
-        <p>Plan limits and managed research deliverables are described in the offer you select. Before paying, review the price, currency, any applicable renewal terms, and any cancellation or refund conditions presented with the offer. For questions about an order, cancellation, or refund, email <a href={`mailto:${legalContact}`}>{legalContact}</a> with your order reference. These terms preserve any rights you have under applicable law.</p>
+        <p>Plan limits and managed research deliverables are described in the offer you select. Before paying, review the price, currency, any applicable renewal terms, and any cancellation or refund conditions presented with the offer. For questions about an order, cancellation, or refund, use the <a href={legalContact}>contact form</a> with your order reference. These terms preserve any rights you have under applicable law.</p>
       </section>
       <section>
         <h2>Availability and account access</h2>
@@ -35,7 +35,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Contact</h2>
-        <p>For questions about Meridian or these terms, email <a href={`mailto:${legalContact}`}>{legalContact}</a>.</p>
+        <p>For questions about Meridian or these terms, use the <a href={legalContact}>contact form</a>.</p>
       </section>
     </LegalPage>
   );

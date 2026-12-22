@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ArrowUpRight, Bookmark, ChevronRight, Search } from "lucide-react";
 import { api, type ProspectDto } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ function subscribeToLayout(callback: () => void) {
   return () => media.removeEventListener("change", callback);
 }
 
-export default function ProspectsWorkspace({ navigate }: { navigate: (hash: string) => void }) {
+export default function ProspectsWorkspace({ navigate, initialProspectId }: { navigate: (hash: string) => void; initialProspectId?: string | null }) {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [campaign, setCampaign] = useState("");
@@ -41,6 +41,13 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
   const [listError, setListError] = useState("");
   const [reviewError, setReviewError] = useState("");
   const wide = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(wideLayout).matches, () => false);
+  const autoOpened = useRef(false);
+
+  useEffect(() => {
+    if (!initialProspectId || autoOpened.current) return;
+    autoOpened.current = true;
+    void openProspect(initialProspectId);
+  }, [initialProspectId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -216,8 +223,18 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
               </ul>
             ) : (
               <div className="p-6">
-                <p className="font-medium text-ink">{campaign || query || filter !== "all" ? "No matches for these filters" : "Your prospect list is empty"}</p>
-                {!campaign && !query && filter === "all" && <Button className="mt-3" onClick={() => navigate("#/app/campaigns")}>Open campaigns</Button>}
+                {campaign || query || filter !== "all" ? (
+                  <div>
+                    <p className="font-medium text-ink">No matches for these filters</p>
+                    <Button variant="outline" className="mt-3" onClick={() => { setQuery(""); setInput(""); setCampaign(""); setFilter("all"); setPage(1); }}>Clear filters</Button>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="font-medium text-ink">Your prospect list is empty</p>
+                    <p className="mt-1 text-sm text-inkmuted">Create a campaign and add prospects — the best calls to make will appear here with their briefs.</p>
+                    <Button className="mt-3" onClick={() => navigate("#/app/new")}>Create a campaign</Button>
+                  </div>
+                )}
               </div>
             ))}
           {data && <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-inkmuted">

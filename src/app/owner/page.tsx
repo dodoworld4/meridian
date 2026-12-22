@@ -1,11 +1,13 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OwnerPilotResults } from "@/components/meridian/app/pilot-results-view";
+import { OwnerUnitEconomics, OwnerFunnel } from "@/components/meridian/app/owner-economics";
+import { ACCOUNT_PLAN_IDS, type AccountPlan } from "@/lib/entitlements";
 
 type User = { id: string; email: string; name: string | null; company: string | null; plan: string; blockedAt: string | null; isDemo: boolean; createdAt: string;
   payments: { amount: number; provider: string; reference: string; createdAt: string }[] };
 type Lead = { id: string; firstName: string; lastName: string; email: string; company: string; jobTitle: string; salesTeamSize: string | null; status: string; createdAt: string };
-type Account = { id: string; plan: string; trialEndsAt: string; planExpiresAt: string | null; enterpriseBriefLimit: number | null; enterpriseCampaignLimit: number | null; enterpriseSeatLimit: number | null; users: { id: string; email: string; name: string | null }[]; usage: { briefs: number; month: string }[] };
+type Account = { id: string; plan: string; pilot: boolean; trialEndsAt: string; planExpiresAt: string | null; enterpriseBriefLimit: number | null; enterpriseCampaignLimit: number | null; enterpriseSeatLimit: number | null; users: { id: string; email: string; name: string | null }[]; usage: { briefs: number; month: string; costMicros?: number }[]; planRequests?: { id: string; plan: string; cycle: string; status: string; createdAt: string }[] };
 type SalesRequest = { id: string; name: string; email: string; company: string; teamSize: number; message: string; createdAt: string };
 
 const day = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -26,7 +28,7 @@ export default function OwnerPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [salesRequests, setSalesRequests] = useState<SalesRequest[]>([]);
-  const [tab, setTab] = useState<"users" | "waitlist" | "plans" | "sales" | "pilot">("users");
+  const [tab, setTab] = useState<"users" | "waitlist" | "plans" | "sales" | "pilot" | "economics" | "funnel">("users");
   const [q, setQ] = useState("");
   const [period, setPeriod] = useState<"all" | "new" | "existing">("all");
   const [state, setState] = useState<"loading" | "ok" | "denied" | "error">("loading");
@@ -52,9 +54,9 @@ export default function OwnerPage() {
     return () => controller.abort();
   }, [readOwnerDashboard]);
 
-  async function setAccountPlan(account: Account, plan: "trial" | "solo" | "team" | "enterprise" | "unlimited") {
+  async function setAccountPlan(account: Account, plan: AccountPlan) {
     const expiry = plan === "trial" || plan === "unlimited" ? null : window.prompt(`Expiry date for ${plan} (YYYY-MM-DD). Activate only after payment is confirmed.`, new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
-    if (plan !== "trial" && plan !== "unlimited" && !expiry) return;
+    if (plan !== "trial" && plan !== "unlimited" && !expiry) return false;
     const enterpriseBriefLimit = plan === "enterprise" ? Number(window.prompt("Monthly brief limit:", "1000")) : null;
     const enterpriseCampaignLimit = plan === "enterprise" ? Number(window.prompt("Active campaign limit:", "20")) : null;
     const enterpriseSeatLimit = plan === "enterprise" ? Number(window.prompt("User limit including admin:", "5")) : null;
@@ -62,8 +64,37 @@ export default function OwnerPage() {
     setBusy(account.id);
     const res = await fetch(`/api/admin/accounts/${account.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, expiresAt, enterpriseBriefLimit, enterpriseCampaignLimit, enterpriseSeatLimit }) });
     setBusy(null);
-    if (!res.ok) return setNotice((await res.json().catch(() => ({}))).error || "Could not update plan.");
+    if (!res.ok) { setNotice((await res.json().catch(() => ({}))).error || "Could not update plan."); return false; }
     setNotice(`${plan} plan saved for ${account.users[0]?.email || account.id}.`);
+    await load();
+    return true;
+  }
+
+  async function activateRequest(account: Account, request: { id: string; plan: string; cycle: string }) {
+    if (!ACCOUNT_PLAN_IDS.includes(request.plan as AccountPlan) || request.plan === "unlimited") return;
+    const saved = await setAccountPlan(account, request.plan as AccountPlan);
+    if (!saved) return;
+    await fetch(`/api/admin/plan-requests/${request.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "activated" }),
+    }).catch(() => undefined);
+    await load();
+  }
+
+  async function declineRequest(request: { id: string }) {
+    await fetch(`/api/admin/plan-requests/${request.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "declined" }),
+    }).catch(() => undefined);
+    await load();
+  }
+
+  async function togglePilot(account: Account) {
+    setBusy(account.id);
+    const response = await fetch(`/api/admin/accounts/${account.id}/pilot`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pilot: !account.pilot }),
+    });
+    setBusy(null);
+    if (!response.ok) return setNotice("Could not update pilot access.");
+    setNotice(`${account.users[0]?.email || account.id}: pilot results ${account.pilot ? "disabled" : "enabled"}.`);
     await load();
   }
 
@@ -114,17 +145,30 @@ export default function OwnerPage() {
           ))}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-          {(["users", "waitlist", "plans", "sales", "pilot"] as const).map((t) => (
+          {(["users", "waitlist", "plans", "sales", "pilot", "economics", "funnel"] as const).map((t) => (
             <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setQ(""); }} style={{ padding: "8px 14px", borderRadius: 10, border: "1px solid var(--line2)", background: tab === t ? "var(--primary)" : "transparent", color: tab === t ? "#fff" : "var(--ink)" }}>
-              {t === "users" ? "All users" : t === "waitlist" ? "Waitlist" : t === "plans" ? "Account plans" : t === "pilot" ? "Pilot results" : "Sales requests"}
+              {t === "users" ? "All users" : t === "waitlist" ? "Waitlist" : t === "plans" ? "Account plans" : t === "pilot" ? "Pilot results" : t === "economics" ? "Unit economics" : t === "funnel" ? "Funnel" : "Sales requests"}
             </button>
           ))}
         </div>
         {tab === "pilot" && <OwnerPilotResults />}
+        {tab === "economics" && <OwnerUnitEconomics />}
+        {tab === "funnel" && <OwnerFunnel />}
         {tab === "plans" && <section className="grid gap-3">{accounts.map((account) => <div key={account.id} style={{ ...box, padding: 18 }}>
-          <strong>{account.users.map((u) => u.email).join(", ")}</strong>
-          <p className="mt-1 text-sm text-inkmuted">{account.plan} · {account.plan === "unlimited" ? "No expiry" : `expires ${day(account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt || account.trialEndsAt)}`} · recent briefs {account.usage[0]?.briefs ?? 0}</p>
-          <div className="mt-3 flex flex-wrap gap-2">{(["trial", "solo", "team", "enterprise", "unlimited"] as const).map((plan) => <button key={plan} type="button" disabled={busy === account.id} onClick={() => void setAccountPlan(account, plan)} className="rounded-lg border border-line2 px-3 py-1.5 text-sm disabled:opacity-50">Set {plan}</button>)}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <strong>{account.users.map((u) => u.email).join(", ")}</strong>
+            {account.pilot && <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: "var(--goldsoft)", color: "var(--gold)" }}>pilot</span>}
+          </div>
+          <p className="mt-1 text-sm text-inkmuted">{account.plan} · {account.plan === "unlimited" ? "No expiry" : `expires ${day(account.plan === "trial" ? account.trialEndsAt : account.planExpiresAt || account.trialEndsAt)}`} · briefs this month {account.usage[0]?.briefs ?? 0} · cost this month ${(((account.usage[0]?.costMicros ?? 0)) / 1_000_000).toFixed(4)}</p>
+          {(account.planRequests?.length ?? 0) > 0 && <ul className="mt-2 space-y-1 text-sm">{account.planRequests!.map((request) => <li key={request.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-1.5">
+            <span>Requested <strong className="capitalize">{request.plan}</strong> ({request.cycle}) · {day(request.createdAt)}</span>
+            <button type="button" disabled={busy === account.id} onClick={() => void activateRequest(account, request)} className="rounded-md bg-primary px-2.5 py-1 text-xs text-white disabled:opacity-50">Activate</button>
+            <button type="button" disabled={busy === account.id} onClick={() => void declineRequest(request)} className="rounded-md border border-line2 px-2.5 py-1 text-xs disabled:opacity-50">Decline</button>
+          </li>)}</ul>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {ACCOUNT_PLAN_IDS.map((plan) => <button key={plan} type="button" disabled={busy === account.id} onClick={() => void setAccountPlan(account, plan)} className="rounded-lg border border-line2 px-3 py-1.5 text-sm disabled:opacity-50">Set {plan}</button>)}
+            <button type="button" disabled={busy === account.id} onClick={() => void togglePilot(account)} className="rounded-lg border border-line2 px-3 py-1.5 text-sm disabled:opacity-50">{account.pilot ? "Disable pilot results" : "Enable pilot results"}</button>
+          </div>
         </div>)}</section>}
         {tab === "sales" && <section className="grid gap-3">{salesRequests.map((request) => <div key={request.id} style={{ ...box, padding: 18 }}><strong>{request.name} · {request.company}</strong><p className="text-sm text-inkmuted">{request.email} · {request.teamSize} people · {day(request.createdAt)}</p><p className="mt-2 whitespace-pre-wrap">{request.message}</p></div>)}</section>}
         {(tab === "users" || tab === "waitlist") && <><h2 className="mt-5 text-xl font-semibold">{tab === "users" ? "Registered users" : "Waitlist applicants"}</h2>

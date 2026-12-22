@@ -5,6 +5,7 @@ import { setSessionCookie } from "@/lib/auth";
 import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
 import { readPending } from "@/lib/chatgpt-oauth";
 import { logAudit, AUDIT } from "@/lib/audit";
+import { track } from "@/lib/events";
 import { guard } from "@/lib/rate-limit";
 import {
   clearOAuthCookies,
@@ -125,6 +126,8 @@ export async function GET(req: NextRequest) {
       isNew ? "via Google OAuth" : "via Google OAuth",
       req,
     );
+
+    if (isNew) await track("signup", { userId: user.id, accountId: user.accountId, plan: "trial", meta: { method: "google" } });
 
     const res = NextResponse.redirect(intoApp, 302);
     clearOAuthCookies(res);

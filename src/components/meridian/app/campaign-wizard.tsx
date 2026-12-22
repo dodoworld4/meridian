@@ -33,6 +33,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FilterMultiSelect } from "@/components/meridian/app/filter-multi-select";
 import WebsiteIcpCard from "@/components/meridian/app/website-icp-card";
 import type { BuyerIcp } from "@/lib/campaign-intelligence";
+import { readResearchHandoff } from "@/lib/research-handoff";
 import { api, parseLeadFile, rowsToImport, type ParsedFile, type UserDto } from "@/lib/client-api";
 import type { IcpAnalysis as IcpAnalysisLocal } from "@/lib/types";
 import {
@@ -126,6 +127,18 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [launchLog, setLaunchLog] = useState<string[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /* First-run: carry the free research run's buyer brief into the wizard. */
+  const handoffApplied = useRef(false);
+  useEffect(() => {
+    if (handoffApplied.current) return;
+    const handoff = readResearchHandoff();
+    if (!handoff) return;
+    handoffApplied.current = true;
+    setNotes((current) => current || handoff.brief);
+    setName((current) => current || "First prospect search");
+    setUnderstood("Your free research run is filled in below — adjust anything, then create the campaign.");
+  }, []);
 
   const countOptions = [5, 10, 15, 25, 50, 75].filter((n) => n <= plan.aiLeadsPerCampaign);
 
@@ -246,6 +259,24 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
     setParsed((prev) => (prev ? { ...prev, mapping: { ...prev.mapping, [field]: column } } : prev));
   }
 
+  /* Land on the first completed brief once research finishes (only while the
+     user is still looking at this campaign). */
+  async function landOnFirstBrief(id: string) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      try {
+        const { prospects } = await api.getCampaign(id);
+        const ready = prospects.find((prospect) => prospect.briefJson && !prospect.briefPending);
+        if (ready) {
+          if (window.location.hash.startsWith(`#/app/campaigns/${id}`)) navigate(`#/app/prospects?open=${ready.id}`);
+          return;
+        }
+      } catch {
+        return;
+      }
+    }
+  }
+
   async function launch() {
     if (!campaignId) return;
     setLaunching(true);
@@ -269,14 +300,19 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
           setLaunchLog((l) => [...l, `${provider === "apollo" ? "Apollo" : "Lusha"} — ${res.inserted} of ${integrationCount} leads added.${res.warning ? " " + res.warning : ""}`]);
         }
       }
+      let researchQueued = false;
       if (sources.includes("ai")) {
         await api.sourceLeads(campaignId, aiCount, researchAfter);
+        researchQueued = researchAfter;
         setLaunchLog(l => [...l, "Searching for leads in the background."]);
       } else if (researchAfter) {
         await api.researchBatch(campaignId);
+        researchQueued = true;
       }
       setLaunchLog((l) => [...l, "Campaign ready. Opening it now…"]);
-      setTimeout(() => navigate(`#/app/campaigns/${campaignId}`), 700);
+      const campaignToOpen = campaignId;
+      setTimeout(() => navigate(`#/app/campaigns/${campaignToOpen}`), 700);
+      if (researchQueued) void landOnFirstBrief(campaignToOpen);
     } catch (err) {
       setLaunchLog((l) => [...l, `Warning: ${err instanceof Error ? err.message : "a source failed"}`]);
       setLaunchLog((l) => [...l, "Campaign created — you can retry that source from the campaign page."]);
@@ -787,7 +823,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   Only companies with recent active job postings
                 </label>
               )}
-              {!plan.integrations && <p className="text-xs text-destructive">Apollo &amp; Lusha integrations are available on Pro and Scale — upgrade in one click.</p>}
+              {!plan.integrations && <p className="text-xs text-destructive">Apollo &amp; Lusha integrations are available on Solo, Team and Scale — view plans to request access.</p>}
             </div>
           )}
 

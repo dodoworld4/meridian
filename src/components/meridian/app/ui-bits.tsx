@@ -135,7 +135,7 @@ export function StatCard({
 
 /* ---------------- Usage bar ---------------- */
 
-export function UsageBar({ used, limit, label }: { used: number; limit: number; label: string }) {
+export function UsageBar({ used, limit, label, countLabel }: { used: number; limit: number; label: string; countLabel?: string }) {
   const unlimited = limit >= 999;
   const pct = Math.min((used / Math.max(limit, 1)) * 100, 100);
   return (
@@ -143,7 +143,9 @@ export function UsageBar({ used, limit, label }: { used: number; limit: number; 
       <div className="flex items-center justify-between text-xs">
         <span className="text-inkmuted">{label}</span>
         <span className="text-inkfaint tabular-nums">
-          {used} / {unlimited ? "∞" : limit}
+          {countLabel
+            ? `${used} of ${unlimited ? "unlimited" : limit} ${countLabel}`
+            : `${used} / ${unlimited ? "∞" : limit}`}
         </span>
       </div>
       <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/[0.07]">
@@ -158,7 +160,7 @@ export function UsageBar({ used, limit, label }: { used: number; limit: number; 
 
 /* ---------------- Copy button ---------------- */
 
-export function CopyButton({ text, label }: { text: string; label?: string }) {
+export function CopyButton({ text, label, onCopied }: { text: string; label?: string; onCopied?: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -168,6 +170,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
         try {
           await navigator.clipboard.writeText(text);
           setCopied(true);
+          onCopied?.();
           setTimeout(() => setCopied(false), 1600);
         } catch {
           /* clipboard unavailable */

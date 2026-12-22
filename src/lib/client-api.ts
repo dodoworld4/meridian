@@ -20,6 +20,7 @@ export interface UserDto {
   hasPdl?: boolean;
   isDemo: boolean;
   isOwner?: boolean;
+  pilot?: boolean;
   lastLoginAt: string | null;
 }
 
@@ -62,6 +63,7 @@ export interface ProspectDto {
 export interface CampaignDto {
   buyerIcp?: BuyerIcp | null;
   previewEvidenceJson?: string | null;
+  isSample?: boolean;
   id: string;
   name: string;
   brief: string;
@@ -86,12 +88,12 @@ export interface CampaignSummaryDto extends CampaignDto {
 }
 
 export interface StatsDto {
-  researchRunsThisMonth: number;
+  briefsUsedThisMonth: number;
   webProspectsThisMonth: number;
   campaigns: number;
   campaignLimit: number;
   prospects: number;
-  monthlyLimit: number;
+  briefsLimit: number;
   researched: number;
   hot: number;
   warm: number;
@@ -147,6 +149,23 @@ export interface PaymentDto {
 }
 
 export type BillingCycle = "monthly" | "annual";
+
+export interface PlanRequestDto {
+  id: string;
+  plan: string;
+  cycle: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface CheckoutResponse {
+  mode: "request_access" | "checkout";
+  message?: string;
+  url?: string;
+  sessionId?: string;
+  request?: PlanRequestDto;
+  plan?: PlanDto;
+}
 
 export interface OutreachProspectDto {
   id: string;
@@ -501,15 +520,23 @@ export const api = {
   updateProfile: (patch: { name?: string; company?: string }) =>
     request<{ user: UserDto }>("/api/auth/profile", { method: "PATCH", body: JSON.stringify(patch) }),
 
-  /* -------- billing (sandbox checkout) -------- */
-  checkout: (plan: "pro" | "scale", cycle: BillingCycle, card?: { cardName?: string; cardLast4?: string }) =>
-    request<{ user: UserDto; payment: PaymentDto }>("/api/billing/checkout", {
+  /* -------- billing -------- */
+  checkout: (plan: "solo" | "team" | "scale", cycle: BillingCycle) =>
+    request<CheckoutResponse>("/api/billing/checkout", {
       method: "POST",
-      body: JSON.stringify({ plan, cycle, ...card }),
+      body: JSON.stringify({ plan, cycle }),
     }),
   cancelPlan: () =>
     request<{ user: UserDto }>("/api/billing/cancel", { method: "POST", body: JSON.stringify({}) }),
   getPayments: () => request<{ plan: PlanDto; payments: PaymentDto[] }>("/api/billing/payments"),
+  billingPortal: () => request<{ available: boolean; plan: string; request: PlanRequestDto | null; reason: string | null }>("/api/billing/portal"),
+  trackEvent: (name: "upgrade_clicked" | "brief_opened" | "draft_copied", meta?: Record<string, string | number | boolean | null | undefined>) =>
+    fetch("/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, meta }),
+      keepalive: true,
+    }).catch(() => undefined),
   changePassword: (currentPassword: string | undefined, newPassword: string) =>
     request<{ user: UserDto; message: string }>("/api/auth/password", {
       method: "PUT",

@@ -13,7 +13,12 @@ Meridian is a B2B sales research workspace. Find named decision-makers, see the 
 
 ## Try it
 
-- **Workspace** — Create an account to explore the app. The published workspace plan is **US$49/month** and includes up to 40 web-sourced prospects and 300 research runs per month. Paid activation is pending.
+- **Workspace** — Create an account and start a 7-day free trial with 20 research briefs — no card required. After the trial, new research pauses until you choose a plan; campaigns and saved briefs stay viewable. Plans (all read from the single catalogue in `src/lib/entitlements.ts`):
+  - **Solo — $29/month** ($24/month billed annually): 1 seat, 3 active campaigns, 200 briefs per month.
+  - **Team — $79/month** ($66/month billed annually): 3 seats including admin, 10 active campaigns, 600 shared briefs per month.
+  - **Scale — $199/month** ($166/month billed annually): 10 seats, unlimited campaigns, 2,000 briefs per month, API access and custom playbooks.
+  - **Enterprise** — custom seats, campaigns and briefs.
+  - A brief covers one researched lead; re-research uses another brief, and imports and discovery use none. Brief allowances are capped at price ÷ (4 × measured cost per brief) — a 75% gross-margin floor. Online checkout is not open yet: every purchase CTA requests access and Meridian activates paid plans after payment is confirmed.
 - **Managed research** — [Request a free sample](https://meridian-one-flame.vercel.app/research/managed) of three named prospects. Reviewed rows include a current role, company, public contact route, and evidence supporting the match.
 - **ChatGPT** — Work with campaigns, prospects, research briefs, and saved drafts through the Meridian connection. Mailbox sync and live sending from Meridian are pending.
 

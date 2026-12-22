@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { after } from "next/server";
 import type { Campaign, CampaignJob, Prisma } from "@prisma/client";
 import { accountUsage, chargeBrief, type accountForUser } from "@/lib/account";
+import { recordBriefCost, withCostContext } from "@/lib/cost";
+import { track } from "@/lib/events";
 import { analyzeIcp, tierForScore, verifyCompanyConstraints } from "@/lib/ai";
 import { applyConfirmedBuyer, buyerContext, recentLeadSignal } from "@/lib/campaign-intelligence";
 import { callableOutcome, rejectionContext, signalFromHits, targetCandidates } from "@/lib/campaign-intelligence-server";
@@ -193,16 +195,19 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
     if (!prospect || (!job.force && !item.pending && !prospect.briefPending && !["new", "researching"].includes(prospect.status))) return null;
     item.label = prospect.name;
     let backup = false;
-    const [brief, constraintCheck] = await Promise.all([
-      researchProspect({ ...prospect, icp }, {
-        batch: true, force: job.force && !item.pending, sellerContext,
-        complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
-      }),
+    const [costed, constraintCheck] = await Promise.all([
+      withCostContext(() =>
+        researchProspect({ ...prospect, icp }, {
+          batch: true, force: job.force && !item.pending, sellerContext,
+          complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
+        }),
+      ),
       checkConstraints(prospect.company || ""),
     ]);
+    const { result: brief, sample: costSample } = costed;
     brief.usingBackup ||= backup;
     if (constraintCheck && (!constraintCheck.verified || constraintCheck.sources.length)) brief.constraintCheck = constraintCheck;
-    return { prospect, brief };
+    return { prospect, brief, costSample };
   }));
   return async tx => {
     let saved = job.saved;
@@ -214,7 +219,7 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
         continue;
       }
       if (!result.value) { retry(row, "Lead unavailable or already processed.", true); continue; }
-      const { prospect: p, brief } = result.value;
+      const { prospect: p, brief, costSample } = result.value;
       saved += await saveItem(tx, row, async () => {
         const limited = brief.generationMode === "evidence-only";
         const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Prospect" WHERE id = ${p.id} FOR UPDATE`;
@@ -232,7 +237,13 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
           }
         } else {
           const charge = await chargeBrief(tx, accountId);
-          if (!charge.ok) { retry(row, charge.reason || "Brief allowance reached.", true); return 0; }
+          if (!charge.ok) {
+            if (charge.code === "limit" || charge.code === "expired") {
+              await track("limit_hit", { userId: job.userId, accountId, campaignId: campaign.id, prospectId: p.id, meta: { kind: "briefs", reason: charge.code } });
+            }
+            retry(row, charge.reason || "Brief allowance reached.", true); return 0;
+          }
+          await recordBriefCost(tx, { accountId, campaignId: campaign.id, prospectId: p.id, plan: charge.plan, month: charge.month, sample: costSample });
           row.pending = false;
           row.status = "done";
           row.message = brief.olderResults ? "Using older results." : brief.usingBackup ? "Using a backup source." : "";

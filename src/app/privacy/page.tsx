@@ -28,7 +28,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Your choices and privacy requests</h2>
-        <p>Depending on where you live, you may have rights to access, correct, delete, obtain, restrict, or object to certain uses of your personal information. If you appear in a Meridian prospect record, you can also request a correction or removal. Email <a href={`mailto:${legalContact}`}>{legalContact}</a> and tell us which information the request concerns. We may ask for information needed to verify the request. If an independent Meridian customer collected or controls the information, you may also need to contact that customer directly.</p>
+        <p>Depending on where you live, you may have rights to access, correct, delete, obtain, restrict, or object to certain uses of your personal information. If you appear in a Meridian prospect record, you can also request a correction or removal. Use the <a href={legalContact}>contact form</a> and tell us which information the request concerns. We may ask for information needed to verify the request. If an independent Meridian customer collected or controls the information, you may also need to contact that customer directly.</p>
       </section>
       <section>
         <h2>Changes to this policy</h2>

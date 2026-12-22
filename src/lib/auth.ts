@@ -146,6 +146,7 @@ export function publicUser(user: {
   lushaKey: string | null;
   isDemo: boolean;
   lastLoginAt?: Date | null;
+  account?: { pilot?: boolean } | null;
 }) {
   return {
     id: user.id,
@@ -159,6 +160,7 @@ export function publicUser(user: {
     hasPdl: Boolean(process.env.PDL_API_KEY?.trim()),
     isDemo: user.isDemo,
     isOwner: isOwner(user),
+    pilot: Boolean(user.account?.pilot),
     lastLoginAt: user.lastLoginAt ? user.lastLoginAt.toISOString() : null,
   };
 }

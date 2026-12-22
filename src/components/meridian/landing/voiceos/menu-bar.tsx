@@ -64,7 +64,7 @@ const menuGroups: MenuGroup[] = [
 ];
 
 const pricingLink = { label: "Pricing", href: "/research/pricing" };
-const demoHref = "mailto:dodoworld04@gmail.com?subject=Meridian%20demo";
+const demoHref = "/contact";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#126FF6] focus-visible:ring-offset-2 focus-visible:ring-offset-white";

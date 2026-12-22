@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MeridianLogo } from "@/components/meridian/landing/logo";
 import ResearchPreview from "./research-preview";
+import { getEntitlement } from "@/lib/entitlements";
 import { api, type UserDto } from "@/lib/client-api";
 
 export type AuthTab = "login" | "signup";
@@ -68,7 +69,7 @@ interface AuthViewProps {
   /** Optional paid plan the visitor intends to buy right after signup. */
   planIntent?: string | null;
   onBack: () => void;
-  onAuthed: (user: UserDto) => void;
+  onAuthed: (user: UserDto, opts?: { freshSignup?: boolean }) => void;
   /** Fired when the visitor flips tabs — lets the router sync the hash. */
   onSwitchTab?: (tab: AuthTab) => void;
 }
@@ -135,7 +136,7 @@ export default function AuthView({
         name: signupName,
         company: signupCompany,
       });
-      onAuthed(user);
+      onAuthed(user, { freshSignup: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign up failed");
     } finally {
@@ -280,10 +281,10 @@ export default function AuthView({
                 className="mt-6 rounded-xl border border-goldline bg-goldsoft p-4"
               >
                 <p className="font-medium tracking-tight text-ink">
-                  Meridian plan selected
+                  {getEntitlement(planIntent).name} plan selected
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-inkmuted">
-                  Create your account to explore the workspace while paid activation is pending.
+                  Create your account, then request access to {getEntitlement(planIntent).name} — paid plans activate after Meridian confirms payment.
                 </p>
               </motion.div>
             )}

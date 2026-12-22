@@ -1,14 +1,14 @@
 "use client";
 
 import { EvidenceText } from "@/components/meridian/evidence-text";
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { ArrowUpRight, Bookmark, FileText, Link2, Mail, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConstraintCheckNote, PublicEmailChip, ScoreChip, StatusBadge, publicEmailSource } from "@/components/meridian/app/ui-bits";
 import { BriefEmailEditor } from "./brief-email-editor";
 import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
-import { parseBrief, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
+import { api, parseBrief, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 
 export function safePublicUrl(value: string | null | undefined) {
   try {
@@ -37,6 +37,10 @@ type Props = {
 export default function ProspectReview({ prospect, loading, researching, saving, onResearch, onWatch, onUpdate }: Props) {
   const detail = useRef<HTMLDivElement>(null);
   const sectionId = useId();
+  const openedBriefId = prospect && prospect.briefJson && !prospect.briefPending ? prospect.id : null;
+  useEffect(() => {
+    if (openedBriefId) void api.trackEvent("brief_opened", { prospect_id: openedBriefId });
+  }, [openedBriefId]);
   if (loading) return <div className="p-6"><p role="status" className="text-sm text-inkmuted">Opening prospect…</p><div className="workspace-scan mt-3" aria-hidden="true" /></div>;
   if (!prospect) return (
     <div className="p-6">
@@ -93,7 +97,7 @@ export default function ProspectReview({ prospect, loading, researching, saving,
           </Button>
         </div>
         {researching && <ResearchProgress name={prospect.name} />}
-        <p className="text-sm leading-relaxed text-inkmuted">Each research run uses one brief, including a refresh. Review fit and timing, open the evidence, then use the email draft as your starting point. A score is an assessment, not proof of buying intent.</p>
+        <p className="text-sm leading-relaxed text-inkmuted">Each brief covers one researched lead, including a refresh. Review fit and timing, open the evidence, then use the email draft as your starting point. A score is an assessment, not proof of buying intent.</p>
               <nav className="flex flex-wrap gap-2" aria-label="Research sections">
           {["Fit and timing", "Evidence", "Email draft"].map((label, index) => (
             <button key={label} type="button" className="rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-inkmuted transition-colors hover:border-goldline hover:text-ink"

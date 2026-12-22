@@ -1232,11 +1232,11 @@ function AddLeadsDialog({
               {!plan.integrations ? (
                 <div className="mt-4 rounded-lg border border-goldline bg-goldsoft px-3.5 py-3">
                   <p className="text-xs leading-relaxed text-inkmuted">
-                    Apollo &amp; Lusha integrations are available on <span className="font-medium text-ink">Pro and Scale</span>.
+                    Apollo &amp; Lusha integrations are available on <span className="font-medium text-ink">Solo, Team and Scale</span>.
                     Use AI sourcing or CSV import meanwhile.
                   </p>
-                  <Button size="sm" className="mt-3" onClick={() => navigate("#/checkout?plan=pro")}>
-                    Upgrade to Pro <ArrowUpRight className="h-3.5 w-3.5" />
+                  <Button size="sm" className="mt-3" onClick={() => navigate("#/checkout?plan=solo")}>
+                    View plans <ArrowUpRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               ) : (

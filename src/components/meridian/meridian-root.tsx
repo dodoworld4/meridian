@@ -6,6 +6,7 @@ import LandingPage from "@/components/meridian/landing/landing-page";
 import type { AppRoute } from "@/components/meridian/app/app-view";
 import { api, type BillingCycle, type UserDto } from "@/lib/client-api";
 import { CHATGPT_AUTHORIZE_PATH } from "@/lib/chatgpt-connector";
+import { readResearchHandoff } from "@/lib/research-handoff";
 import { navigateHash } from "@/lib/hash-nav";
 import { useToast } from "@/hooks/use-toast";
 
@@ -25,7 +26,7 @@ type Route =
   | { view: "recovery"; reset: boolean; token: string }
   | { view: "signup"; planIntent: string | null }
   | { view: "checkout"; plan: string | null; cycle: BillingCycle }
-  | { view: "app"; appRoute: AppRoute; campaignId: string | null }
+  | { view: "app"; appRoute: AppRoute; campaignId: string | null; prospectId?: string | null }
   | { view: "book"; campaignId: string };
 
 function parseHash(hash: string): Route {
@@ -49,8 +50,9 @@ function parseHash(hash: string): Route {
   if (bookMatch) return { view: "book", campaignId: bookMatch[1] };
   if (path.startsWith("app")) {
     const rest = path.slice(3).replace(/^\//, "");
-    if (rest === "" || rest.startsWith("?")) return { view: "app", appRoute: "overview", campaignId: null };
-    if (rest === "prospects") return { view: "app", appRoute: "prospects", campaignId: null };
+    if (rest === "" || rest === "today" || rest === "overview") return { view: "app", appRoute: "today", campaignId: null };
+    if (rest === "insights") return { view: "app", appRoute: "insights", campaignId: null };
+    if (rest === "prospects") return { view: "app", appRoute: "prospects", campaignId: null, prospectId: params.get("open") };
     if (rest === "campaigns") return { view: "app", appRoute: "campaigns", campaignId: null };
     if (rest === "pilot") return { view: "app", appRoute: "pilot", campaignId: null };
     if (rest === "new") return { view: "app", appRoute: "new", campaignId: null };
@@ -65,7 +67,7 @@ function parseHash(hash: string): Route {
     if (meetingMatch) return { view: "app", appRoute: "meeting", campaignId: meetingMatch[1] };
     const campaignMatch = rest.match(/^campaigns\/([A-Za-z0-9]+)/);
     if (campaignMatch) return { view: "app", appRoute: "campaign", campaignId: campaignMatch[1] };
-    return { view: "app", appRoute: "overview", campaignId: null };
+    return { view: "app", appRoute: "today", campaignId: null };
   }
   return { view: "landing" };
 }
@@ -115,7 +117,7 @@ export default function MeridianRoot() {
 
   /** After auth: honor a pending plan intent, otherwise enter the app. */
   const handleAuthed = useCallback(
-    (authedUser: UserDto, opts?: { planIntent?: string | null }) => {
+    (authedUser: UserDto, opts?: { planIntent?: string | null; freshSignup?: boolean }) => {
       setUser(authedUser);
       if (new URLSearchParams(window.location.search).get("connect") === "chatgpt") {
         window.location.assign(CHATGPT_AUTHORIZE_PATH);
@@ -124,8 +126,11 @@ export default function MeridianRoot() {
       const current = parseHash(window.location.hash);
       if (current.view === "app" && current.appRoute === "integrations") return;
       const intent = opts?.planIntent;
-      if (intent && (intent === "pro" || intent === "scale")) {
+      if (intent && (intent === "solo" || intent === "team" || intent === "scale")) {
         navigate(`#/checkout?plan=${intent}`);
+      } else if (opts?.freshSignup && readResearchHandoff()) {
+        // Carry the free research run into New campaign instead of an empty home.
+        navigate("#/app/new");
       } else {
         navigate("#/app");
       }
@@ -136,11 +141,11 @@ export default function MeridianRoot() {
   /** Pricing / landing plan CTA: signed-out users sign up first, then land on checkout. */
   const handleSelectPlan = useCallback(
     (planId: string) => {
-      if (planId === "free") {
+      if (planId === "trial" || planId === "free") {
         navigate(user ? "#/app" : "#/signup");
         return;
       }
-      if (planId !== "pro" && planId !== "scale") return;
+      if (planId !== "solo" && planId !== "team" && planId !== "scale") return;
       if (user) {
         navigate(`#/checkout?plan=${planId}`);
       } else {
@@ -156,6 +161,7 @@ export default function MeridianRoot() {
     return (
       <LandingPage
         signedIn={Boolean(user)}
+        onSelectPlan={handleSelectPlan}
         onNavigate={(target) => {
           if (target === "pricing") navigate("#/pricing");
           else if (target === "login") navigate("#/login");
@@ -204,7 +210,7 @@ export default function MeridianRoot() {
   }
 
   if (route.view === "signup") {
-    const intent = route.planIntent && (route.planIntent === "pro" || route.planIntent === "scale") ? route.planIntent : null;
+    const intent = route.planIntent && (route.planIntent === "solo" || route.planIntent === "team" || route.planIntent === "scale") ? route.planIntent : null;
     return (
       <AuthView
         initialTab="signup"
@@ -212,7 +218,7 @@ export default function MeridianRoot() {
         onContinuePreview={user ? () => navigate("#/app") : undefined}
         planIntent={intent}
         onBack={() => navigate("#/")}
-        onAuthed={(u) => handleAuthed(u, { planIntent: intent })}
+        onAuthed={(u, opts) => handleAuthed(u, { planIntent: intent, freshSignup: opts?.freshSignup })}
         onSwitchTab={(tab) => navigate(tab === "signup" ? "#/signup" : "#/login")}
       />
     );
@@ -274,6 +280,7 @@ export default function MeridianRoot() {
       onLogout={() => void handleLogout()}
       route={route.appRoute}
       campaignId={route.campaignId}
+      prospectId={route.prospectId ?? null}
       navigate={navigate}
     />
   );
