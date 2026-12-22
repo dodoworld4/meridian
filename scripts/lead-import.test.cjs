@@ -56,7 +56,8 @@ test("import API deduplicates and enforces the remaining campaign allowance", as
       createMany: x => { writes.push(x.data); return x; },
     },
     activityEvent: { createMany: x => x },
-    $transaction: async () => {},
+    $queryRaw: async () => [],
+    $transaction: async (arg) => (typeof arg === "function" ? arg(db) : Promise.all(arg)),
   };
   const mocks = {
     "next/server": { NextResponse: { json: (body, options) => ({ body, options }) } },

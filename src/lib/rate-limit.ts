@@ -9,6 +9,8 @@ interface Bucket {
   blockedUntil: number;
   /** Timestamp after which the bucket holds no useful state. */
   expiresAt: number;
+  /** Last time the bucket was used; decides which entries are evicted first. */
+  lastSeen: number;
 }
 
 /** Hard cap on stored buckets so attacker-controlled keys cannot grow memory without bound. */
@@ -37,13 +39,25 @@ function sweep(now: number, force = false) {
   }
 }
 
+/** Insert or refresh a bucket so Map order tracks recency of use. */
+function remember(key: string, bucket: Bucket) {
+  store.delete(key);
+  store.set(key, bucket);
+}
+
 function trimStore(now: number) {
   if (store.size < MAX_BUCKETS) return;
   sweep(now, true);
   if (store.size < MAX_BUCKETS) return;
-  // Still full: drop the oldest entries (Map keeps insertion order).
+  // Still full: drop the least recently used entries that are not actively
+  // blocking anyone, so a flood of fresh keys cannot evict the blocks that are
+  // holding back a real abuser. Only if every bucket is blocking do we fall
+  // back to evicting the oldest block.
   let excess = store.size - MAX_BUCKETS + 1;
-  for (const key of store.keys()) {
+  const byPriority = [...store.entries()].sort((a, b) =>
+    Number(a[1].blockedUntil > now) - Number(b[1].blockedUntil > now) || a[1].lastSeen - b[1].lastSeen
+  );
+  for (const [key] of byPriority) {
     if (excess-- <= 0) break;
     store.delete(key);
   }
@@ -68,9 +82,11 @@ export function rateLimit(key: string, opts: RateLimitOptions): RateLimitResult 
   const now = Date.now();
   sweep(now);
   const normalized = bucketKey(key);
-  const bucket = store.get(normalized) || { hits: [], blockedUntil: 0, expiresAt: 0 };
+  const bucket = store.get(normalized) || { hits: [], blockedUntil: 0, expiresAt: 0, lastSeen: now };
+  bucket.lastSeen = now;
 
   if (bucket.blockedUntil > now) {
+    remember(normalized, bucket);
     return { ok: false, retryAfter: Math.ceil((bucket.blockedUntil - now) / 1000), remaining: 0 };
   }
 
@@ -80,14 +96,14 @@ export function rateLimit(key: string, opts: RateLimitOptions): RateLimitResult 
     bucket.blockedUntil = now + blockMs;
     bucket.expiresAt = Math.max(bucket.expiresAt, bucket.blockedUntil, now + opts.windowMs);
     trimStore(now);
-    store.set(normalized, bucket);
+    remember(normalized, bucket);
     return { ok: false, retryAfter: Math.ceil(blockMs / 1000), remaining: 0 };
   }
 
   bucket.hits.push(now);
   bucket.expiresAt = Math.max(bucket.blockedUntil, now + opts.windowMs);
   trimStore(now);
-  store.set(normalized, bucket);
+  remember(normalized, bucket);
   return { ok: true, retryAfter: 0, remaining: opts.max - bucket.hits.length };
 }
 
