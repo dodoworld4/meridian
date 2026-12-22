@@ -55,11 +55,19 @@ async function access(req: NextRequest, id: string, cancel = false) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
   const membership = await accountForUser(user.id);
-  if (!membership || membership.role !== "ADMIN" ||
-      !await db.campaign.count({ where: { id, accountId: membership.account.id } })) {
+  if (!membership) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  // Reading run status follows campaign visibility (admins and shared members);
+  // starting, retrying and cancelling runs stay admin-only.
+  const campaign = await db.campaign.findUnique({
+    where: { id },
+    select: { accountId: true, shares: { where: { userId: user.id }, select: { userId: true } } },
+  });
+  if (!campaign || campaign.accountId !== membership.account.id ||
+      (membership.role !== "ADMIN" && campaign.shares.length === 0)) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   }
   if (cancel) {
+    if (membership.role !== "ADMIN") return NextResponse.json({ error: "Admin access required." }, { status: 403 });
     const runId = req.nextUrl.searchParams.get("run");
     if (!runId) return NextResponse.json({ error: "Missing run ID." }, { status: 400 });
     await db.campaignJob.updateMany({ where: { campaignId: id, id: runId, lane: "work", status: { in: active } },
