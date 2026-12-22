@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // per-campaign advisory lock, so concurrent imports can't both spend the
     // same remaining quota (or both insert the same lead).
     const result = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"campaign-import:" + id}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"campaign-import:" + id}))`;
       const existing = await tx.prospect.findMany({
         where: { campaignId: id },
         select: { name: true, company: true, email: true, source: true },
