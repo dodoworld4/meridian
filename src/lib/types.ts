@@ -51,6 +51,12 @@ export interface ResearchClaimCitation {
   sourceUrls: string[];
 }
 
+export interface CompanyConstraintCheck {
+  verified: boolean;
+  sources: { title: string; url: string; quote: string }[];
+  reasons?: string[];
+}
+
 export interface ResearchBrief {
   olderResults?: boolean;
   usingBackup?: boolean;
@@ -60,6 +66,8 @@ export interface ResearchBrief {
   sources?: ResearchSource[];
   /** Claim-level citations keyed by brief field and array index. */
   claimCitations?: Record<string, ResearchClaimCitation[]>;
+  /** Independent public-source check of the company against the campaign ICP (e.g. employee range). */
+  constraintCheck?: CompanyConstraintCheck;
   researchProviders?: {
     source: "exa" | "brave" | "firecrawl" | "tavily";
     status: "succeeded" | "partial" | "failed";

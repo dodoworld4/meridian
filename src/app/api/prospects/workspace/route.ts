@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     db.prospect.findMany({
       where, skip: (page - 1) * pageSize, take: pageSize,
       orderBy: [{ score: "desc" }, { id: "asc" }],
-      select: { id: true, name: true, title: true, company: true, status: true, score: true, briefPending: true,
+      select: { id: true, name: true, title: true, company: true, email: true, notes: true, status: true, score: true, briefPending: true,
         watchedAt: true, sourceUrl: true, outcome: true, outcomeReason: true, recentSignal: true, ownerId: true,
         campaign: { select: { id: true, name: true } } },
     }),

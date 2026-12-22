@@ -6,13 +6,13 @@ import { api, type ProspectDto } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
+import { ScoreChip, StatusBadge, PublicEmailChip, publicEmailSource } from "@/components/meridian/app/ui-bits";
 import ProspectReview from "@/components/meridian/app/prospect-review";
 import { ProspectOutcome, ProspectSignal } from "./prospect-intelligence";
 import { cn } from "@/lib/utils";
 
 type Campaign = { id: string; name: string };
-type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "briefPending" | "score" | "watchedAt" | "outcome" | "outcomeReason" | "recentSignal"> & { campaign: Campaign; canEdit: boolean };
+type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "email" | "notes" | "status" | "briefPending" | "score" | "watchedAt" | "outcome" | "outcomeReason" | "recentSignal"> & { campaign: Campaign; canEdit: boolean };
 type Results = { prospects: Row[]; campaigns: Campaign[]; total: number; pageSize: number };
 
 const selectClass = "h-9 min-w-0 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
@@ -177,7 +177,9 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
           {loading ? <div className="p-5"><p role="status" className="text-sm text-inkmuted">Loading prospects…</p><div className="workspace-scan mt-3" aria-hidden="true" /></div> :
             data && (data.prospects.length ? (
               <ul aria-label="Prospect results" className="workspace-enter divide-y divide-line">
-                {data.prospects.map((row) => (
+                {data.prospects.map((row) => {
+                  const emailSource = publicEmailSource(row.notes);
+                  return (
                   <li key={row.id}>
                     <button type="button" disabled={Boolean(opening)} onClick={() => void openProspect(row.id)}
                       aria-current={wide && (opening ?? selected?.id) === row.id ? "true" : undefined}
@@ -187,6 +189,12 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                         <span className="flex items-center gap-1.5 break-words text-sm font-semibold text-ink">{row.name}{row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}</span>
                         <span className="mt-0.5 block break-words text-xs leading-relaxed text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
                         <span className="mt-0.5 block break-words text-xs text-inkfaint">{row.campaign.name}</span>
+                        {row.email && (
+                          <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-inkmuted">
+                            <span className="break-all">{row.email}</span>
+                            {emailSource && <PublicEmailChip sourceHost={emailSource} />}
+                          </span>
+                        )}
                       </span>
                       <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                         <ScoreChip score={row.score} />
@@ -203,7 +211,8 @@ export default function ProspectsWorkspace({ navigate }: { navigate: (hash: stri
                       }} />}
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             ) : (
               <div className="p-6">

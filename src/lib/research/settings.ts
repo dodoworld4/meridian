@@ -26,8 +26,16 @@ function providerSettings(
   };
 }
 
+function millis(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= 60_000 ? parsed : fallback;
+}
+
 export const researchSettings = {
   timeoutMs: 8_000,
+  // Lead discovery fans out to every provider at once; don't let one slow
+  // index hold the whole sourcing round.
+  discoveryTimeoutMs: millis(process.env.RESEARCH_DISCOVERY_TIMEOUT_MS, 5_000),
   cacheTtlMs: 24 * 60 * 60 * 1_000,
   providers: {
     tavily: providerSettings(process.env.TAVILY_API_KEY, process.env.RESEARCH_TAVILY_ENABLED,

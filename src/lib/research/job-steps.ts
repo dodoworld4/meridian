@@ -1,16 +1,17 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { after } from "next/server";
 import type { Campaign, CampaignJob, Prisma } from "@prisma/client";
 import { accountUsage, chargeBrief, type accountForUser } from "@/lib/account";
-import { analyzeIcp, tierForScore } from "@/lib/ai";
+import { analyzeIcp, tierForScore, verifyCompanyConstraints } from "@/lib/ai";
 import { applyConfirmedBuyer, buyerContext, recentLeadSignal } from "@/lib/campaign-intelligence";
 import { callableOutcome, rejectionContext, signalFromHits, targetCandidates } from "@/lib/campaign-intelligence-server";
-import { sourceCampaignLeads } from "@/lib/campaign-leads";
+import { enrichPublicEmails, sourceCampaignLeads } from "@/lib/campaign-leads";
 import { db } from "@/lib/db";
 import { parseFiltersJson } from "@/lib/filters";
 import { generateBrief } from "@/lib/ai/index";
 import { makeItem, progress, rawSources, retry, type WorkItem } from "./work-items";
-import type { IcpAnalysis } from "@/lib/types";
+import type { CompanyConstraintCheck, IcpAnalysis } from "@/lib/types";
 import { researchProspect } from "./index";
 import { canonicalUrlKey } from "./urls";
 import { webSearch } from "./web-search";
@@ -40,6 +41,30 @@ function profile(campaign: Campaign) {
 const key = (p: { name: string; company?: string | null }) =>
   [p.name, p.company || ""].map(s => s.trim().replace(/\s+/g, " ").toLowerCase()).join("|");
 
+type StoredLead = {
+  id: string; name: string; company: string;
+  website: string | null; sourceUrl: string | null; notes: string | null;
+};
+
+function scheduleAfterResponse(task: () => Promise<void>) {
+  const run = () => task().catch(error =>
+    console.warn("campaign.lead_enrichment_failed", { error: error instanceof Error ? error.name : "Error" }));
+  try { after(run); } catch { void run(); }
+}
+
+async function enrichStoredLeadEmails(leads: StoredLead[]) {
+  await enrichPublicEmails(leads, {
+    budgetMs: 6_000,
+    onFound: async (lead, found) => {
+      const notes = lead.notes?.replace(/Email not publicly verified/i, "Public email found via " + found.source) ?? null;
+      await db.prospect.updateMany({
+        where: { id: lead.id, email: null },
+        data: { email: found.email.slice(0, 160), ...(notes ? { notes: notes.slice(0, 2_000) } : {}) },
+      });
+    },
+  });
+}
+
 export async function searchStep(job: CampaignJob, campaign: Campaign, headers: Headers, item: WorkItem): Promise<CommitStep> {
   const id = campaign.id;
   const learned = await rejectionContext(id);
@@ -54,9 +79,11 @@ export async function searchStep(job: CampaignJob, campaign: Campaign, headers: 
       if (hits.some(h => h.olderResults)) item.message = "Using older results.";
       else if (!item.message && hits.some(h => h.usingBackup)) item.message = "Using a backup source.";
     }).catch(() => null);
-  if (!candidates && previous) item.raw = previous;
-  if (!candidates || (!candidates.length && item.raw?.length)) {
-    retry(item, item.raw?.length ? "Unverified sources. Checking names, roles and employers." : "Search sources temporarily unavailable.");
+  if (!candidates) {
+    // A real outage: retry soon instead of waiting out the exponential backoff.
+    if (previous) item.raw = previous;
+    retry(item, "Search sources temporarily unavailable.");
+    if (item.status === "retrying") item.retryAt = Date.now() + 4_000;
     return async () => progress([item]);
   }
   return async tx => {
@@ -75,14 +102,23 @@ export async function searchStep(job: CampaignJob, campaign: Campaign, headers: 
         website: c.website?.slice(0, 200) || null, email, source: "ai", sourceUrl: c.sourceUrl || null,
         evidence: c.whyMatch || null,
         notes: [c.whyMatch && "Why matched: " + c.whyMatch, c.sourceUrl && "Source: " + c.sourceUrl,
-          c.website && "Company website: " + c.website, !email && "Email not publicly verified"].filter(Boolean).join(" — "),
+          c.website && "Company website: " + c.website,
+          email ? "Public email found via " + (c.emailSource || c.sourceUrl || "public web") : "Email not publicly verified"].filter(Boolean).join(" — "),
       }];
     });
     if (rows.length) {
-      const created = await tx.prospect.createManyAndReturn({ data: rows, select: { id: true } });
+      const created = await tx.prospect.createManyAndReturn({ data: rows, select: {
+        id: true, name: true, company: true, website: true, sourceUrl: true, notes: true,
+      } });
       await tx.activityEvent.createMany({ data: created.map(p => ({
         prospectId: p.id, campaignId: id, userId: job.userId, type: "created", message: "Sourced by AI web research",
       })) });
+      const leads = created.flatMap(p => p.company ? [{
+        id: p.id, name: p.name, company: p.company, website: p.website, sourceUrl: p.sourceUrl, notes: p.notes,
+      }] : []);
+      // Enrich public emails after the leads are visible and the response is
+      // released, so slow company sites never hold up sourcing.
+      if (leads.length) scheduleAfterResponse(() => enrichStoredLeadEmails(leads));
     }
     const latest = await tx.campaign.findUniqueOrThrow({ where: { id } });
     const mix = new Set(latest.sourceMix?.split(",").map(s => s.trim()).filter(Boolean));
@@ -142,16 +178,30 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
   } });
   const sellerContext = [await rejectionContext(campaign.id), buyerContext(campaign.brief, campaign.buyerIcp)].filter(Boolean).join("\n");
   const icp = profile(campaign);
+  const companySize = icp?.companySize?.trim() || "";
+  const constraintChecks = new Map<string, Promise<CompanyConstraintCheck | null>>();
+  const checkConstraints = (company: string) => {
+    if (!companySize || !company.trim()) return Promise.resolve(null);
+    const cached = constraintChecks.get(company);
+    if (cached) return cached;
+    const pending = verifyCompanyConstraints(company, companySize, new Headers()).catch(() => null);
+    constraintChecks.set(company, pending);
+    return pending;
+  };
   const results = await Promise.allSettled(group.map(async item => {
     const prospect = prospects.find(p => p.id === item.id);
     if (!prospect || (!job.force && !item.pending && !prospect.briefPending && !["new", "researching"].includes(prospect.status))) return null;
     item.label = prospect.name;
     let backup = false;
-    const brief = await researchProspect({ ...prospect, icp }, {
-      batch: true, force: job.force && !item.pending, sellerContext,
-      complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
-    });
+    const [brief, constraintCheck] = await Promise.all([
+      researchProspect({ ...prospect, icp }, {
+        batch: true, force: job.force && !item.pending, sellerContext,
+        complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
+      }),
+      checkConstraints(prospect.company || ""),
+    ]);
     brief.usingBackup ||= backup;
+    if (constraintCheck && (!constraintCheck.verified || constraintCheck.sources.length)) brief.constraintCheck = constraintCheck;
     return { prospect, brief };
   }));
   return async tx => {

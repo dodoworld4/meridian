@@ -55,6 +55,16 @@ type Options = {
   validate?: (raw: string) => boolean; probe?: Model; onBackup?: () => void;
 };
 
+const REASONING_MODEL = /(?:^|\/)(?:gemini-(?:2\.5|3)|gpt-5|o[134](?:-|$))/i;
+
+/* Reasoning models spend part of max_completion_tokens on hidden thinking, so a
+   tight JSON ceiling ends with finish_reason "length" before the JSON is written.
+   Keep their effort low and add room for the thinking tokens. */
+function completionBudget(model: string, maxTokens = 10000) {
+  if (!REASONING_MODEL.test(model)) return { max_completion_tokens: maxTokens };
+  return { max_completion_tokens: maxTokens + 6000, reasoning_effort: "low" };
+}
+
 export async function complete(system: string, input: string, opts: Options) {
   const chain = opts.probe ? [opts.probe] : models();
   const end = Date.now() + (opts.timeoutMs ?? 60000);
@@ -72,7 +82,7 @@ export async function complete(system: string, input: string, opts: Options) {
       const output = await providerRequest({ provider: model.provider, task: opts.task, timeoutMs, probe: !!opts.probe },
         model.direct ? "https://api.openai.com/v1/chat/completions" : "https://ai-gateway.vercel.sh/v1/chat/completions", {
           method: "POST", headers: { ...headers, "content-type": "application/json" },
-          body: JSON.stringify({ model: model.model, max_completion_tokens: opts.maxTokens ?? 10000,
+          body: JSON.stringify({ model: model.model, ...completionBudget(model.model, opts.maxTokens),
             ...(opts.json !== false && { response_format: { type: "json_object" } }),
             messages: [{ role: "system", content: system }, { role: "user", content: input }] }),
         }, value => {

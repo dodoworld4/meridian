@@ -25,7 +25,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource } from "@/components/meridian/app/ui-bits";
+import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource, ConstraintCheckNote } from "@/components/meridian/app/ui-bits";
 import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
@@ -156,6 +156,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                 </p>
               )}
               <CallPreparation brief={brief} name={prospect.name} citations={citations} />
+              {brief.constraintCheck && <ConstraintCheckNote check={brief.constraintCheck} />}
 
               {/* Evidence — URLs come directly from the search results used for this brief. */}
               <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -236,7 +237,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                   {prospect.email && (
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <MetaItem icon={<Mail className="h-3 w-3" />} label="Email" value={prospect.email} />
-                      <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />
+                      {publicEmailSource(prospect.notes) && <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />}
                     </div>
                   )}
                   {prospect.phone && <MetaItem icon={<PhoneCall className="h-3 w-3" />} label="Phone" value={prospect.phone} />}

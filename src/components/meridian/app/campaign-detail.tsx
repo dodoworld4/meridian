@@ -142,7 +142,12 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         if (!alive) return;
         setJob(current);
         if (!current || !["queued", "running"].includes(current.status)) {
-          if (current) await refresh();
+          if (current) {
+            await refresh();
+            // Sourced leads get their public emails enriched right after the
+            // run ends; refresh once more to pick them up.
+            if (current.phase === "search") timer = setTimeout(() => { if (alive) void refresh(); }, 5000);
+          }
           return;
         }
         const position = current.cursor + current.found;
@@ -716,6 +721,7 @@ function ProspectRow({
   onOutcome: (patch: ProspectPatch) => Promise<void>;
   disabled: boolean;
 }) {
+  const emailSource = publicEmailSource(prospect.notes);
   return (
     <div className={cn("glass rounded-xl px-4 py-3", selected && "border-goldline bg-goldsoft")}>
       <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
@@ -747,7 +753,7 @@ function ProspectRow({
             {prospect.email && (
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <span className="truncate">{prospect.email}</span>
-                <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />
+                {emailSource && <PublicEmailChip sourceHost={emailSource} />}
               </span>
             )}
             {prospect.phone && <span>{prospect.phone}</span>}
