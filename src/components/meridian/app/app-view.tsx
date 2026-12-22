@@ -55,6 +55,7 @@ import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, LiveBadge, initia
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import ResearchHandoffCard from "./research-handoff-card";
+import { TodayCalls } from "./today-calls";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
@@ -496,6 +497,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         </div>
       </header>
 
+      <TodayCalls navigate={navigate} canEdit={user.accountRole === "ADMIN"} />
       <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
 
 
