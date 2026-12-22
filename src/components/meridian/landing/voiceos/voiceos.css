@@ -277,6 +277,7 @@
 
 /* pills */
 .vos-mb-cta {
+  height: 36px;
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 999px;

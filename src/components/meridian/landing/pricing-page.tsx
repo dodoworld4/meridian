@@ -39,7 +39,7 @@ export default function PricingPage({ onNavigate, signedIn }: {
   }
   return (
     <div className="vos min-h-screen bg-white text-[#101318]">
-      <Nav signedIn={signedIn} onNavigate={view => {
+      <Nav tone="light" signedIn={signedIn} onNavigate={view => {
         if (view === "pricing") window.scrollTo({ top: 0, behavior: "auto" });
         else onNavigate(view);
       }} />
