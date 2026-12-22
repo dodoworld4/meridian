@@ -5,6 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+import { presentExcerpt } from "@/lib/research/excerpt";
 import { keepResearchHandoff, type PreviewResult } from "@/lib/research-handoff";
 
 type Preview = PreviewResult & { token: string; expiresAt: number };
@@ -108,7 +109,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
             setError("Allow session storage in this browser to carry your preview into the workspace.");
           }
         }}>{signedIn ? "Continue in workspace" : "Keep this search and continue"}</Button>
-  ) : result ? <a href="/research/managed#managed-research" className="mt-4 inline-block text-gold underline">Request three manually reviewed prospects</a> : null;
+  ) : result ? <a href="/research/managed#managed-form" className="mt-4 inline-block text-gold underline">Request three manually reviewed prospects</a> : null;
 
   if (previewLayout) return previewLayout({ form: searchForm, result, busy, error, action: continueAction });
 
@@ -126,11 +127,11 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
               <p className="text-sm text-inkmuted">{result.role} · {result.company}</p>
               <p className="mt-3 text-xs font-medium text-gold">Possible fit</p><p className="mt-1 text-sm text-ink">{result.fit}</p></>
             ) : (
-              <><h3 className="font-semibold text-ink">Unverified public source</h3>
-              <p className="mt-1 text-xs text-inkmuted">The search surfaced evidence but did not confirm a named match.</p></>
+              <><h3 className="font-semibold text-ink">Closest public source</h3>
+              <p className="mt-1 text-xs text-inkmuted">The search found relevant public evidence, but did not confirm a named person, role, and company together.</p></>
             )}
             {result.kind === "prospect" && result.opener && <p className="mt-3 text-sm text-ink">Suggested opener: {result.opener}</p>}
-            <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted"><EvidenceText>{result.excerpt}</EvidenceText></blockquote>
+            <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted"><EvidenceText>{presentExcerpt(result.excerpt)}</EvidenceText></blockquote>
             <a href={result.source.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4">
               {result.source.title || "Open source"} <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
             </a>

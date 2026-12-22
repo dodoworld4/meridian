@@ -1,5 +1,5 @@
 import "server-only";
-import { complete, gatewayKey, models } from "./ai/index";
+import { complete, gatewayCredential, models } from "./ai/index";
 import { decryptSecret } from "./crypto";
 import { db } from "./db";
 import { alertOwner, dailyLimit, providerRequest, saveBalance, today, type Balance } from "./reliability";
@@ -17,15 +17,15 @@ const ownerKeys = async () => db.user.findMany({
 });
 
 export async function healthRows() {
-  const [health, usage, owners] = await Promise.all([
-    db.providerHealth.findMany(), db.providerUsage.findMany({ where: { day: today() } }), ownerKeys(),
+  const [health, usage, owners, gateway] = await Promise.all([
+    db.providerHealth.findMany(), db.providerUsage.findMany({ where: { day: today() } }), ownerKeys(), gatewayCredential(),
   ]);
   const config = [
     ...providers.map(name => ({ name, key: !process.env[searchKeys[name]]?.trim() ? "Missing" :
       researchSettings.providers[name].enabled ? "Present" : "Disabled" })),
     { name: "reader", key: "Public" },
-    { name: "gateway", key: process.env.AI_GATEWAY_API_KEY?.trim() ? "Present" : gatewayKey() ? "OIDC" : "Missing" },
-    ...models().filter(m => !m.direct).map(m => ({ name: m.provider, key: gatewayKey() ? "Gateway" : "Missing" })),
+    { name: "gateway", key: process.env.AI_GATEWAY_API_KEY?.trim() ? "Present" : gateway?.oidc ? "OIDC" : "Missing" },
+    ...models().filter(m => !m.direct).map(m => ({ name: m.provider, key: gateway ? "Gateway" : "Missing" })),
     { name: "openai", key: process.env.OPENAI_API_KEY?.trim() ? "Present" : "Optional" },
     { name: "pdl", key: process.env.PDL_API_KEY?.trim() ? "Present" : "Optional" },
     { name: "apollo", key: owners.some(u => u.apolloKey) ? "Owner connected" : "User-managed" },

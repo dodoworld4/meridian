@@ -55,8 +55,9 @@ export async function POST(req: NextRequest) {
           data: { resetTokenHash: hash, resetExpiresAt: new Date(now + lifetime) },
         });
         if (!saved.count) return;
-        const link = new URL(process.env.PASSWORD_RESET_ORIGIN || "https://meridian-one-flame.vercel.app");
-        if (link.protocol !== "https:") throw new Error("Password reset origin must use HTTPS");
+        const link = new URL(process.env.PASSWORD_RESET_ORIGIN || req.nextUrl.origin);
+        const localHost = link.hostname === "localhost" || link.hostname === "127.0.0.1";
+        if (link.protocol !== "https:" && !(localHost && link.protocol === "http:")) throw new Error("Password reset origin must use HTTPS");
         link.hash = "/reset-password?token=" + user.id + "." + secret;
         const response = await fetch("https://api.resend.com/emails", {
           method: "POST",

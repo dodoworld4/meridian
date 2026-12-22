@@ -1,4 +1,5 @@
 import "server-only";
+import { getVercelOidcToken } from "@vercel/oidc";
 import { providerRequest, ProviderError } from "@/lib/reliability";
 
 export interface Model {
@@ -15,18 +16,54 @@ export function models(): Model[] {
     ...(process.env.OPENAI_API_KEY?.trim() ? [{ model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini", provider: "openai", direct: true }] : []),
   ];
 }
-export const gatewayKey = () => process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL_OIDC_TOKEN?.trim();
+export type GatewayCredential = { token: string; oidc: boolean };
+
+async function oidcToken() {
+  try {
+    const token = (await getVercelOidcToken()).trim();
+    if (token) return token;
+  } catch {
+    // Invocations without a Vercel OIDC context (local runs, tests) fall through.
+  }
+  try {
+    const { headers } = await import("next/headers");
+    return (await headers()).get("x-vercel-oidc-token")?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/* On Vercel, AI Gateway authenticates with the project's OIDC token that arrives
+   in the x-vercel-oidc-token request header, so no API key has to be configured. */
+export async function gatewayCredential(): Promise<GatewayCredential | undefined> {
+  const apiKey = process.env.AI_GATEWAY_API_KEY?.trim();
+  if (apiKey) return { token: apiKey, oidc: false };
+  const token = await oidcToken();
+  return token ? { token, oidc: true } : undefined;
+}
+
+async function gatewayHeaders(): Promise<Record<string, string> | undefined> {
+  const credential = await gatewayCredential();
+  if (!credential) return undefined;
+  return credential.oidc
+    ? { authorization: "Bearer " + credential.token, "x-vercel-oidc-token": credential.token }
+    : { authorization: "Bearer " + credential.token };
+}
+
 type Options = {
   task: string; maxTokens?: number; timeoutMs?: number; json?: boolean;
   validate?: (raw: string) => boolean; probe?: Model; onBackup?: () => void;
 };
 
 export async function complete(system: string, input: string, opts: Options) {
-  const chain = opts.probe ? [opts.probe] : models().filter(m => m.direct || gatewayKey());
+  const chain = opts.probe ? [opts.probe] : models();
   const end = Date.now() + (opts.timeoutMs ?? 24000);
   for (const [i, model] of chain.entries()) {
-    const key = model.direct ? process.env.OPENAI_API_KEY?.trim() : gatewayKey();
-    if (!key) continue;
+    const openaiKey = process.env.OPENAI_API_KEY?.trim();
+    const headers = model.direct
+      ? openaiKey ? { authorization: "Bearer " + openaiKey } : undefined
+      : await gatewayHeaders();
+    if (!headers) continue;
     const remaining = end - Date.now();
     if (remaining <= 0) break;
     // Reserve a useful time slice for every fallback, including the emergency key.
@@ -34,7 +71,7 @@ export async function complete(system: string, input: string, opts: Options) {
     try {
       const output = await providerRequest({ provider: model.provider, task: opts.task, timeoutMs, probe: !!opts.probe },
         model.direct ? "https://api.openai.com/v1/chat/completions" : "https://ai-gateway.vercel.sh/v1/chat/completions", {
-          method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json" },
+          method: "POST", headers: { ...headers, "content-type": "application/json" },
           body: JSON.stringify({ model: model.model, max_completion_tokens: opts.maxTokens ?? 2800,
             ...(opts.json !== false && { response_format: { type: "json_object" } }),
             messages: [{ role: "system", content: system }, { role: "user", content: input }] }),

@@ -440,7 +440,7 @@ const FOOTER_COLS: Array<{ title: string; links: Array<{ label: string; target: 
   {
     title: "Get started",
     links: [
-      { label: "Free 3-prospect sample", target: { href: "/research/managed#managed-research" } },
+      { label: "Free 3-prospect sample", target: { href: "/research/managed#managed-form" } },
       { label: "Create account", target: "signup" },
       { label: "Log in", target: "login" },
       { label: "Try live research", target: { anchor: "#hero-live-search" } },

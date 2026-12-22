@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { researchNavigation } from "@/lib/research-navigation";
+import { pageMetadata } from "@/lib/site";
 import { DashboardPreview } from "@/components/meridian/landing/dashboard-preview";
 import { VosSiteNav, VosSiteFooter, VosPageHero } from "@/components/meridian/landing/voiceos/site-chrome";
 import { MethodExplorer } from "@/components/meridian/landing/voiceos/method-explorer";
 import { SalesForm } from "@/components/meridian/landing/voiceos/sales-form";
 import { ManagedForm } from "@/components/meridian/landing/voiceos/managed-form";
+import HashScroll from "@/components/meridian/landing/voiceos/hash-scroll";
 
 /* Each page carries its own accent color — set as --page-accent on the
    page wrapper and picked up by the chrome, CTAs and section highlights. */
@@ -104,7 +106,13 @@ export function generateStaticParams() {
 }
 export async function generateMetadata({ params }: { params: Promise<{ page: string }> }): Promise<Metadata> {
   const { page } = await params;
-  return isPageKey(page) ? { title: pages[page].title + " | Meridian", description: pages[page].description } : {};
+  return isPageKey(page)
+    ? pageMetadata({
+      title: pages[page].title + " | Meridian",
+      description: pages[page].description,
+      path: "/research/" + page,
+    })
+    : {};
 }
 
 export default async function ResearchPage({ params }: { params: Promise<{ page: string }> }) {
@@ -128,6 +136,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
       className="vos min-h-screen bg-white"
       style={{ "--page-accent": accent } as React.CSSProperties}
     >
+      <HashScroll />
       <VosSiteNav active={"/research/" + page} />
 
       <main>
