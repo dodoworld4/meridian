@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { getPlan } from "@/lib/plans";
+import { accountForUser, planDto } from "@/lib/account";
 
 export const runtime = "nodejs";
 
@@ -14,6 +14,8 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
+  const membership = await accountForUser(user.id);
+  if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
 
   const payments = await db.payment.findMany({
     where: { userId: user.id },
@@ -22,7 +24,7 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json({
-    plan: getPlan(user.plan),
+    plan: planDto(membership),
     payments: payments.map((p) => ({
       id: p.id,
       plan: p.plan,

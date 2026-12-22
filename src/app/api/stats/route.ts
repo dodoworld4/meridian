@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { accountForUser, accountUsage } from "@/lib/account";
-import { getPlan } from "@/lib/plans";
+import { accountForUser, accountUsage, planDto } from "@/lib/account";
 import { getWorkspaceUsage } from "@/lib/workspace-usage";
 
 export const runtime = "nodejs";
@@ -94,6 +93,6 @@ export async function GET(req: NextRequest) {
       scoreDistribution: distribution,
       weekly,
     },
-    plan: { ...getPlan(user.plan), id: membership.plan, name: membership.plan, price: membership.plan === "solo" ? 29 : membership.plan === "team" ? 79 : 0, campaigns: membership.limits.campaigns, monthlyLeads: membership.limits.briefs, seats: membership.limits.seats },
+    plan: planDto(membership),
   });
 }

@@ -7,6 +7,8 @@ import { logActivity, logAudit } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
+class SlotTakenError extends Error {}
+
 /**
  * PUBLIC endpoint — powers the prospect-facing Meeting Link page.
  * GET  → booking page payload (campaign name, SDR name, intro, open slots)
@@ -82,9 +84,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cam
 
   const slotDate = new Date(slot);
   try {
-    // Attach to an existing prospect when the email matches; otherwise create an inbound lead.
-    // (SQLite Prisma has no case-insensitive filter — compare lowercased in JS.)
-    const result = await db.$transaction(async (tx) => {
+    const booking = await db.$transaction(async (tx) => {
+      /* Lock the campaign row so concurrent submissions for the same campaign are
+         serialized; the availability check below then sees every prior booking. */
+      await tx.$queryRaw`SELECT "id" FROM "Campaign" WHERE "id" = ${campaignId} FOR UPDATE`;
+
+      const takenInside = await tx.meetingBooking.findMany({
+        where: { campaignId, status: { in: ["scheduled", "completed"] } },
+        select: { slot: true },
+      });
+      /* Throw instead of returning: returning commits the transaction, which would
+         persist the inbound prospect even though the slot was already taken. */
+      if (!slotIsOpen(settings, takenInside.map((t) => t.slot.toISOString()), slot)) {
+        throw new SlotTakenError();
+      }
+
+      // Attach to an existing prospect when the email matches; otherwise create an inbound lead.
       const candidates = await tx.prospect.findMany({
         where: { campaignId, email: { not: null } },
         select: { id: true, email: true },
@@ -106,16 +121,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cam
             },
           });
 
-      /* Re-check availability inside the transaction so two concurrent
-         submissions of the same slot cannot both pass the outer check. */
-      const takenInside = await tx.meetingBooking.findMany({
-        where: { campaignId, status: { in: ["scheduled", "completed"] } },
-        select: { slot: true },
-      });
-      if (!slotIsOpen(settings, takenInside.map((t) => t.slot.toISOString()), slot)) {
-        return null;
-      }
-
       return tx.meetingBooking.create({
         data: {
           userId: campaign.userId,
@@ -130,11 +135,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cam
       });
     });
 
-    if (!result) {
-      return NextResponse.json({ error: "That slot was just taken — please pick another time." }, { status: 409 });
-    }
-    const booking = result;
-
     await logActivity(booking.prospectId || campaign.userId, campaignId, campaign.userId, "booking", `${name} booked a meeting for ${slotDate.toLocaleString()} via your Meeting Link`);
     await logAudit(campaign.userId, "meeting.booked", `${campaign.name}: ${name} (${email}) booked ${slotDate.toISOString()}`, req);
 
@@ -148,6 +148,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cam
       prospect: { id: booking.prospectId || "", name },
     });
   } catch (err) {
+    if (err instanceof SlotTakenError) {
+      return NextResponse.json({ error: "That slot was just taken — please pick another time." }, { status: 409 });
+    }
     console.error("public booking error", err);
     return NextResponse.json({ error: "Could not confirm the booking. Please try again." }, { status: 500 });
   }

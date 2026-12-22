@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
-import { getPlan } from "@/lib/plans";
+import { accountForUser } from "@/lib/account";
 import { importSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, AUDIT } from "@/lib/audit";
@@ -21,8 +21,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (limited) return limited;
 
   try {
+    const membership = await accountForUser(user.id);
+    if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
     const campaign = await db.campaign.findUnique({ where: { id } });
-    if (!campaign || campaign.userId !== user.id) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+    if (!campaign || campaign.accountId !== membership.account.id || membership.role !== "ADMIN") return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
     const parsed = await parseBody(req, importSchema);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
@@ -32,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     const keys = new Set(existing.map(p => nameKey(p.name, p.company)));
     const emails = new Set(existing.map(p => normalized(p.email)).filter(Boolean));
-    const remaining = user.account?.plan === "unlimited" ? Number.MAX_SAFE_INTEGER : Math.max(0, getPlan(user.plan).csvLeadsPerCampaign - existing.filter(p => p.source === "csv").length);
+    const remaining = Math.max(0, membership.limits.csvLeadsPerCampaign - existing.filter(p => p.source === "csv").length);
     let duplicates = 0, skipped = 0, truncated = 0;
     const errors: string[] = [];
     const records: (Prisma.ProspectCreateManyInput & { id: string })[] = [];
