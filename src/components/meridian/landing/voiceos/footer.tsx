@@ -66,7 +66,7 @@ export default function Footer({
   onNavigate: (view: NavTarget) => void;
 }) {
   return (
-    <footer className="overflow-hidden bg-white px-6 pt-16">
+    <footer className="overflow-hidden px-6 pt-16">
       <div className="mx-auto max-w-6xl">
         <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
           {columns.map((col) => (

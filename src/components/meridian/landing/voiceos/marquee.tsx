@@ -21,7 +21,7 @@ export function MarqueeBand() {
     <div
       aria-hidden="true"
       data-cursor="drag"
-      className="vos-marquee overflow-hidden border-y border-[#eef1f5] bg-[#fbfcfe] py-6"
+      className="vos-marquee overflow-hidden border-y border-[#eef1f5] bg-white/60 py-6"
     >
       <div className="vos-marquee-track flex w-max items-center gap-10 pr-10">
         {row.map((item, i) => (
