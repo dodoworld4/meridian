@@ -21,7 +21,7 @@ export function search(prospect: ResearchProspectInput, options?: SearchOptions)
     const searches: { query: string; objective: string }[] = [];
     if (options?.query) searches.push({
       query: options.query,
-      objective: "Find public evidence for Meridian's sales research. Rank pages that directly answer the query and surface named people, company facts, and dated signals where available.",
+      objective: "Prioritize sources that directly answer the query. Include names, current roles, employers, locations and dated facts where available.",
     });
     if (!options?.query && identity) searches.push({
       query: `Public leadership bios, company profiles and recent announcements for ${identity}`,

@@ -7,6 +7,7 @@ import { FILTER_GEOGRAPHIES, FILTER_INDUSTRIES, FILTER_PERSONAS, FILTER_SENIORIT
 
 import type { RankedItem } from "@/lib/research/rank";
 import type { ResearchProspectInput } from "@/lib/research/types";
+import { mergeHits } from "@/lib/research/merge-hits";
 import { webSearch, type SearchHit } from "@/lib/research/web-search";
 
 export type { SearchHit } from "@/lib/research/web-search";
@@ -160,7 +161,7 @@ export function discoveryQueries(brief: string) {
     : /\b(?:CEOs?|chief executive officers?)\b/i.test(brief) ? "CEO"
     : target.split(/\s+(?:at|who|with|that|in|from)\s+/i)[0].slice(0,65);
   const country = /\bindian?\b/i.test(brief) ? "India"
-    : /\b(?:United States|USA|US)\b/i.test(brief) ? "United States"
+    : /\b(?:United States|USA)\b/i.test(brief) || /\bU\.?S\b/.test(brief) ? "United States"
     : /\b(?:United Kingdom|UK|Britain)\b/i.test(brief) ? "United Kingdom"
     : /\bCanada\b/i.test(brief) ? "Canada"
     : /\bAustralia\b/i.test(brief) ? "Australia" : "";
@@ -168,14 +169,15 @@ export function discoveryQueries(brief: string) {
     : /\b(?:SaaS|software)\b/i.test(target) ? "software"
     : /\b(?:finance|financial services|banking)\b/i.test(target) ? "financial services"
     : /\bmanufacturing\b/i.test(target) ? "manufacturing" : "companies";
+  const fullTitle = role === "CFO" ? "chief financial officer" : role === "CTO" ? "chief technology officer" : role === "CEO" ? "chief executive officer" : role;
   const hiring = /\b(?:hiring|recruiting|open roles)\b/i.test(brief);
   return [
     [country, sector, role, "leadership executive name"].filter(Boolean).join(" "),
     role === "CHRO"
       ? [country, "chief human resources officer chief people officer", country === "India" ? "People Matters HRKatha" : "appointment interview"].filter(Boolean).join(" ")
-      : [country, role, sector, "appointed executive interview"].filter(Boolean).join(" "),
+      : [country, fullTitle, sector, "appointed"].filter(Boolean).join(" "),
     [country, sector, role, hiring ? "hiring careers leadership" : "leadership team biography"].filter(Boolean).join(" "),
-    [country, sector, role, "executive leadership team"].filter(Boolean).join(" "),
+    [fullTitle, "at", sector, country, "executive team"].filter(Boolean).join(" "),
   ];
 }
 
@@ -484,15 +486,7 @@ export async function generateProspects(
   const queries = [...rawQueries.filter((q) => !hasOperator(q)), ...rawQueries.filter(hasOperator)].slice(0, 4);
   const results = await Promise.allSettled([...new Set(queries)].map(query => webSearch(query, { limit: 5 })));
   if (results.length && results.every(result => result.status === "rejected")) throw new Error("Web search unavailable");
-  const hits = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
-
-  // dedupe hits by url
-  const seen = new Set<string>();
-  const uniqueHits = hits.filter((h) => {
-    if (!h.url || seen.has(h.url)) return false;
-    seen.add(h.url);
-    return true;
-  });
+  const uniqueHits = mergeHits(results);
 
   if (uniqueHits.length === 0) return [];
 

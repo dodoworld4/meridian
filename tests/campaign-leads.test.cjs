@@ -8,7 +8,7 @@ function load(file, mocks = {}) {
   const input = fs.readFileSync(path.join(__dirname, "../src/lib", file + ".ts"), "utf8");
   const js = ts.transpileModule(input, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const module = { exports: {} };
-  const localRequire = name => name in mocks ? mocks[name] : require(name);
+  const localRequire = name => name === "./research/merge-hits" ? load("research/merge-hits") : name in mocks ? mocks[name] : require(name);
   new Function("require", "module", "exports", js)(localRequire, module, module.exports);
   return module.exports;
 }

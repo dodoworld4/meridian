@@ -104,13 +104,22 @@ test("campaign jobs on isolated PostgreSQL", { skip: !process.env.TEST_RESEARCH_
     initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog() {} });
   await pg.initialise();
   await pg.start();
-  t.after(() => pg.stop());
+  let client;
+  t.after(async () => {
+    try { await client?.$disconnect(); } finally {
+      try { await pg.stop(); } catch (error) {
+        // On Windows the last file handle may briefly outlive the server process.
+        if (error.code !== "EBUSY" || path.resolve(error.path) !== path.resolve(databaseDir)) throw error;
+        await fs.promises.rm(databaseDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
+      }
+    }
+  });
   const url = "postgresql://postgres:" + password + "@127.0.0.1:" + port + "/postgres";
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], {
     env: { ...process.env, POSTGRES_PRISMA_URL: url, POSTGRES_URL_NON_POOLING: url },
   });
   const db = new PrismaClient({ datasourceUrl: url });
-  t.after(() => db.$disconnect());
+  client = db;
   const account = await db.account.create({ data: { plan: "solo", trialEndsAt: new Date() } });
   const user = await db.user.create({ data: { email: "worker@example.org", passwordHash: "test", accountId: account.id } });
   const campaign = await db.campaign.create({ data: { name: "Billing", buyerIcp: buyer, brief: buyer.productSummary,
