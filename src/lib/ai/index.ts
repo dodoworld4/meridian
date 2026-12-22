@@ -1,4 +1,5 @@
 import "server-only";
+import { headers } from "next/headers";
 import { providerRequest, ProviderError } from "@/lib/reliability";
 
 export interface Model {
@@ -15,17 +16,32 @@ export function models(): Model[] {
     ...(process.env.OPENAI_API_KEY?.trim() ? [{ model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini", provider: "openai", direct: true }] : []),
   ];
 }
-export const gatewayKey = () => process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL_OIDC_TOKEN?.trim();
+// Vercel injects a short-lived token on each function invocation, including
+// queue and cron requests. Never cache it across requests or use a client
+// supplied header when running outside Vercel.
+export async function gatewayKey() {
+  const configured = process.env.AI_GATEWAY_API_KEY?.trim();
+  if (configured) return configured;
+  if (process.env.VERCEL === "1") {
+    try {
+      const token = (await headers()).get("x-vercel-oidc-token")?.trim();
+      if (token) return token;
+    } catch { /* no Next request context, e.g. a local worker */ }
+  }
+  return process.env.VERCEL_OIDC_TOKEN?.trim();
+}
 type Options = {
   task: string; maxTokens?: number; timeoutMs?: number; json?: boolean;
   validate?: (raw: string) => boolean; probe?: Model; onBackup?: () => void;
 };
 
 export async function complete(system: string, input: string, opts: Options) {
-  const chain = opts.probe ? [opts.probe] : models().filter(m => m.direct || gatewayKey());
+  const gateway = await gatewayKey();
+  const chain = opts.probe ? [opts.probe] : models().filter(m => m.direct || gateway);
+  if (!chain.length) console.warn("research.ai_unconfigured", { task: opts.task });
   const end = Date.now() + (opts.timeoutMs ?? 24000);
   for (const [i, model] of chain.entries()) {
-    const key = model.direct ? process.env.OPENAI_API_KEY?.trim() : gatewayKey();
+    const key = model.direct ? process.env.OPENAI_API_KEY?.trim() : gateway;
     if (!key) continue;
     const remaining = end - Date.now();
     if (remaining <= 0) break;

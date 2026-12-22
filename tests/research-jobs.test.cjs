@@ -9,7 +9,7 @@ const ts = require("typescript");
 
 // Use the real Prisma models, migration chain, provider adapters and job code.
 // Replace only network calls and queue delivery. Never use a developer database.
-function harness(db, fetch) {
+function harness(db, fetch, requestHeaders = new Headers()) {
   const modules = new Map();
   const messages = [];
   const env = { EXA_API_KEY: "test", OPENAI_API_KEY: "test", VERCEL: "1", CRON_SECRET: "testing" };
@@ -21,6 +21,7 @@ function harness(db, fetch) {
     db.$queryRaw ??= async () => [{ calls: 1 }];
   }
   const stubs = {
+    "next/headers": { headers: async () => requestHeaders },
     "server-only": {}, "@/lib/db": { db }, "./db": { db },
     "@vercel/queue": { send: async (topic, job) => messages.push(job.id), handleCallback: handler => handler },
   };
@@ -367,4 +368,24 @@ test("discovery returns unverified evidence without inventing a lead during an A
   const found=await load("lib/campaign-leads").sourceCampaignLeads(buyer,5,new Set(),new Headers(),"",0,hits=>raw.push(...hits));
   assert.equal(found.length,0);
   assert.equal(raw[0].url,"https://acme.com/team");
+});
+
+test("Gateway uses a fresh Vercel request token for each invocation without a configured API key", async () => {
+  const headers = new Headers({ "x-vercel-oidc-token": "first" });
+  const seen = [];
+  const { env, load } = harness({}, async (url, init) => {
+    seen.push([new URL(url).hostname, init.headers.authorization]);
+    return Response.json({ choices: [{ message: { content: '{"ok":true}' } }] });
+  }, headers);
+  delete env.OPENAI_API_KEY;
+  const { complete, gatewayKey } = load("lib/ai/index");
+  await complete("JSON", "test", {task:"brief"});
+  headers.set("x-vercel-oidc-token", "second");
+  await complete("JSON", "test", {task:"website"});
+  assert.deepEqual(seen, [["ai-gateway.vercel.sh","Bearer first"],["ai-gateway.vercel.sh","Bearer second"]]);
+  env.AI_GATEWAY_API_KEY="explicit";
+  assert.equal(await gatewayKey(), "explicit");
+  delete env.AI_GATEWAY_API_KEY;
+  delete env.VERCEL;
+  assert.equal(await gatewayKey(), undefined);
 });
