@@ -6,10 +6,12 @@ import { after } from "next/server";
 import { accountForUser } from "@/lib/account";
 import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { briefStep, searchStep, signalStep, targetIds, type CommitStep } from "./job-steps";
+import { begin, itemsOf, makeItem, progress } from "./work-items";
+import { briefStep, searchStep, signalStep, targetStep, targetIds, type CommitStep } from "./job-steps";
 
 export const active = ["queued", "running"];
 export const progressFields = {
+  items: true, nextRunAt: true, targetRunId: true, targetUrl: true,
   id: true, phase: true, status: true, requested: true, found: true, round: true,
   total: true, cursor: true, saved: true, preliminary: true, failed: true, warning: true, updatedAt: true,
 } as const;
@@ -18,7 +20,8 @@ export function jobStatus(campaignId: string, lane = "work") {
 }
 
 type Options = {
-  phase: "search" | "research" | "signals";
+  phase: "search" | "research" | "signals" | "target";
+  targetUrl?: string;
   requested?: number;
   researchAfter?: boolean;
   ids?: string[];
@@ -34,7 +37,7 @@ export async function startJob(campaignId: string, userId: string, options: Opti
   const member = await accountForUser(userId);
   if (!member || member.user.blockedAt || member.role !== "ADMIN") throw new JobError("Admin access required.", 403);
   if (!member.active) throw new JobError("Activate your plan to continue.", 402);
-  const lane = options.phase === "signals" ? "signals" : "work";
+  const lane = options.phase === "signals" || options.phase === "target" ? options.phase : "work";
   const job = await db.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${campaignId} FOR UPDATE`;
     const campaign = await tx.campaign.findUnique({ where: { id: campaignId } });
@@ -44,15 +47,19 @@ export async function startJob(campaignId: string, userId: string, options: Opti
     if (current && active.includes(current.status)) throw new JobError("A run is already in progress.");
     if (options.daily && current?.status === "completed" &&
         current.createdAt.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)) return null;
-    const prospectIds = options.phase === "search" ? [] :
+    const lookup = options.phase === "search" || options.phase === "target";
+    const prospectIds = lookup ? [] :
       await targetIds(tx, campaignId, options.phase, options.ids, options.force);
-    if (!prospectIds.length && options.phase !== "search") {
+    if (!prospectIds.length && !lookup) {
       throw new JobError(lane === "signals" ? "Watch or research a prospect first." : "No eligible leads to research.", 422);
     }
+    const items = lookup ? [makeItem(options.phase, options.targetUrl || "Find leads")] :
+      (await tx.prospect.findMany({ where: { campaignId, id: { in: prospectIds } }, select: { id: true, name: true } }))
+        .map(p => makeItem(p.id, p.name));
     if (current) await tx.campaignJob.delete({ where: { id: current.id } });
     return tx.campaignJob.create({ data: {
       userId, campaignId, lane, phase: options.phase, requested: options.requested,
-      researchAfter: options.researchAfter, prospectIds, total: prospectIds.length, force: options.force,
+      items, targetUrl: options.targetUrl, researchAfter: options.researchAfter, prospectIds, total: items.length, force: options.force,
     }, select: progressFields });
   });
   if (!job) return null;
@@ -66,20 +73,34 @@ export async function startJob(campaignId: string, userId: string, options: Opti
 }
 
 export async function failJob(id: string, warning: string) {
-  await db.campaignJob.updateMany({ where: { id, status: { in: active } },
-    data: { warning, status: "failed", leaseUntil: null, token: null } });
+  await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "CampaignJob" WHERE id = ${id} FOR UPDATE`;
+    const job = await tx.campaignJob.findFirst({ where: { id, status: { in: active } } });
+    if (!job) return;
+    const items = itemsOf(job);
+    for (const item of items) {
+      if (item.status === "done" || item.status === "needs attention") continue;
+      item.status = "needs attention";
+      item.message = warning;
+      delete item.retryAt;
+    }
+    await tx.campaignJob.update({ where: { id },
+      data: { ...progress(items), warning, status: "failed", leaseUntil: null, token: null } });
+  });
 }
 
 // A queue message contains only a run ID. All authority, inputs and progress live in Postgres.
-export async function dispatch(id: string) {
+export async function dispatch(id: string, delaySeconds = 0) {
   if (process.env.VERCEL === "1") {
-    await send("meridian-research", { id });
+    await send("meridian-research", { id }, { delaySeconds });
   } else {
     after(async () => {
       let attempts = 0;
       for (;;) {
         try {
           if (!await runStep(id, new Headers())) return;
+          const delay = await nextDelay(id);
+          if (delay) await new Promise(resolve => setTimeout(resolve, delay * 1000));
           attempts = 0;
         } catch (error) {
           if (++attempts >= 3) return failJob(id, failureMessage(error));
@@ -88,6 +109,38 @@ export async function dispatch(id: string) {
       }
     });
   }
+}
+
+export async function nextDelay(id: string) {
+  const job = await db.campaignJob.findUnique({ where: { id }, select: { nextRunAt: true } });
+  return Math.max(0, Math.ceil(((job?.nextRunAt?.getTime() || 0) - Date.now()) / 1000));
+}
+
+export async function retryItem(campaignId: string, userId: string, id: string, itemId: string) {
+  const member = await accountForUser(userId);
+  if (!member?.active || member.role !== "ADMIN" || member.user.blockedAt) throw new JobError("Admin access required.", 403);
+  const job = await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${campaignId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "CampaignJob" WHERE id = ${id} AND "campaignId" = ${campaignId} FOR UPDATE`;
+    const run = await tx.campaignJob.findFirst({ where: { id, campaignId, campaign: {
+      accountId: member.account.id, status: { not: "archived" },
+    } } });
+    if (!run || run.userId !== userId) throw new JobError("Run unavailable.", 404);
+    const items = itemsOf(run);
+    const item = items.find(i => i.id === itemId);
+    if (run.status === "cancelled" || !item || !["needs attention","retrying"].includes(item.status) || run.token)
+      throw new JobError("Wait for this group to finish, then retry.");
+    item.status = "queued";
+    item.attempts = 0;
+    delete item.retryAt;
+    delete item.message;
+    return tx.campaignJob.update({ where: { id }, data: { ...progress(items), status: "queued", nextRunAt: null }, select: progressFields });
+  });
+  try { await dispatch(id); } catch {
+    await failJob(id, "Could not deliver the retry. Try again.");
+    throw new JobError("Could not deliver the retry.", 503);
+  }
+  return job;
 }
 
 export function failureMessage(error: unknown) {
@@ -117,9 +170,15 @@ export async function runStep(id: string, headers: Headers) {
       await failJob(id, "Campaign or account access changed. Run stopped.");
       return false;
     }
-    const commit = job.phase === "search" ? await searchStep(job, campaign, headers)
-      : job.phase === "signals" ? await signalStep(job, campaign)
-      : await briefStep(job, campaign, member, headers);
+    const items = itemsOf(job);
+    const selected = begin(items, job.phase === "search" || job.phase === "target" ? 1 : 6);
+    const marked = await db.campaignJob.updateMany({ where: { id, token, status: "running" }, data: { items } });
+    if (!marked.count) return false;
+    const commit: CommitStep = !selected.length ? async () => progress(items)
+      : job.phase === "search" ? await searchStep(job, campaign, headers, selected[0])
+      : job.phase === "target" ? await targetStep(job, campaign, headers, selected[0])
+      : job.phase === "signals" ? await signalStep(job, campaign, items, selected)
+      : await briefStep(job, campaign, member, items, selected);
     const next = await commitStep(job, token, commit);
     if (!next) return false;
     if (!active.includes(next.status)) {

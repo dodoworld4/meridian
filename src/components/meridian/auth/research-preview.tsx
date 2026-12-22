@@ -126,7 +126,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
               <p className="text-sm text-inkmuted">{result.role} · {result.company}</p>
               <p className="mt-3 text-xs font-medium text-gold">Possible fit</p><p className="mt-1 text-sm text-ink">{result.fit}</p></>
             ) : (
-              <><h3 className="font-semibold text-ink">Relevant public source</h3>
+              <><h3 className="font-semibold text-ink">Unverified public source</h3>
               <p className="mt-1 text-xs text-inkmuted">The search surfaced evidence but did not confirm a named match.</p></>
             )}
             {result.kind === "prospect" && result.opener && <p className="mt-3 text-sm text-ink">Suggested opener: {result.opener}</p>}
@@ -137,7 +137,7 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
             
           </>
         )}
-        {result.kind === "prospect" && result.explanation && <p className="mt-3 text-sm text-inkmuted">{result.explanation}</p>}
+        {result.kind !== "empty" && result.explanation && <p className="mt-3 text-sm text-inkmuted">{result.explanation}</p>}
         {continueAction}
         {!signedIn && result.kind === "prospect" && <p className="mt-2 text-xs text-inkmuted">Sign in or create an account in this tab to pick up here.</p>}
       </div>}

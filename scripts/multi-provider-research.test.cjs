@@ -13,7 +13,10 @@ function harness(fetch, config = {}) {
   const logs = [];
   const env = { EXA_API_KEY: "example", BRAVE_API_KEY: "example", FIRECRAWL_API_KEY: "example", ...config };
   const db = {
+    providerHealth: { async findMany() { return []; }, async upsert() { return { consecutive: 0 }; } },
+    providerUsage: { async updateMany() { return { count: 1 }; } },
     async $queryRaw(strings, provider, token, limit) {
+      if (strings.join("").includes("ProviderUsage")) return [{ calls: 1 }];
       const active = slots.get(provider) || new Set();
       slots.set(provider, active);
       if (active.size >= limit) return [];
@@ -40,7 +43,7 @@ function harness(fetch, config = {}) {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     });
     function resolve(name) {
-      if (name === "server-only" || name === "@/lib/llm") return {};
+      if (name === "server-only") return {};
       if (name === "@/lib/db") return { db };
       if (name.startsWith("@/")) return load(path.join(__dirname, "../src", `${name.slice(2)}.ts`));
       if (name.startsWith(".")) return load(path.resolve(path.dirname(file), `${name}.ts`));
@@ -146,7 +149,7 @@ test("provider queue bounds parallel calls and releases capacity on timeout", as
     }
   };
   const { load, logs } = harness(fetch, { RESEARCH_BRAVE_CONCURRENCY: "1" });
-  const { search } = load("brave");
+  const { search } = load("../search/brave");
   const { researchSettings } = load("settings");
   const searches = await Promise.all([search(prospect), search({ ...prospect, id: "p2" })]);
   assert.equal(peak, 1);
@@ -160,7 +163,7 @@ test("provider queue bounds parallel calls and releases capacity on timeout", as
 
 test("Firecrawl rejects LinkedIn as a company website before making a request", async () => {
   const { load, logs } = harness(() => assert.fail("Unexpected upstream request"));
-  const result = await load("firecrawl").search({ website: "https://uk.linkedin.com./company/example" });
+  const result = await load("../search/firecrawl").search({ website: "https://uk.linkedin.com./company/example" });
   assert.equal(result.error, "No supported company website");
   assert.equal(logs.length, 0);
 });
@@ -179,7 +182,7 @@ test("web search keeps the legacy hit shape and caches the surviving provider wh
   const first = await webSearch("Example Robotics product launch", { limit: 3 });
   assert.deepEqual(first, [{
     name: "Example Robotics launches product", url: "https://www.example.org/launch", snippet: "Example Robotics launched a robot.",
-    host: "example.org", date: "2026-12-01T00:00:00.000Z",
+    host: "example.org", date: "2026-12-01T00:00:00.000Z", usingBackup: true,
   }]);
   assert.deepEqual(await webSearch(" Example   Robotics product launch ", { limit: 1 }), first);
   assert.equal(logs.length, 2);
@@ -224,4 +227,136 @@ test("limited evidence windows represent each successful query before taking sec
   const batch = (...urls) => ({ status: "fulfilled", value: urls.map(url => ({ url })) });
   const hits = load("merge-hits").mergeHits([batch("a","b","c"), { status: "rejected" }, batch("d","a"), batch("e")]);
   assert.deepEqual(hits.map(h => h.url), ["a","d","e","b","c"]);
+});
+
+const sample = {
+  url: "https://example.com/team", title: "Taylor Lee, CEO at Example Robotics",
+  content: "Taylor Lee is CEO at Example Robotics, a robotics company serving industrial customers. ".repeat(4),
+};
+const names = ["exa", "brave", "firecrawl", "tavily"];
+const keys = { TAVILY_API_KEY: "example" };
+function responseFor(provider, init) {
+  if (provider === "exa") return Response.json({results:[{...sample,text:sample.content,highlights:[sample.content]}]});
+  if (provider === "brave") return Response.json({web: {results:[{...sample, description:sample.content}]},
+    results:[{...sample,description:sample.content,page_age:"2026-12-01"}]});
+  if (provider === "firecrawl") return Response.json({success:true,data:{metadata:{url:JSON.parse(init.body).url},markdown:sample.content}});
+  return Response.json({results:[{...sample,published_date:"2026-12-01"}]});
+}
+for (const missing of names) test("runs every search path without " + missing, async () => {
+  const called = [];
+  const {load} = harness(async (input, init) => {
+    const url = new URL(input);
+    const provider = names.find(n => url.host.includes(n));
+    called.push(provider);
+    if (url.pathname.includes("/news/")) assert.ok(url.searchParams.has("freshness"));
+    return responseFor(provider,init);
+  }, {...keys,[missing.toUpperCase()+"_API_KEY"]:""});
+  const {webSearch} = load("web-search");
+  for (const task of ["research","discovery","news","website","target","web"]) {
+    const hits = await webSearch("Robotics CEO", {task,prospect,prospectResearch:task==="research",recencyDays:30, sitePaths:["/team"]});
+    assert.ok(hits.length, task);
+    assert.equal(hits.length, new Set(hits.map(h=>h.url)).size);
+  }
+  assert.ok(!called.includes(missing));
+});
+
+test("disabled search keys and expired cache return older results, never another company's hits", async () => {
+  const {load, searchCache} = harness(async (url,init) => responseFor("exa",init),{BRAVE_API_KEY:"", FIRECRAWL_API_KEY:""});
+  const {webSearch}=load("web-search");
+  await webSearch("example executives",{prospect});
+  const entry = searchCache.values().next().value;
+  entry.expiresAt = new Date(Date.now() - 1000);
+  load("settings").researchSettings.providers.exa.enabled=false;
+  const hits=await webSearch("example executives",{prospect});
+  assert.equal(hits[0].olderResults,true);
+  assert.equal(hits[0].url,sample.url);
+  await assert.rejects(webSearch("example executives",{prospect:{...prospect,website:"another.org"}}),/unavailable/);
+  assert.ok(entry.expiresAt < new Date());
+});
+
+test("Firecrawl page cache survives a query change, expires and labels older results",async () => {
+  let calls=0,down=false;
+  const {load,searchCache}=harness(async (url,init)=>{
+    calls++;
+    return down ? new Response(null,{status:402}) : responseFor("firecrawl",init);
+  },{EXA_API_KEY:"", BRAVE_API_KEY:""});
+  const {webSearch}=load("web-search");
+  await webSearch("leadership",{task:"target", prospect,sitePaths:["/team"]});
+  await webSearch("management",{task:"target", prospect,sitePaths:["/team"]});
+  assert.equal(calls,2);
+  searchCache.forEach(row => row.expiresAt = new Date(Date.now()-1));
+  down=true;
+  const stale=await webSearch("new management",{task:"target",prospect,sitePaths:["/team"]});
+  assert.equal(stale[0].olderResults,true);
+});
+
+test("news fan-out sends date and category to Exa, Brave news and Tavily",async () => {
+  const requests = {};
+  const {load}=harness(async (url,init)=>{
+    const address=new URL(url);
+    const provider=names.find(n=>address.host.includes(n));
+    requests[provider] = init.body ? JSON.parse(init.body) : address;
+    return responseFor(provider,init);
+  },keys);
+  const result=await load("web-search").webSearch("Example Robotics funding",{task:"news",recencyDays:30});
+  assert.equal(result.length,1);
+  assert.equal(requests.exa.category,"news");
+  assert.ok(requests.exa.startPublishedDate);
+  assert.match(requests.brave.pathname,/news\/search/);
+  assert.ok(requests.brave.searchParams.has("freshness"));
+  assert.equal(requests.tavily.topic,"news");
+});
+
+test("a slow provider cannot suppress a healthy search or hold the worker",async () => {
+  const {load} = harness(async (url,init)=>new URL(url).hostname.includes("exa") ? new Promise(()=>{}) : responseFor("brave",init));
+  load("settings").researchSettings.timeoutMs = 50;
+  // Keep the test process alive while the unref'ed AbortSignal timer fires.
+  const timer = setTimeout(()=>{},1500);
+  try {
+    const hits = await load("web-search").webSearch("Example Robotics");
+    assert.equal(hits[0].url,sample.url);
+    assert.ok(hits[0].usingBackup);
+  } finally { clearTimeout(timer); }
+});
+
+test("contact reveal skips a depleted Lusha key, then accepts only a matching PDL person",async () => {
+  const calls = [];
+  let found = true;
+  const {load} = harness(async (url)=>{
+    calls.push(new URL(url).hostname);
+    if (String(url).includes("lusha")) return new Response(null,{status:402});
+    return found ? Response.json({ data:{full_name:prospect.name,job_company_name:prospect.company,mobile_phone:"+12025550120"} }) :
+      new Response(null,{status:404});
+  },{PDL_API_KEY:"example"});
+  const {backupPhone}=load("../search/contacts");
+  assert.equal((await backupPhone(prospect,"test","u1")).provider,"pdl");
+  assert.deepEqual(calls,["api.lusha.com","api.peopledatalabs.com"]);
+  found=false;
+  assert.equal(await backupPhone(prospect,null,"u1"),null);
+});
+
+test("a 503 retries once and a dated headline without a snippet is still usable", async () => {
+  let calls = 0;
+  const {load,logs} = harness(async () => {
+    if (++calls === 1) return Response.json({error:{code:"upstream_busy"}},{status:503});
+    return Response.json({results:[{title: "Example Robotics announces funding", url: sample.url, publishedDate:new Date().toISOString()}]});
+  },{BRAVE_API_KEY:"", FIRECRAWL_API_KEY:""});
+  const hits=await load("web-search").webSearch("Example Robotics funding",{task:"news",recencyDays:30});
+  assert.equal(calls,2);
+  assert.equal(hits[0].name,"Example Robotics announces funding");
+  assert.equal(logs[0].status,503);
+  assert.equal(logs[1].attempt,2);
+  assert.match(logs[0].outcome,/upstream_busy/);
+});
+
+test("an opted-out number cannot be recovered from the next contact provider", async () => {
+  const calls = [];
+  const {load}=harness(async url => {
+    calls.push(new URL(url).hostname);
+    return Response.json({results:[{fullName:prospect.name,company:{name:prospect.company},
+      phones:[{number:"+12125550110",doNotCall:true}]}]});
+  },{PDL_API_KEY:"example"});
+  const result=await load("../search/contacts").backupPhone(prospect,"example","owner");
+  assert.equal(result,null);
+  assert.deepEqual(calls,["api.lusha.com"]);
 });

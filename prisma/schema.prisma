@@ -97,6 +97,7 @@ model Prospect {
   source      String   @default("manual")
   status      String   @default("new")
   briefJson   String?
+  briefPending Boolean @default(false)
   sourceUrl   String?
   evidence    String?
   targetAccountEvidence Json?
@@ -580,6 +581,10 @@ model CampaignJob {
   researchAfter Boolean  @default(false)
   force         Boolean  @default(false)
   prospectIds   String[]
+  items         Json     @default("[]")
+  nextRunAt     DateTime?
+  targetUrl     String?
+  targetRunId   String?
   total         Int      @default(0)
   cursor        Int      @default(0)
   saved         Int      @default(0)
@@ -593,4 +598,31 @@ model CampaignJob {
 
   @@unique([campaignId, lane])
   @@index([status, updatedAt])
+}
+
+model ProviderHealth {
+  id           String @id
+  provider     String
+  consecutive  Int @default(0)
+  accessErrors Int @default(0)
+  blockedUntil DateTime?
+  lastSuccess  DateTime?
+  lastFailure  DateTime?
+  lastError    String?
+  lastStatus   Int?
+  remaining    Float?
+  allowance    Float?
+  balanceAt    DateTime?
+  unit         String?
+}
+
+model ProviderUsage {
+  id       String
+  provider String
+  day      String
+  calls    Int @default(0)
+  failures Int @default(0)
+
+  @@id([id, day])
+  @@index([day, provider])
 }

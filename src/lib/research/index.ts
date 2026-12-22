@@ -28,13 +28,14 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
   if (id && !options.force) {
     const cached = await db.prospectResearch.findUnique({ where: { prospectId: id } });
     if (cached?.inputKey === inputKey && cached.expiresAt.getTime() > Date.now()) {
-      return JSON.parse(cached.briefJson) as ResearchBrief;
+      const brief = JSON.parse(cached.briefJson) as ResearchBrief;
+      if (brief.generationMode !== "evidence-only") return brief;
     }
   }
 
   const query = [name, company, title, industry].filter(Boolean).join(" ");
-  const { evidence: results, outcomes } = await webSearch(query, {
-    prospect, prospectResearch: true, includeEvidence: true, limit: 12, retry: options.batch, fresh: options.force,
+  const { evidence: results, outcomes, olderResults, usingBackup } = await webSearch(query, {
+    prospect, prospectResearch: true, includeEvidence: true, limit: 12, retry: true, fresh: options.force,
   });
   const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const terms = [company, name].filter(Boolean).map(term => normalize(term!)).filter(Boolean);
@@ -50,13 +51,14 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
     brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);
     brief.generationMode = "ai";
   } catch (error) {
-    if (!options.complete) throw error;
     console.warn("research.brief_evidence_fallback", { prospectId: id, error: error instanceof Error ? error.name : "UnknownError" });
     brief = await writeResearchBrief(prospect, sellerContext, evidence, async () => quickBrief(prospect, evidence));
     brief.generationMode = "evidence-only";
     brief.emailStrategy = "evidence-only";
   }
   brief.researchProviders = outcomes;
+  brief.olderResults = !!olderResults;
+  brief.usingBackup = !!usingBackup;
 
   if (id) {
     const ttl = brief.generationMode === "evidence-only" ? 5 * 60_000 : researchSettings.cacheTtlMs;

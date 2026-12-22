@@ -4,11 +4,12 @@ import type { Campaign, CampaignJob, Prisma } from "@prisma/client";
 import { accountUsage, chargeBrief, type accountForUser } from "@/lib/account";
 import { analyzeIcp, tierForScore } from "@/lib/ai";
 import { applyConfirmedBuyer, buyerContext, recentLeadSignal } from "@/lib/campaign-intelligence";
-import { callableOutcome, rejectionContext, signalFromHits } from "@/lib/campaign-intelligence-server";
+import { callableOutcome, rejectionContext, signalFromHits, targetCandidates } from "@/lib/campaign-intelligence-server";
 import { sourceCampaignLeads } from "@/lib/campaign-leads";
 import { db } from "@/lib/db";
 import { parseFiltersJson } from "@/lib/filters";
-import { completeBrief } from "@/lib/llm";
+import { generateBrief } from "@/lib/ai/index";
+import { makeItem, progress, rawSources, retry, type WorkItem } from "./work-items";
 import type { IcpAnalysis } from "@/lib/types";
 import { researchProspect } from "./index";
 import { canonicalUrlKey } from "./urls";
@@ -17,7 +18,7 @@ import { webSearch } from "./web-search";
 type Membership = NonNullable<Awaited<ReturnType<typeof accountForUser>>>;
 export type CommitStep = (tx: Prisma.TransactionClient) => Promise<Prisma.CampaignJobUpdateInput>;
 const callable = { OR: [...callableOutcome.OR] };
-const pending = () => ({ OR: [{ status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }] });
+const pending = () => ({ OR: [{ briefPending: true }, { status: "new" }, { status: "researching", updatedAt: { lt: new Date(Date.now() - 120_000) } }] });
 export const monitored = { AND: [callable, { OR: [
   { watchedAt: { not: null } }, { status: { in: ["researched", "contacted", "qualified"] } },
 ] }] };
@@ -39,14 +40,25 @@ function profile(campaign: Campaign) {
 const key = (p: { name: string; company?: string | null }) =>
   [p.name, p.company || ""].map(s => s.trim().replace(/\s+/g, " ").toLowerCase()).join("|");
 
-export async function searchStep(job: CampaignJob, campaign: Campaign, headers: Headers): Promise<CommitStep> {
+export async function searchStep(job: CampaignJob, campaign: Campaign, headers: Headers, item: WorkItem): Promise<CommitStep> {
   const id = campaign.id;
   const learned = await rejectionContext(id);
   const icp = profile(campaign) ?? await analyzeIcp(campaign.name,
     [buyerContext(campaign.brief, campaign.buyerIcp), learned].join("\n"), parseFiltersJson(campaign.filtersJson), headers);
   if (!icp) throw new Error("ICP unavailable");
   const existing = await db.prospect.findMany({ where: { campaignId: id }, select: { name: true, company: true } });
-  const candidates = await sourceCampaignLeads(icp, job.requested - job.found, new Set(existing.map(key)), headers, learned, job.round * 12);
+  const previous = item.raw;
+  delete item.raw;
+  const candidates = await sourceCampaignLeads(icp, job.requested - job.found, new Set(existing.map(key)), headers, learned, job.round * 12,
+    hits => { item.raw = rawSources(hits); }, hits => {
+      if (hits.some(h => h.olderResults)) item.message = "Using older results.";
+      else if (!item.message && hits.some(h => h.usingBackup)) item.message = "Using a backup source.";
+    }).catch(() => null);
+  if (!candidates && previous) item.raw = previous;
+  if (!candidates || (!candidates.length && item.raw?.length)) {
+    retry(item, item.raw?.length ? "Unverified sources. Checking names, roles and employers." : "Search sources temporarily unavailable.");
+    return async () => progress([item]);
+  }
   return async tx => {
     const current = await tx.prospect.findMany({ where: { campaignId: id }, select: { name: true, company: true, email: true } });
     const names = new Set(current.map(key));
@@ -82,68 +94,137 @@ export async function searchStep(job: CampaignJob, campaign: Campaign, headers: 
     const emptyRounds = rows.length ? 0 : job.emptyRounds + 1;
     const round = job.round + 1;
     const finished = found >= job.requested || round >= 8 || emptyRounds >= 2;
-    if (!finished) return { found, emptyRounds, round };
+    if (!finished) {
+      item.status = "queued"; item.attempts = 0;
+      return { found, emptyRounds, round, items: [item], nextRunAt: null };
+    }
+    item.status = "done";
     const warning = found < job.requested ? "Public sources supported fewer new contacts than requested. Try another title or region." : null;
     const prospectIds = job.researchAfter ? await targetIds(tx, id, "research") : [];
-    return { found, round, warning, prospectIds, total: prospectIds.length,
+    const labels = await tx.prospect.findMany({ where: { campaignId: id, id: { in: prospectIds } }, select: { id: true, name: true } });
+    const followup = labels.map(p => makeItem(p.id, p.name));
+    return { ...progress(followup.length ? followup : [item]), found, round, warning, prospectIds,
       ...(prospectIds.length ? { phase: "research" } : { status: "completed" }) };
   };
 }
 
-export async function briefStep(job: CampaignJob, campaign: Campaign, member: Membership, headers: Headers): Promise<CommitStep> {
+// Keep the lease, charges and cursor atomic while isolating a bad row in Postgres.
+// The loop is serial within this transaction, so only one savepoint is active.
+async function saveItem(tx: Prisma.TransactionClient, item: WorkItem, write: () => Promise<number>) {
+  const pending = item.pending;
+  await tx.$executeRaw`SAVEPOINT save_item`;
+  try {
+    const count = await write();
+    await tx.$executeRaw`RELEASE SAVEPOINT save_item`;
+    return count;
+  } catch (error) {
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT save_item`;
+    await tx.$executeRaw`RELEASE SAVEPOINT save_item`;
+    console.error("research.item_write_failed", { code: (error as {code?: string})?.code || "unknown" });
+    if (pending) item.pending = true;
+    else delete item.pending;
+    retry(item, "Could not save this item. Other results are saved.");
+    return 0;
+  }
+}
+
+export async function briefStep(job: CampaignJob, campaign: Campaign, member: Membership, items: WorkItem[], selected: WorkItem[]): Promise<CommitStep> {
   const accountId = member.account.id;
   const available = member.limits.briefs - await accountUsage(accountId, member.plan);
-  if (available <= 0) return async () => ({ status: "failed", warning: "Research brief limit reached. Upgrade or retry when the allowance resets." });
-  const ids = job.prospectIds.slice(job.cursor, job.cursor + Math.min(available, 4));
-  const prospects = await db.prospect.findMany({ where: { id: { in: ids }, campaignId: campaign.id,
-    AND: [callable, job.force ? { status: { not: "researching" } } : pending()] } });
+  if (available <= 0) {
+    for (const item of items) if (item.status !== "done") retry(item, "Brief allowance reached.", true);
+    return async () => ({ ...progress(items), saved: job.saved });
+  }
+  const group = selected.slice(0, available);
+  for (const rest of selected.slice(group.length)) { rest.status = "queued"; rest.attempts--; }
+  const prospects = await db.prospect.findMany({ where: {
+    id: { in: group.map(i => i.id) }, campaignId: campaign.id, AND: [callable, { OR: [{status: {not:"researching"}}, {updatedAt:{lt:new Date(Date.now() - 120000)}}] }],
+  } });
   const sellerContext = [await rejectionContext(campaign.id), buyerContext(campaign.brief, campaign.buyerIcp)].filter(Boolean).join("\n");
   const icp = profile(campaign);
-  const results = await Promise.allSettled(prospects.map(async prospect => ({
-    prospect, brief: await researchProspect({ ...prospect, icp }, {
-      batch: true, force: job.force, sellerContext,
-      complete: (system, prompt) => completeBrief(system, prompt, headers),
-    }),
-  })));
-  if (results.length && results.every(r => r.status === "rejected" && r.reason?.message === "Web search unavailable")) {
-    throw new Error("Web search unavailable");
-  }
+  const results = await Promise.allSettled(group.map(async item => {
+    const prospect = prospects.find(p => p.id === item.id);
+    if (!prospect || (!job.force && !item.pending && !prospect.briefPending && !["new", "researching"].includes(prospect.status))) return null;
+    item.label = prospect.name;
+    let backup = false;
+    const brief = await researchProspect({ ...prospect, icp }, {
+      batch: true, force: job.force && !item.pending, sellerContext,
+      complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
+    });
+    brief.usingBackup ||= backup;
+    return { prospect, brief };
+  }));
   return async tx => {
-    let saved = job.saved, preliminary = job.preliminary;
-    for (const result of results) {
-      if (result.status !== "fulfilled") continue;
-      const { prospect: p, brief } = result.value;
-      const limited = brief.generationMode === "evidence-only";
-      // Never replace a full brief with a degraded retry.
-      if (limited && p.briefJson) continue;
-      const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Prospect" WHERE id = ${p.id} FOR UPDATE`;
-      const current = locked.length && await tx.prospect.findUnique({ where: { id: p.id } });
-      if (!current || current.campaignId !== campaign.id || current.updatedAt.getTime() !== p.updatedAt.getTime()) continue;
-      if (!limited) {
-        const charge = await chargeBrief(tx, accountId);
-        if (!charge.ok) return { saved, preliminary, status: "failed", warning: charge.reason };
+    let saved = job.saved;
+    for (const [index, result] of results.entries()) {
+      const row = group[index];
+      if (result.status === "rejected") {
+        const absent = result.reason?.message === "No public research evidence found.";
+        retry(row, absent ? "No matching public evidence. Check the lead details." : "Sources temporarily unavailable.", absent);
+        continue;
       }
-      const tier = limited ? "pending" : tierForScore(brief.score);
-      await tx.prospect.update({ where: { id: p.id }, data: {
-        status: ["new", "researching"].includes(p.status) ? "researched" : p.status,
-        score: brief.score, tier, briefJson: JSON.stringify(brief), recentSignal: brief.recentSignal,
-      } });
-      await tx.activityEvent.create({ data: {
-        prospectId: p.id, campaignId: campaign.id, userId: job.userId, type: "researched",
-        message: limited ? "Preliminary evidence saved. No brief charged." : "AI brief generated — priority score " + brief.score + "/100",
-      } });
-      saved++;
-      if (limited) preliminary++;
+      if (!result.value) { retry(row, "Lead unavailable or already processed.", true); continue; }
+      const { prospect: p, brief } = result.value;
+      saved += await saveItem(tx, row, async () => {
+        const limited = brief.generationMode === "evidence-only";
+        const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Prospect" WHERE id = ${p.id} FOR UPDATE`;
+        const current = locked.length && await tx.prospect.findUnique({ where: { id: p.id } });
+        if (!current || current.campaignId !== campaign.id || current.updatedAt.getTime() !== p.updatedAt.getTime()) {
+          retry(row, "Lead changed during research.", true); return 0;
+        }
+        if (limited) {
+          row.pending = true;
+          retry(row, "Brief pending. Evidence saved without charge.");
+          // Preserve any previous full brief while a refreshed one is pending.
+          if (p.briefJson && !p.briefJson.includes('"generationMode":"evidence-only"')) {
+            await tx.prospect.update({ where: { id: p.id }, data: { briefPending: true } });
+            return 0;
+          }
+        } else {
+          const charge = await chargeBrief(tx, accountId);
+          if (!charge.ok) { retry(row, charge.reason || "Brief allowance reached.", true); return 0; }
+          row.pending = false;
+          row.status = "done";
+          row.message = brief.olderResults ? "Using older results." : brief.usingBackup ? "Using a backup source." : "";
+        }
+        await tx.prospect.update({ where: { id: p.id }, data: {
+          status: ["new", "researching"].includes(p.status) ? "researched" : p.status,
+          briefPending: limited, score: brief.score, tier: limited ? "pending" : tierForScore(brief.score),
+          briefJson: JSON.stringify(brief), recentSignal: brief.recentSignal,
+        } });
+        if (!limited || row.attempts === 1) await tx.activityEvent.create({ data: {
+          prospectId: p.id, campaignId: campaign.id, userId: job.userId, type: "researched",
+          message: limited ? "Brief pending. Evidence saved without charge." : "AI brief generated — priority score " + brief.score + "/100",
+        } });
+        return limited ? 0 : 1;
+      });
     }
-    const cursor = job.cursor + ids.length;
-    const failed = cursor - saved;
-    return { saved, preliminary, cursor, failed, ...(cursor >= job.total && { status: "completed" }),
-      ...(failed && { warning: "Some leads had no usable evidence, changed during research or could not be processed. Retry those leads." }) };
+    return { ...progress(items), saved };
   };
 }
 
-export async function signalStep(job: CampaignJob, campaign: Campaign): Promise<CommitStep> {
-  const ids = job.prospectIds.slice(job.cursor, job.cursor + 4);
+export async function targetStep(job: CampaignJob, campaign: Campaign, headers: Headers, item: WorkItem): Promise<CommitStep> {
+  const website = job.targetUrl!;
+  try {
+    const candidates = await targetCandidates(website, buyerContext(campaign.brief, campaign.buyerIcp),
+      await rejectionContext(campaign.id), headers, hits => { item.raw = rawSources(hits); });
+    item.status = "done";
+    item.message = item.raw?.some(h => h.olderResults) ? "Using older results." : "";
+    if (candidates.length) delete item.raw;
+    return async tx => {
+      const result = await tx.targetAccountRun.create({ data: {
+        campaignId: campaign.id, userId: job.userId, candidates, expiresAt: new Date(Date.now() + 1800000),
+      } });
+      return { ...progress([item]), targetRunId: result.id, saved: candidates.length };
+    };
+  } catch {
+    retry(item, item.raw?.length ? "Unverified results. Checking names and roles." : "Account sources temporarily unavailable.");
+    return async () => progress([item]);
+  }
+}
+
+export async function signalStep(job: CampaignJob, campaign: Campaign, items: WorkItem[], selected: WorkItem[]): Promise<CommitStep> {
+  const ids = selected.map(i => i.id);
   const leads = await db.prospect.findMany({ where: { id: { in: ids }, campaignId: campaign.id, ...monitored } });
   const byCompany = new Map<string, ReturnType<typeof webSearch>>();
   const checks = await Promise.allSettled(leads.map(async p => {
@@ -151,40 +232,46 @@ export async function signalStep(job: CampaignJob, campaign: Campaign): Promise<
     const query = '"' + subject + '" (funding OR hiring OR appoints OR expansion OR launches OR acquisition OR layoffs)';
     let search = byCompany.get(query);
     if (!search) {
-      search = webSearch(query, { limit: 12, recencyDays: 30, retry: true, runId: job.id });
+      search = webSearch(query, { task: "news", limit: 12, recencyDays: 30, retry: true, runId: job.id });
       byCompany.set(query, search);
     }
     const hits = await search;
+    const row = selected.find(i => i.id === p.id)!;
+    row.label = p.name;
+    row.status = "done";
+    row.message = hits.some(h => h.olderResults) ? "Using older results." : hits.some(h => h.usingBackup) ? "Using a backup source." : "";
     const signals = hits.flatMap(hit => {
       const signal = signalFromHits([hit], p.name, p.company || "");
       return signal && Date.parse(signal.date) >= Date.now() - 30 * 86400000 ? [signal] : [];
     }).sort((a,b) => b.date.localeCompare(a.date)).slice(0, 3);
-    return { p, signals };
+    return { p, signals, older: hits.some(h => h.olderResults) };
   }));
-  if (checks.length && checks.every(r => r.status === "rejected")) throw new Error("Web search unavailable");
+  for (const row of selected) if (row.status === "running") {
+    const missing = !leads.some(p => p.id === row.id);
+    retry(row, missing ? "No longer monitored." : "News sources temporarily unavailable.", missing);
+  }
   return async tx => {
     let added = 0;
     for (const check of checks) {
       if (check.status === "rejected") continue;
-      const { p, signals } = check.value;
+      const { p, signals, older } = check.value;
       if (!signals.length) continue;
-      const live = await tx.prospect.findFirst({ where: { id: p.id, campaignId: campaign.id, company: p.company, name: p.name, ...monitored } });
-      if (!live) continue;
-      const inserted = await tx.signal.createMany({ skipDuplicates: true, data: signals.map(signal => ({
-        id: createHash("sha256").update(JSON.stringify([campaign.id, p.id, canonicalUrlKey(new URL(signal.url)), signal.date])).digest("hex"),
-        campaignId: campaign.id, prospectId: p.id, userId: job.userId, type: signal.kind,
-        headline: signal.headline, sourceUrl: signal.url, publishedAt: new Date(signal.date),
-        detail: "Published " + signal.date + " by " + new URL(signal.url).hostname,
-      })) });
-      added += inserted.count;
-      const previous = recentLeadSignal(live.recentSignal);
-      if (!previous || previous.date < signals[0].date) {
-        await tx.prospect.updateMany({ where: { id: p.id, updatedAt: live.updatedAt }, data: { recentSignal: signals[0] } });
-      }
+      added += await saveItem(tx, selected.find(row => row.id === p.id)!, async () => {
+        const live = await tx.prospect.findFirst({ where: { id: p.id, campaignId: campaign.id, company: p.company, name: p.name, ...monitored } });
+        if (!live) return 0;
+        const inserted = await tx.signal.createMany({ skipDuplicates: true, data: signals.map(signal => ({
+          id: createHash("sha256").update(JSON.stringify([campaign.id, p.id, canonicalUrlKey(new URL(signal.url)), signal.date])).digest("hex"),
+          campaignId: campaign.id, prospectId: p.id, userId: job.userId, type: signal.kind,
+          headline: signal.headline, sourceUrl: signal.url, publishedAt: new Date(signal.date),
+          detail: (older ? "Using older results. " : "") + "Published " + signal.date + " by " + new URL(signal.url).hostname,
+        })) });
+        const previous = recentLeadSignal(live.recentSignal);
+        if (!previous || previous.date < signals[0].date) {
+          await tx.prospect.updateMany({ where: { id: p.id, updatedAt: live.updatedAt }, data: { recentSignal: signals[0] } });
+        }
+        return inserted.count;
+      });
     }
-    const cursor = job.cursor + ids.length;
-    const failed = job.failed + checks.filter(r => r.status === "rejected").length;
-    return { cursor, saved: job.saved + added, failed, ...(cursor >= job.total && { status: "completed" }),
-      ...(failed && { warning: "Some leads could not be checked. Refresh to retry." }) };
+    return { ...progress(items), saved: job.saved + added };
   };
 }
