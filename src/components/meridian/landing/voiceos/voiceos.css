@@ -32,94 +32,408 @@
   font-family: var(--font-dm-mono), ui-monospace, "SF Mono", monospace;
 }
 
-/* ---------- top nav ---------- */
-/* One quiet surface for every page: a white capsule with a hairline edge
-   and a single soft shadow. Scrolling sets data-compact="true" and only
-   deepens the surface — height and alignment stay fixed so nothing jumps. */
-.vos-nav-surface {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(10, 10, 10, 0.08);
-  box-shadow: 0 1px 2px rgba(10, 10, 10, 0.04);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  transition:
-    background-color 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
+/* ---------- top menubar (bondapp.io-style) ----------
+   Transparent bar at the top of the page that shrinks into a centred
+   glass capsule once the page scrolls. Colour comes from custom
+   properties so the landing (light-on-dark hero) and the interior
+   pages (ink-on-white) share one component. */
+.vos-menubar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 104px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 5, 8, 0.5) 0%, rgba(4, 5, 8, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-.vos-nav-surface[data-compact="true"] {
-  background: rgba(255, 255, 255, 0.97);
-  border-color: rgba(10, 10, 10, 0.1);
+.vos-menubar[data-tone="dark"]:not([data-compact="true"]):not([data-open="true"])::before {
+  opacity: 1;
+}
+
+.vos-menubar {
+  --mb-fg: #0a0a0a;
+  --mb-muted: #4b5563;
+  --mb-border: rgba(10, 10, 10, 0.14);
+  --mb-cta-bg: #0a0a0a;
+  --mb-cta-fg: #ffffff;
+  --mb-cta-hover: #26282a;
+  --mb-ghost-bg: transparent;
+  --mb-ghost-fg: #0a0a0a;
+  --mb-ghost-border: rgba(10, 10, 10, 0.14);
+  --mb-ghost-hover: rgba(10, 10, 10, 0.045);
+  --mb-ghost-shadow: none;
+}
+
+.vos-menubar[data-tone="dark"]:not([data-compact="true"]) {
+  --mb-fg: #ffffff;
+  --mb-muted: rgba(255, 255, 255, 0.78);
+  --mb-border: rgba(255, 255, 255, 0.28);
+  --mb-cta-bg: #ffffff;
+  --mb-cta-fg: #0a0a0a;
+  --mb-cta-hover: #e9ecef;
+  --mb-ghost-bg: transparent;
+  --mb-ghost-fg: #ffffff;
+  --mb-ghost-border: rgba(255, 255, 255, 0.28);
+  --mb-ghost-hover: rgba(255, 255, 255, 0.1);
+}
+
+.vos-menubar[data-compact="true"] {
+  --mb-ghost-bg: #ffffff;
+  --mb-ghost-border: rgba(10, 10, 10, 0.12);
+  --mb-ghost-shadow: 0 1px 2px rgba(10, 10, 10, 0.05);
+}
+
+/* Open mobile sheet: bar stays ink-on-white regardless of the hero behind it. */
+.vos-menubar[data-tone][data-open="true"] {
+  --mb-fg: #0a0a0a;
+  --mb-muted: #4b5563;
+  --mb-border: rgba(10, 10, 10, 0.14);
+  --mb-cta-bg: #0a0a0a;
+  --mb-cta-fg: #ffffff;
+  --mb-cta-hover: #26282a;
+  --mb-ghost-bg: #ffffff;
+  --mb-ghost-fg: #0a0a0a;
+  --mb-ghost-border: rgba(10, 10, 10, 0.12);
+  --mb-ghost-hover: rgba(10, 10, 10, 0.045);
+  --mb-ghost-shadow: none;
+}
+
+.vos-mb-frame {
+  padding-inline: 16px;
+  padding-top: 0;
+  transition:
+    padding-top 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-inline 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 640px) {
+  .vos-mb-frame { padding-inline: 20px; }
+}
+
+.vos-menubar[data-compact="true"] .vos-mb-frame {
+  padding-top: 10px;
+  padding-inline: 12px;
+}
+
+.vos-menubar-inner {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow:
+    0 0 0 1px rgba(10, 10, 10, 0),
+    0 8px 24px -12px rgba(10, 10, 10, 0);
+  transition:
+    max-width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-inline 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.vos-menubar[data-compact="true"] .vos-menubar-inner {
+  max-width: 880px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 0 0 1px rgba(10, 10, 10, 0.08),
+    0 8px 24px -12px rgba(10, 10, 10, 0.24);
+}
+
+.vos-menubar[data-open="true"] .vos-menubar-inner {
+  max-width: none;
+  padding-inline: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.vos-mb-row {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition:
+    height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vos-menubar[data-compact="true"] .vos-mb-row {
+  height: 44px;
+  padding: 0 6px 0 12px;
+}
+
+.vos-mb-wordmark {
+  color: var(--mb-fg);
+  transition: color 0.3s ease;
+}
+
+.vos-mb-link,
+.vos-mb-trigger {
+  color: var(--mb-muted);
+  font-weight: 450;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.vos-mb-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14.5px;
+  line-height: 1.2;
+}
+
+.vos-mb-link:hover,
+.vos-mb-trigger:hover,
+.vos-mb-trigger[aria-expanded="true"],
+.vos-mb-link[aria-current="page"],
+.vos-mb-trigger[data-active="true"] {
+  color: var(--mb-fg);
+}
+
+.vos-mb-link[aria-current="page"],
+.vos-mb-trigger[data-active="true"] {
+  font-weight: 500;
+}
+
+/* dropdown panel */
+.vos-mb-menu {
+  position: absolute;
+  top: 100%;
+  left: -18px;
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  padding-top: 16px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s;
+}
+
+.vos-mb-menu[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.vos-mb-menu-card {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+  border-radius: 16px;
+  border: 1px solid rgba(10, 10, 10, 0.08);
+  background: #ffffff;
   box-shadow:
     0 1px 2px rgba(10, 10, 10, 0.04),
-    0 12px 28px -22px rgba(10, 10, 10, 0.4);
+    0 30px 60px -30px rgba(10, 10, 10, 0.38);
 }
 
-@supports not (
-  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-) {
-  .vos-nav-surface,
-  .vos-nav-surface[data-compact="true"] {
-    background: #fff;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vos-nav-surface { transition: none; }
-}
-
-/* links are plain text that darkens on hover — no pill backgrounds.
-   Layout (display, size) stays in Tailwind so responsive utilities win. */
-.vos-nav-link {
-  padding: 8px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
-  transition: color 0.15s ease;
-}
-
-@media (min-width: 1024px) {
-  .vos-nav-link { padding: 8px 13px; }
-}
-
-.vos-nav-cta {
-  border-radius: 999px;
-  background: #131512;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  color: #fff;
+.vos-mb-menu-link {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  text-decoration: none;
   transition: background-color 0.15s ease;
 }
 
-.vos-nav-cta:hover {
-  background: #2b2d29;
+.vos-mb-menu-link:hover {
+  background-color: rgba(10, 10, 10, 0.04);
 }
 
-.vos-nav-menu {
-  padding: 8px;
-  border-radius: 22px;
-  border: 1px solid rgba(10, 10, 10, 0.08);
-  background: #fff;
-  box-shadow: 0 18px 40px -24px rgba(10, 10, 10, 0.35);
-}
-
-.vos-nav-menu-item {
-  border-radius: 14px;
-  padding: 11px 14px;
+.vos-mb-menu-title {
   font-size: 15px;
   font-weight: 500;
-  text-align: left;
-  color: #3f4340;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+  line-height: 1.3;
+  color: #0a0a0a;
 }
 
-.vos-nav-menu-item:hover {
-  background: rgba(19, 21, 18, 0.045);
+.vos-mb-menu-desc {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.vos-mb-menu-link[aria-current="page"] .vos-mb-menu-title {
+  color: #126ff6;
+}
+
+/* pills */
+.vos-mb-cta {
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: var(--mb-cta-bg);
+  color: var(--mb-cta-fg);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    color 0.25s ease,
+    border-color 0.2s ease,
+    height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.15s ease;
+}
+
+.vos-mb-cta:hover {
+  background-color: var(--mb-cta-hover);
+}
+
+.vos-mb-cta:active {
+  transform: scale(0.98);
+}
+
+.vos-mb-ghost {
+  border-color: var(--mb-ghost-border);
+  background-color: var(--mb-ghost-bg);
+  color: var(--mb-ghost-fg);
+  box-shadow: var(--mb-ghost-shadow);
+}
+
+.vos-mb-ghost:hover {
+  background-color: var(--mb-ghost-hover);
+}
+
+.vos-menubar[data-compact="true"] .vos-mb-cta {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+
+.vos-mb-toggle {
+  border: 1px solid var(--mb-border);
+  background-color: transparent;
+  color: var(--mb-fg);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.15s ease;
+}
+
+.vos-mb-toggle:hover {
+  background-color: var(--mb-ghost-hover);
+}
+
+.vos-mb-toggle:active {
+  transform: scale(0.96);
+}
+
+/* mobile sheet */
+.vos-mobile-sheet {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 76px 20px 24px;
+  border-bottom-left-radius: 28px;
+  border-bottom-right-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 30px 60px -24px rgba(10, 10, 10, 0.3);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont,
+    "Segoe UI", system-ui, sans-serif;
+}
+
+.vos-mobile-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+  border-radius: 0;
+  background: none;
   color: #0a0a0a;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+}
+
+.vos-mobile-item[aria-current="page"] {
+  color: #126ff6;
+}
+
+.vos-mobile-sub {
+  display: grid;
+  padding: 4px 2px 12px;
+  border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+}
+
+.vos-mobile-sub-link {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.vos-mobile-sub-title {
+  font-size: 15.5px;
+  font-weight: 500;
+  color: #0a0a0a;
+}
+
+.vos-mobile-sub-desc {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.vos-mobile-sub-link[aria-current="page"] .vos-mobile-sub-title {
+  color: #126ff6;
+}
+
+.vos-mobile-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.vos-mobile-actions .vos-mb-cta {
+  height: 48px;
+  width: 100%;
+  padding: 0 18px;
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vos-menubar::before,
+  .vos-mb-frame,
+  .vos-menubar-inner,
+  .vos-mb-row,
+  .vos-mb-wordmark,
+  .vos-mb-link,
+  .vos-mb-trigger,
+  .vos-mb-menu,
+  .vos-mb-cta,
+  .vos-mb-toggle,
+  .vos-mb-menu-link {
+    transition: none;
+  }
 }
 
 /* ---------- hero sky glow ---------- */
