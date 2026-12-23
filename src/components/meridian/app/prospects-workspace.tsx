@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUpRight, Search } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
 import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import ProspectListPane, { type ProspectResults } from "@/components/meridian/app/prospect-list-pane";
 import ProspectDetail from "@/components/meridian/app/prospect-detail";
 import { cn } from "@/lib/utils";
@@ -23,15 +22,7 @@ const DENSITIES: ["comfortable" | "compact", string][] = [
   ["compact", "Compact"],
 ];
 
-const wideLayout = "(min-width: 1024px)";
-
-function subscribeToLayout(callback: () => void) {
-  const media = window.matchMedia(wideLayout);
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
-}
-
-export default function ProspectsWorkspace({ navigate, initialProspectId }: { navigate: (hash: string) => void; initialProspectId?: string | null }) {
+export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: { navigate: (hash: string) => void; prospectId: string | null; fromToday: boolean }) {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [campaign, setCampaign] = useState("");
@@ -42,23 +33,40 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<ProspectResults | null>(null);
   const [selected, setSelected] = useState<ProspectDto | null>(null);
-  const [opening, setOpening] = useState<string | null>(null);
-  const [showReview, setShowReview] = useState(false);
+  const [editable, setEditable] = useState(false);
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const [retryDetail, setRetryDetail] = useState(0);
   const [saving, setSaving] = useState(false);
   const [researching, setResearching] = useState<string | null>(null);
   const [listError, setListError] = useState("");
   const [reviewError, setReviewError] = useState("");
-  const wide = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(wideLayout).matches, () => false);
-  const autoOpened = useRef(false);
-  const openSeq = useRef(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const listReturn = useRef<{ id: string; scroll: number } | null>(null);
 
   useEffect(() => {
-    if (!initialProspectId || autoOpened.current) return;
-    autoOpened.current = true;
-    void openProspect(initialProspectId);
-  }, [initialProspectId]);
+    if (!prospectId) return;
+    let active = true;
+    api.getProspect(prospectId).then((result) => {
+      if (!active) return;
+      setSelected(result.prospect);
+      setEditable(result.canEdit);
+    }).catch(() => { if (active) setFailedId(prospectId); });
+    return () => { active = false; };
+  }, [prospectId, retryDetail]);
+
+  useEffect(() => {
+    if (prospectId) {
+      if (window.matchMedia("(max-width: 1023px)").matches) backRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const previous = listReturn.current;
+    if (!previous) return;
+    listReturn.current = null;
+    window.scrollTo({ top: previous.scroll });
+    listRef.current?.querySelector<HTMLButtonElement>(`[data-prospect-id="${previous.id}"]`)?.focus({ preventScroll: true });
+  }, [prospectId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -104,23 +112,13 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
     setPage(1);
   }
 
-  async function openProspect(id: string) {
-    const seq = ++openSeq.current;
+  function openProspect(id: string) {
+    if (id === prospectId) return;
+    if (!prospectId) listReturn.current = { id, scroll: window.scrollY };
     setReviewError("");
-    setOpening(id);
-    if (!wide) setShowReview(true);
-    setSelected((current) => (current?.id === id ? current : null));
-    try {
-      const result = await api.getProspect(id);
-      if (seq === openSeq.current) setSelected(result.prospect);
-    } catch {
-      if (seq === openSeq.current) {
-        setSelected(null);
-        setReviewError("Could not open this prospect. Select it again to retry.");
-      }
-    } finally {
-      if (seq === openSeq.current) setOpening(null);
-    }
+    setFailedId(null);
+    setSelected(null);
+    navigate(`#/app/prospects?open=${encodeURIComponent(id)}`);
   }
 
   async function update(patch: ProspectPatch) {
@@ -175,40 +173,41 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
     }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     const rows = data?.prospects ?? [];
-    if (!rows.length) return;
+    if (!rows.length || target?.closest("[data-prospect-detail]") || !window.matchMedia("(min-width: 1024px)").matches) return;
     event.preventDefault();
-    const currentId = opening ?? selected?.id ?? null;
+    const currentId = prospectId;
     const currentIndex = rows.findIndex((row) => row.id === currentId);
     const nextIndex = event.key === "ArrowDown"
       ? (currentIndex < 0 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
       : (currentIndex < 0 ? rows.length - 1 : Math.max(0, currentIndex - 1));
     const next = rows[nextIndex];
     if (!next || next.id === currentId) return;
-    void openProspect(next.id);
+    openProspect(next.id);
     window.requestAnimationFrame(() => {
       listRef.current?.querySelector<HTMLButtonElement>(`[data-prospect-id="${next.id}"]`)?.focus();
     });
   }
 
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 25)));
-  const selectedRow = data?.prospects.find((row) => row.id === selected?.id);
-  const canEdit = selectedRow ? selectedRow.canEdit : true;
+  const active = selected?.id === prospectId ? selected : null;
+  const failed = Boolean(prospectId && failedId === prospectId);
+  const opening = prospectId && !active && !failed ? prospectId : null;
   const hasFilters = Boolean(campaign || query || filter !== "all");
   const researchSelected = () => { if (selected) void research(selected.id); };
   const watchSelected = () => { if (selected) void update({ watched: !selected.watchedAt }).catch(() => undefined); };
 
   const detail = (
     <ProspectDetail
-      prospect={selected}
+      key={prospectId ?? "empty"}
+      prospect={active}
       loading={Boolean(opening)}
       researching={researching !== null}
       saving={saving}
-      canEdit={canEdit}
+      canEdit={editable}
       error={reviewError}
       onUpdate={update}
       onResearch={researchSelected}
       onWatch={watchSelected}
-      onClose={wide ? undefined : () => { setShowReview(false); setSelected(null); }}
     />
   );
 
@@ -216,9 +215,9 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
     <section
       onKeyDown={handleKeyDown}
       aria-label="Prospect workspace"
-      className="workspace-enter mx-auto flex max-w-[1680px] flex-col px-4 py-5 sm:px-6 lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden xl:px-8"
+      className={cn("workspace-enter mx-auto flex max-w-[1680px] flex-col lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden lg:px-6 lg:py-5 xl:px-8", !prospectId && "px-4 py-5 sm:px-6")}
     >
-      <header className="flex flex-none flex-wrap items-end justify-between gap-3">
+      <header className={cn("flex flex-none flex-wrap items-end justify-between gap-3", prospectId && "max-lg:hidden")}>
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
           <p className="mt-0.5 max-w-xl text-sm text-inkmuted">Work the list, read the source-linked brief and act on it — without leaving the desk.</p>
@@ -228,8 +227,8 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
         </Button>
       </header>
 
-      <div className="mt-4 flex flex-none flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
-        <div className="prospect-filters shrink-0 [&>button]:whitespace-nowrap" role="group" aria-label="Prospect filter">
+      <div className={cn("mt-4 flex flex-none flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between", prospectId && "max-lg:hidden")}>
+        <div className="prospect-filters min-w-0 max-w-full shrink-0 overflow-x-auto [&>button]:min-h-10 [&>button]:whitespace-nowrap" role="group" aria-label="Prospect filter">
           {FILTERS.map(([key, label]) => (
             <button
               type="button"
@@ -291,7 +290,8 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
         </div>
       </div>
 
-      <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_1px_2px_rgba(16,24,40,0.04)] lg:flex-row">
+      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col bg-panel lg:mt-3 lg:flex-row lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line", !prospectId && "mt-3 rounded-2xl border border-line")}>
+        <div className={cn("flex min-h-0 min-w-0 flex-col lg:w-[330px] lg:flex-none xl:w-[360px]", prospectId && "max-lg:hidden")}>
         <ProspectListPane
           data={data}
           loading={loading}
@@ -300,36 +300,33 @@ export default function ProspectsWorkspace({ navigate, initialProspectId }: { na
           pages={pages}
           onPage={(next) => { startListLoad(); setPage(next); }}
           density={density}
-          selectedId={selected?.id ?? null}
+          selectedId={prospectId}
           opening={opening}
-          onOpen={(id) => void openProspect(id)}
+          onOpen={openProspect}
           onRetry={() => { startListLoad(); setRefresh((n) => n + 1); }}
           hasFilters={hasFilters}
           onClearFilters={clearFilters}
           navigate={navigate}
           listRef={listRef}
         />
-        {wide && (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Prospect details">
-            {detail}
-          </div>
-        )}
+        </div>
+        <div data-prospect-detail className={cn("flex min-h-0 min-w-0 flex-1 flex-col", !prospectId && "max-lg:hidden")} aria-label="Prospect details">
+          {prospectId && (
+            <div className={cn("border-b border-line px-3 pt-[env(safe-area-inset-top)] sm:px-5 lg:pt-0", !fromToday && "lg:hidden")}>
+              <Button ref={backRef} variant="ghost" className="min-h-11 gap-2 text-ink" onClick={() => navigate(fromToday ? "#/app" : "#/app/prospects")}>
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {fromToday ? "Back to Today" : "Back to prospects"}
+              </Button>
+            </div>
+          )}
+          {failed ? (
+            <div role="alert" className="p-5 text-sm">
+              <p>Could not open this prospect.</p>
+              <Button className="mt-2" variant="outline" onClick={() => { setFailedId(null); setRetryDetail((attempt) => attempt + 1); }}>Try again</Button>
+            </div>
+          ) : detail}
+        </div>
       </div>
-
-      {!wide && (
-        <Sheet open={showReview} onOpenChange={(open) => { setShowReview(open); if (!open) setSelected(null); }}>
-          <SheetContent
-            side="right"
-            className="flex w-full flex-col gap-0 overflow-hidden border-line bg-panel p-0 [&>button]:hidden sm:max-w-2xl"
-          >
-            <SheetTitle className="sr-only">Prospect brief and outreach</SheetTitle>
-            <SheetDescription className="sr-only">
-              Source-linked brief, email draft, pipeline stage and contact details for the selected prospect
-            </SheetDescription>
-            {detail}
-          </SheetContent>
-        </Sheet>
-      )}
     </section>
   );
 }

@@ -2231,6 +2231,13 @@
 }
 @keyframes hx-shimmer { to { translate: 100% 0; } }
 
+.meridian-app.meridian-workspace {
+  --gold: #87520e;
+  --gold2: #70430b;
+  --goldsoft: #faf0dd;
+  --goldline: #e8cca0;
+}
+
 /* --- Reduced motion: kill every HorizonX effect --------------------- */
 @media (prefers-reduced-motion: reduce) {
   .hx-glow::after { transition: none; translate: -130% 0; }

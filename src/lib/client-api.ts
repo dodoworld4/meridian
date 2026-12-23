@@ -596,7 +596,7 @@ export const api = {
   updateProspect: (id: string, patch: ProspectPatch) =>
     request<{ prospect: ProspectDto }>(`/api/prospects/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteProspect: (id: string) => request<{ ok: boolean }>(`/api/prospects/${id}`, { method: "DELETE" }),
-  getProspect: (id: string) => request<{ prospect: ProspectDto; activity: ActivityEventDto[] }>(`/api/prospects/${id}`),
+  getProspect: (id: string) => request<{ prospect: ProspectDto; activity: ActivityEventDto[]; canEdit: boolean }>(`/api/prospects/${id}`),
   bulkProspects: (campaignId: string, action: "status" | "delete" | "research", ids: string[], status?: string) =>
     request<{ affected: number; action: string }>(`/api/campaigns/${campaignId}/bulk`, {
       method: "POST",

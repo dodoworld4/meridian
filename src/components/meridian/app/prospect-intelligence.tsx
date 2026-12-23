@@ -55,11 +55,12 @@ export function ProspectOutcome({ prospect, onUpdate, disabled, compact = false 
   const [reason, setReason] = useState<ProspectDto["outcomeReason"]>(prospect.outcomeReason);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const blocked = busy || disabled || prospect.status === "researching";
   async function save(outcome: NonNullable<ProspectDto["outcome"]> | null) {
     if (blocked) return;
-    setBusy(true); setError("");
-    try { await onUpdate({ outcome, outcomeReason: outcome === "not_a_fit" ? reason ?? null : null }); }
+    setBusy(true); setError(""); setSaved(false);
+    try { await onUpdate({ outcome, outcomeReason: outcome === "not_a_fit" ? reason ?? null : null }); setSaved(true); }
     catch (err) { setError(err instanceof Error ? err.message : "Could not save the outcome."); }
     finally { setBusy(false); }
   }
@@ -67,7 +68,7 @@ export function ProspectOutcome({ prospect, onUpdate, disabled, compact = false 
     <div className="mt-2 min-w-0 space-y-2 text-xs">
       {!compact && <label className="flex flex-wrap items-center gap-2">
         <span className="font-medium">Lead outcome</span>
-        <select className="rounded-md border border-line bg-popover px-2 py-1.5" disabled={blocked} value={prospect.outcome ?? ""}
+        <select className="min-h-11 max-w-full rounded-md border border-line bg-popover px-2 py-1.5 text-base sm:text-sm" disabled={blocked} value={prospect.outcome ?? ""}
           onChange={(event) => void save((event.target.value || null) as NonNullable<ProspectDto["outcome"]> | null)}>
           <option value="">No outcome yet</option>
           {outcomes.map((outcome) => <option key={outcome} value={outcome}>{outcomeLabels[outcome]}</option>)}
@@ -89,6 +90,7 @@ export function ProspectOutcome({ prospect, onUpdate, disabled, compact = false 
           <Button type="button" size="sm" variant="ghost" disabled={blocked} onClick={() => void save("not_a_fit")}>Save reason</Button>
         )}
       </div>
+      {saved && <p role="status" className="text-inkmuted">Outcome saved.</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
     </div>
   );
