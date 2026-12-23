@@ -36,7 +36,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -53,7 +52,6 @@ import {
 import { MeridianLogo, MeridianMark } from "@/components/meridian/landing/logo";
 import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, initialsOf } from "@/components/meridian/app/ui-bits";
 import { TodayView, InsightsView } from "@/components/meridian/app/today-view";
-import ResearchHandoffCard from "./research-handoff-card";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
@@ -365,7 +363,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 
         <div className="relative">
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            {route === "today" && <><TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} /><ResearchHandoffCard navigate={navigate} /></>}
+            {route === "today" && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} prospectId={prospectId ?? null} fromToday={Boolean(prospectFromToday)} />}
             {route === "insights" && <InsightsView navigate={navigate} />}
             {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}
@@ -522,13 +520,12 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
   }
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="desk-page">
+      <div className="desk-page-header">
         <div>
-          <p className="mono-label">PIPELINE</p>
-          <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-ink">Campaigns</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Campaigns</h1>
         </div>
-        <Button onClick={() => navigate("#/app/new")}>
+        <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
           <Plus className="h-4 w-4" /> New campaign
         </Button>
       </div>
@@ -536,10 +533,10 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
       {campaigns && campaigns.length > 0 && <div className="campaign-tools">
         <label className="relative min-w-0 flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-inkmuted" />
-          <Input className="pl-9" type="search" placeholder="Search by name or brief" aria-label="Search campaigns"
+          <Input className="min-h-11 bg-panel pl-9" type="search" placeholder="Search by name or brief" aria-label="Search campaigns"
             value={search} onChange={event => setSearch(event.target.value)} />
         </label>
-        <select className="rounded-lg border border-line2 bg-panel px-3 text-sm" aria-label="Sort campaigns"
+        <select className="min-h-11 max-w-full rounded-lg border border-line2 bg-panel px-3 text-sm" aria-label="Sort campaigns"
           value={sort} onChange={event => setSort(event.target.value)}>
           <option value="recent">Most recent</option>
           <option value="hot">Most hot leads</option>
@@ -548,7 +545,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
         <span role="status" className="text-sm text-inkmuted">{matches.length} of {campaigns.length}</span>
       </div>}
 
-      <div className="mt-5 space-y-3">
+      <div className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
         {loadFailed ? (
           <div role="alert" className="py-10 text-center">
             <p className="mb-3">Couldn’t load campaigns. Check your connection and try again.</p>
@@ -574,12 +571,11 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
             <p className="mb-3">No campaigns match your search.</p>
             <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>
           </div> : matches.map((c) => (
-            <div key={c.id} className="campaign-row glass rounded-2xl p-4 transition-colors hover:border-line2 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <div key={c.id} className="desk-campaign-row">
                 <button
                   type="button"
                   onClick={() => navigate(`#/app/campaigns/${c.id}`)}
-                  className="min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
+                  className="min-h-11 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <div className="flex items-center gap-2.5">
                     <h3 className="truncate font-semibold tracking-tight">{c.name}</h3>
@@ -595,7 +591,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                   </div>
                   <p className="mt-1.5 line-clamp-1 text-sm text-inkmuted">{c.brief}</p>
                 </button>
-                <div className="flex flex-none items-center gap-2">
+                <div className="desk-campaign-actions flex flex-wrap items-center gap-1">
                   {/* Edit name / brief / targeting without opening the campaign */}
                   <Button
                     variant="ghost"
@@ -615,9 +611,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                     Open <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
-              </div>
-              <Separator className="my-3.5" />
-              <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+              <div className="desk-campaign-stats">
                 <ListStat label="Leads" value={c.prospectCount} />
                 <ListStat label="Hot" value={c.hot} accent />
                 <ListStat label="Warm" value={c.warm} />
@@ -625,7 +619,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                 <ListStat label="Contacted" value={c.contacted} />
                 <ListStat label="Avg score" value={c.avgScore || "—"} />
               </div>
-              {c.prospectCount > 0 && <div className="campaign-progress" role="progressbar"
+              {c.prospectCount > 0 && <div className="campaign-progress desk-campaign-progress mt-0" role="progressbar"
                 aria-label={`Leads researched in ${c.name}`} aria-valuemin={0} aria-valuemax={c.prospectCount} aria-valuenow={c.researched}>
                 <span style={{width: Math.min(100, 100 * c.researched / c.prospectCount) + "%"}} />
               </div>}
@@ -759,12 +753,11 @@ function SettingsView({
   }, []);
 
   return (
-    <div className="mx-auto max-w-[820px] px-4 py-8 sm:px-8">
-      <p className="mono-label">ACCOUNT</p>
-      <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-ink">Settings</h1>
+    <div className="desk-page">
+      <h1 className="text-[22px] font-semibold tracking-tight text-ink">Settings</h1>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
-        <TabsList className="h-auto max-w-full flex-wrap justify-start bg-ink/5">
+        <TabsList className="desk-tabs">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="plan">Plan &amp; billing</TabsTrigger>
           <TabsTrigger value="team" className="gap-1.5">

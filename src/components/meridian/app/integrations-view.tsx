@@ -309,7 +309,7 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
   })();
 
   return (
-    <div className="mx-auto max-w-[820px] px-4 py-8 sm:px-8">
+    <div className="desk-page">
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Integrations</h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-inkmuted">Connect your own Apollo or Lusha API key below. Then open a campaign → Add leads → Apollo / Lusha to import. Provider permissions and credits still apply. Importing adds people to your list; run research separately to create their briefs.</p>
       <div className="mt-6"><ChatGptMcpCard /></div>
@@ -321,7 +321,7 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
       </p>
 
       {/* Provider cards */}
-      <div className="mt-7 space-y-4">
+      <div className="desk-provider-grid mt-4">
         <ProviderCard
           name="Apollo.io"
           icon={<Database className="h-4 w-4" />}

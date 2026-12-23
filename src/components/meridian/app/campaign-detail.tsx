@@ -377,7 +377,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   }
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+    <div className="desk-page">
       {/* Header */}
       <button
         type="button"
@@ -467,7 +467,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       )}
 
       {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
         <MiniStat label="Total leads" value={stats.total} />
         <MiniStat label="Hot" value={stats.hot} accent />
         <MiniStat label="Warm" value={stats.warm} />
@@ -479,7 +479,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       {campaign.previewEvidenceJson && <CampaignPreviewEvidence value={campaign.previewEvidenceJson} brief={campaign.brief} />}
       <div ref={tabsRef} className="scroll-mt-20">
       <Tabs value={tab} onValueChange={setTab} className="mt-2">
-        <TabsList className="h-auto flex-wrap bg-ink/5">
+        <TabsList className="desk-tabs">
           <TabsTrigger value="prospects" className="gap-1.5">
             <Users className="h-3.5 w-3.5" /> Prospects
             <span className="font-mono text-[10px] text-inkfaint">{stats.total}</span>

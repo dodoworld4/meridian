@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
 import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,13 @@ const DENSITIES: ["comfortable" | "compact", string][] = [
   ["comfortable", "Comfortable"],
   ["compact", "Compact"],
 ];
+
+const desktopQuery = "(min-width: 1024px)";
+function subscribeToViewport(listener: () => void) {
+  const desktop = window.matchMedia(desktopQuery);
+  desktop.addEventListener("change", listener);
+  return () => desktop.removeEventListener("change", listener);
+}
 
 export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: { navigate: (hash: string) => void; prospectId: string | null; fromToday: boolean }) {
   const [input, setInput] = useState("");
@@ -44,17 +51,20 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
   const listRef = useRef<HTMLUListElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const listReturn = useRef<{ id: string; scroll: number } | null>(null);
+  const desktop = useSyncExternalStore(subscribeToViewport, () => window.matchMedia(desktopQuery).matches, () => false);
+  const detailId = prospectId ?? (desktop && !loading ? data?.prospects[0]?.id ?? null : null);
 
   useEffect(() => {
-    if (!prospectId) return;
+    if (!detailId) return;
     let active = true;
-    api.getProspect(prospectId).then((result) => {
+    api.getProspect(detailId).then((result) => {
       if (!active) return;
       setSelected(result.prospect);
       setEditable(result.canEdit);
-    }).catch(() => { if (active) setFailedId(prospectId); });
+      setFailedId(null);
+    }).catch(() => { if (active) setFailedId(detailId); });
     return () => { active = false; };
-  }, [prospectId, retryDetail]);
+  }, [detailId, retryDetail]);
 
   useEffect(() => {
     if (prospectId) {
@@ -116,8 +126,10 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     if (id === prospectId) return;
     if (!prospectId) listReturn.current = { id, scroll: window.scrollY };
     setReviewError("");
-    setFailedId(null);
-    setSelected(null);
+    if (id !== detailId) {
+      setFailedId(null);
+      setSelected(null);
+    }
     navigate(`#/app/prospects?open=${encodeURIComponent(id)}`);
   }
 
@@ -175,7 +187,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     const rows = data?.prospects ?? [];
     if (!rows.length || target?.closest("[data-prospect-detail]") || !window.matchMedia("(min-width: 1024px)").matches) return;
     event.preventDefault();
-    const currentId = prospectId;
+    const currentId = detailId;
     const currentIndex = rows.findIndex((row) => row.id === currentId);
     const nextIndex = event.key === "ArrowDown"
       ? (currentIndex < 0 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
@@ -189,16 +201,16 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
   }
 
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 25)));
-  const active = selected?.id === prospectId ? selected : null;
-  const failed = Boolean(prospectId && failedId === prospectId);
-  const opening = prospectId && !active && !failed ? prospectId : null;
+  const active = selected?.id === detailId ? selected : null;
+  const failed = Boolean(detailId && failedId === detailId);
+  const opening = detailId && !active && !failed ? detailId : null;
   const hasFilters = Boolean(campaign || query || filter !== "all");
   const researchSelected = () => { if (selected) void research(selected.id); };
   const watchSelected = () => { if (selected) void update({ watched: !selected.watchedAt }).catch(() => undefined); };
 
   const detail = (
     <ProspectDetail
-      key={prospectId ?? "empty"}
+      key={detailId ?? "empty"}
       prospect={active}
       loading={Boolean(opening)}
       researching={researching !== null}
@@ -220,7 +232,6 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
       <header className={cn("flex flex-none flex-wrap items-end justify-between gap-3", prospectId && "max-lg:hidden")}>
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
-          <p className="mt-0.5 max-w-xl text-sm text-inkmuted">Work the list, read the source-linked brief and act on it — without leaving the desk.</p>
         </div>
         <Button variant="outline" size="sm" className="h-9" onClick={() => navigate("#/app/campaigns")}>
           Campaigns <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -300,7 +311,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
           pages={pages}
           onPage={(next) => { startListLoad(); setPage(next); }}
           density={density}
-          selectedId={prospectId}
+          selectedId={detailId}
           opening={opening}
           onOpen={openProspect}
           onRetry={() => { startListLoad(); setRefresh((n) => n + 1); }}

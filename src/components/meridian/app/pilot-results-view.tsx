@@ -24,7 +24,7 @@ export function PilotResultsView() {
     return () => { active = false; };
   }, [retry]);
   return (
-    <section className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+    <section className="desk-page">
       <h1 className="text-2xl font-semibold tracking-tight">Pilot results</h1>
       <p className="my-3 text-sm text-inkmuted">Your first seven days. Qualified means a delivered lead was not marked Not a fit during the pilot. Replies count recorded Responded or Interested outcomes.</p>
       {error ? <div><p role="alert">{error}</p><Button variant="outline" onClick={() => { setError(""); setRetry((n) => n + 1); }}>Retry</Button></div>

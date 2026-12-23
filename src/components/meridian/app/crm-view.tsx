@@ -144,7 +144,7 @@ export default function CrmView({ navigate }: { navigate: (hash: string) => void
   const segments = [...(command.segments || [])].sort((a, b) => b.conversion - a.conversion).slice(0, 5);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-8">
+    <div className="desk-page">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mono-label">CRM &amp; ANALYTICS</p>
