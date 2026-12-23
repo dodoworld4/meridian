@@ -328,7 +328,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
               Search
               <kbd className="desk-kbd">⌘K</kbd>
             </button>
-            {accountUsage && (
+            {accountUsage && route !== "today" && (
               <span
                 className="hidden h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 font-mono text-[11px] text-inkmuted xl:flex"
                 title="Briefs used this month"
@@ -339,7 +339,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                   : `${accountUsage.briefsUsed} of ${accountUsage.briefLimit} briefs this month`}
               </span>
             )}
-            {!isMember && (
+            {!isMember && route !== "today" && route !== "campaigns" && (
               <Button size="sm" className="h-8 rounded-lg px-3" onClick={() => navigate("#/app/new")}>
                 <Plus className="h-3.5 w-3.5" /> New campaign
               </Button>
