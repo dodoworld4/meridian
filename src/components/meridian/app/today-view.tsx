@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ChevronRight, ListChecks, Plus, Sparkles, Target, TrendingUp } from "lucide-react";
+import { ArrowUpRight, ChevronRight, ListChecks, Plus, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import { TodayCalls } from "./today-calls";
 import ResearchHandoffCard from "./research-handoff-card";
-import { api, type CampaignSummaryDto, type PlanDto, type ProspectDto, type StatsDto, type UserDto } from "@/lib/client-api";
+import { api, type CampaignSummaryDto, type PlanDto, type ProspectDto, type StatsDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
 type CallRow = Pick<
@@ -62,12 +62,10 @@ export function GhostPreview({ variant }: { variant: "brief" | "chart" }) {
 /* ------------------------------------------------------------------ */
 
 export function TodayView({
-  user,
   navigate,
   accountUsage,
   onUsageChanged,
 }: {
-  user: UserDto;
   navigate: (hash: string) => void;
   accountUsage: BriefsUsage;
   onUsageChanged?: () => void;
@@ -114,35 +112,27 @@ export function TodayView({
     }
   }
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const firstName = (user.name || user.email).split(" ")[0];
   const loading = campaigns === null || rows === null;
   const sampleCampaign = campaigns?.find((campaign) => campaign.isSample);
-  const hasRealCampaign = Boolean(campaigns?.some((campaign) => !campaign.isSample));
+  const firstCampaign = !loading && !campaigns.length && !rows.length;
   const activeCampaigns = (campaigns ?? []).filter((campaign) => campaign.status !== "archived");
   return (
     <div className="desk-page">
-      <header className="desk-page-header">
+      <header className="desk-page-header desk-today-header">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-inkfaint">
-            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
-          </p>
-          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-3xl">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.035em] text-ink sm:text-4xl">
             Today
           </h1>
-          <p className="mt-1.5 text-sm text-inkmuted">
-            {greeting}, <span className="desk-voice text-[15px] text-ink">{firstName}</span>.
-          </p>
+          <p className="mt-1.5 text-sm text-inkmuted">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {!firstCampaign && <div className="flex flex-wrap gap-2">
           <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
             <Plus className="h-4 w-4" /> New campaign
           </Button>
           <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
             <ListChecks className="h-4 w-4" /> Work the call list
           </Button>
-        </div>
+        </div>}
       </header>
 
       {notice && (
@@ -156,29 +146,27 @@ export function TodayView({
         <div className="flex justify-center py-16">
           <Spinner className="text-gold" />
         </div>
-      ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
-        <section className="mt-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
-          <div className="flex items-start gap-3">
-            <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold tracking-tight text-ink">Get to your first brief</h2>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-inkmuted">
-                Describe what you sell and who buys it. Meridian creates a campaign, sources prospects and
-                researches your first brief — your trial includes {accountUsage?.plan === "unlimited" ? "unlimited" : accountUsage?.briefLimit ?? 20} briefs.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button onClick={() => navigate("#/app/new")}>
-                  <Plus className="h-4 w-4" /> Create your first campaign
-                </Button>
-                <Button variant="outline" className="bg-panel" disabled={busy === "sample"} onClick={() => void toggleSample("add")}>
-                  {busy === "sample" ? "Adding sample…" : "Try a sample workspace"}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
+      ) : firstCampaign ? (
+        <div className="desk-day-grid mt-4">
+          <section className="min-w-0 rounded-xl border border-line bg-panel p-5">
+            <h2 className="text-xl font-semibold tracking-tight">Start your first campaign</h2>
+            <dl className="mt-4 divide-y divide-line border-y border-line">
+              <div className="py-3"><dt className="font-semibold">Set your target</dt><dd className="text-sm text-inkmuted">Paste your website or describe what you sell and who buys it.</dd></div>
+              <div className="py-3"><dt className="font-semibold">Add people</dt><dd className="text-sm text-inkmuted">Import your list or discover named prospects.</dd></div>
+              <div className="py-3"><dt className="font-semibold">Prepare outreach</dt><dd className="text-sm text-inkmuted">Review the evidence, log outcomes, and save email drafts.</dd></div>
+            </dl>
+            <Button className="mt-4 min-h-11" onClick={() => navigate("#/app/new")}>
+              <Plus className="size-4" /> Create your first campaign
+            </Button>
+          </section>
+          <section className="rounded-xl border border-line bg-panel p-5">
+            <h2 className="text-base font-semibold">Explore a sample campaign</h2>
+            <p className="mt-2 text-sm text-inkmuted">Open a researched brief and try drafting an email with fictional leads. No research credits are used.</p>
+            <Button variant="outline" className="mt-4 min-h-11" disabled={busy === "sample"} onClick={() => void toggleSample("add")}>
+              {busy === "sample" ? "Adding sample…" : "Try a sample workspace"}
+            </Button>
+          </section>
+        </div>
       ) : (
         <>
           {sampleCampaign && (
