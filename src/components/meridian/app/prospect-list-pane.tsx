@@ -33,7 +33,7 @@ function ScoreMark({ score }: { score: number }) {
         !researched
           ? "border-line bg-bg2 text-inkfaint"
           : score >= 85
-            ? "border-goldline bg-goldsoft text-gold2"
+            ? "border-[var(--heat-line)] bg-[var(--heat-soft)] text-[var(--heat)]"
             : score >= 65
               ? "border-line2 bg-panel text-ink"
               : "border-line bg-bg2 text-inkmuted",
