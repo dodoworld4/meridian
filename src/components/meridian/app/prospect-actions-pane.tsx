@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, Copy, Link2, Search } from "lucide-react";
+import { Check, Copy, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, parseBrief, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 import { buildBriefLedger, safePublicUrl } from "@/lib/prospect-view";
@@ -105,12 +105,13 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
 
   if (tab === "outreach") {
     return (
-      <div key={prospect.id} className="workspace-enter max-w-3xl">
+      <div key={prospect.id} className="workspace-enter min-w-0">
         {!canEdit && (
           <p className="border-b border-line bg-bg2/60 px-5 py-2.5 text-xs leading-relaxed text-inkmuted sm:px-6">
             View only — this lead belongs to a teammate. You can read the brief and copy the draft.
           </p>
         )}
+        <div className={cn("min-w-0", brief && "desk-record-grid")}>
         {!canEdit && <Block title="Suggested email"><CopyEmailButton key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} draft={draft} /></Block>}
         {canEdit && <Block title="Email draft">
           {brief ? (
@@ -137,17 +138,7 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
 
         {brief && (
           <Block title="Evidence behind this draft">
-            <details className="group overflow-hidden rounded-xl border border-line bg-bg2/40">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs text-inkmuted focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="inline-flex items-center gap-1.5">
-                  <Link2 className="size-3.5 text-gold" aria-hidden="true" /> Show observed claims
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-inkfaint">
-                  {ledger.observed.length} observed{ledger.gaps.length > 0 ? ` · ${ledger.gaps.length} gap${ledger.gaps.length === 1 ? "" : "s"}` : ""}
-                  <ChevronDown className="size-3 transition-transform group-open:rotate-180" aria-hidden="true" />
-                </span>
-              </summary>
-              <div className="border-t border-line bg-panel">
+              <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-panel">
                 <SourceLedger
                   items={ledger.observed}
                   label="Observed evidence behind this draft"
@@ -155,9 +146,9 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
                   empty="No source-linked claims yet. Verify the draft before sending."
                 />
               </div>
-            </details>
           </Block>
         )}
+        </div>
       </div>
     );
   }

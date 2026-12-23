@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ListChecks, Plus, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowUpRight, ChevronRight, ListChecks, Plus, Sparkles, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import { TodayCalls } from "./today-calls";
+import ResearchHandoffCard from "./research-handoff-card";
 import { api, type CampaignSummaryDto, type PlanDto, type ProspectDto, type StatsDto, type UserDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
@@ -119,9 +120,10 @@ export function TodayView({
   const loading = campaigns === null || rows === null;
   const sampleCampaign = campaigns?.find((campaign) => campaign.isSample);
   const hasRealCampaign = Boolean(campaigns?.some((campaign) => !campaign.isSample));
+  const activeCampaigns = (campaigns ?? []).filter((campaign) => campaign.status !== "archived");
   return (
-    <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
-      <header className="workspace-enter flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+    <div className="desk-page">
+      <header className="desk-page-header">
         <div className="min-w-0">
           <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-inkfaint">
             {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
@@ -134,10 +136,10 @@ export function TodayView({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => navigate("#/app/new")}>
+          <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
             <Plus className="h-4 w-4" /> New campaign
           </Button>
-          <Button variant="outline" className="bg-panel" onClick={() => navigate("#/app/prospects")}>
+          <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
             <ListChecks className="h-4 w-4" /> Work the call list
           </Button>
         </div>
@@ -149,12 +151,13 @@ export function TodayView({
         </p>
       )}
 
+      <div className="mt-4 empty:hidden"><ResearchHandoffCard navigate={navigate} /></div>
       {loading ? (
         <div className="flex justify-center py-16">
           <Spinner className="text-gold" />
         </div>
       ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
-        <section className="mx-auto mt-8 max-w-2xl rounded-2xl border border-goldline bg-goldsoft/60 p-6 sm:p-8">
+        <section className="mt-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
               <Sparkles className="h-4 w-4" />
@@ -173,7 +176,6 @@ export function TodayView({
                   {busy === "sample" ? "Adding sample…" : "Try a sample workspace"}
                 </Button>
               </div>
-              <GhostPreview variant="brief" />
             </div>
           </div>
         </section>
@@ -190,8 +192,42 @@ export function TodayView({
             </div>
           )}
 
-          <div className="mt-6">
+          <div className="desk-day-grid mt-4">
             <TodayCalls navigate={navigate} prospects={rows} />
+            <aside className="min-w-0 space-y-4" aria-label="Campaign and research overview">
+              <section className="overflow-hidden rounded-xl border border-line bg-panel">
+                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
+                  <h2 className="inline-flex items-center gap-2 text-sm font-semibold"><Target className="size-4 text-gold" aria-hidden="true" /> Campaigns</h2>
+                  <Button variant="ghost" size="sm" className="min-h-10" onClick={() => navigate("#/app/campaigns")}>View all</Button>
+                </header>
+                {activeCampaigns.length ? (
+                  <ul className="divide-y divide-line">
+                    {activeCampaigns.slice(0, 5).map((campaign) => (
+                      <li key={campaign.id}>
+                        <button type="button" className="flex min-h-14 w-full min-w-0 items-center gap-2 px-4 py-2.5 text-left hover:bg-bg2 focus-visible:outline-2 focus-visible:-outline-offset-2"
+                          onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-semibold">{campaign.name}</span>
+                            <span className="mt-1 block text-xs text-inkmuted">{campaign.researched} of {campaign.prospectCount} leads researched</span>
+                          </span>
+                          <ChevronRight className="size-4 shrink-0 text-inkmuted" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="px-4 py-3 text-sm text-inkmuted">No open campaigns.</p>}
+              </section>
+              {accountUsage && (
+                <section className="rounded-xl border border-line bg-panel p-4">
+                  <h2 className="text-sm font-semibold">Research usage</h2>
+                  <div className="mt-3">
+                    {accountUsage.plan === "unlimited" ? (
+                      <p className="text-sm text-inkmuted">{accountUsage.briefsUsed} briefs used this month · Unlimited plan</p>
+                    ) : <UsageBar label="Briefs" used={accountUsage.briefsUsed} limit={accountUsage.briefLimit} countLabel="briefs used this month" />}
+                  </div>
+                </section>
+              )}
+            </aside>
           </div>
         </>
       )}
@@ -225,7 +261,7 @@ export function InsightsView({ navigate }: { navigate: (hash: string) => void })
   }, [retry]);
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-8">
+    <div className="desk-page">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-gold">Insights</p>

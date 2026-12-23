@@ -68,7 +68,7 @@ export default function ProspectBriefPane({ prospect, loading, researching, canE
   const hasBrief = Boolean(brief);
 
   return (
-    <div key={prospect.id} className="workspace-enter max-w-3xl px-5 py-5 sm:px-6 sm:py-6">
+    <div key={prospect.id} className="workspace-enter min-w-0 px-4 py-4 sm:px-5">
       {researching && (
         <div className="mb-5">
           <ResearchProgress name={prospect.name} />
@@ -100,8 +100,10 @@ export default function ProspectBriefPane({ prospect, loading, researching, canE
           {!canEdit && <p className="mt-3 text-xs text-inkmuted">View only — a teammate owns this lead.</p>}
         </div>
       ) : (
-        <div className="space-y-7">
+        <div className="space-y-4">
           <ProspectSignal prospect={prospect} />
+          <div className={openers.length > 0 || pitchAngle ? "desk-record-grid" : undefined}>
+          <div className="min-w-0 space-y-4">
           <section aria-labelledby={sectionId + "-why"}>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
               <h3 id={sectionId + "-why"} className="flex items-center gap-1.5 text-sm font-semibold text-ink">
@@ -132,6 +134,7 @@ export default function ProspectBriefPane({ prospect, loading, researching, canE
             </section>
           )}
 
+          </div>
           {(openers.length > 0 || pitchAngle) && (
             <section aria-labelledby={sectionId + "-opener"}>
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
@@ -156,6 +159,7 @@ export default function ProspectBriefPane({ prospect, loading, researching, canE
               </div>
             </section>
           )}
+          </div>
 
           <p className="text-[11px] leading-relaxed text-inkfaint">
             Scores are an assessment, not proof of buying intent. Every OBSERVED claim links to its source; check the date and wording before you use it.

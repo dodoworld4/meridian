@@ -43,7 +43,7 @@
   --desk-ink-3: #1a1e28;
   --desk-text: #f4f6fa;
   --desk-text-dim: #a6adbb;
-  --desk-text-faint: #6b7484;
+  --desk-text-faint: #a0a9ba;
   --desk-line: rgba(255, 255, 255, 0.08);
   --desk-accent: #6f95ff;
   --radius: 0.5rem;
@@ -354,6 +354,103 @@
   place-items: center;
   border-radius: 6px;
   transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+/* Shared workspace layout. Breakpoints below respond to the available desk
+   width after navigation, including on smaller desktop screens. */
+.desk-page {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 112rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 1.25rem clamp(1rem, 2.4vw, 2.25rem) 2rem;
+}
+
+.desk-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.desk-day-grid {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+.desk-campaign-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.desk-campaign-stats {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+
+.desk-campaign-progress {
+  grid-column: 1 / -1;
+}
+
+.desk-tabs {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.125rem;
+  overflow-x: auto;
+  padding: 0.125rem;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line2);
+  background: transparent;
+}
+
+.desk-tabs > [role="tab"] {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  color: var(--inkmuted);
+}
+
+.desk-tabs > [role="tab"][aria-selected="true"] {
+  background: var(--goldsoft);
+  color: var(--gold2);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+
+.desk-record-body { container-type: inline-size; }
+.desk-record-grid, .desk-provider-grid { display: grid; gap: 1rem; min-width: 0; }
+
+@container (min-width: 44rem) {
+  .desk-record-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+}
+
+@container (min-width: 51rem) {
+  .desk-day-grid { grid-template-columns: minmax(0, 1.85fr) minmax(15rem, 1fr); }
+}
+
+@container (min-width: 59rem) {
+  .desk-campaign-row { grid-template-columns: minmax(12rem, 1fr) minmax(24rem, 1.1fr) auto; gap: 1rem; }
+  .desk-campaign-stats { grid-column: 2; grid-row: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .desk-campaign-actions { grid-column: 3; grid-row: 1; }
+  .desk-provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 639px) {
+  .desk-campaign-row { grid-template-columns: minmax(0, 1fr); }
+  .desk-campaign-actions { grid-row: 3; }
 }
 
 /* ---------- Focus ---------- */

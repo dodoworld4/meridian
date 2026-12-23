@@ -241,7 +241,7 @@ export default function ProspectDetail({
         </p>
       )}
 
-      <div className="desk-scroll min-h-0 min-w-0 flex-1 lg:overflow-y-auto">
+      <div className="desk-scroll desk-record-body min-h-0 min-w-0 flex-1 lg:overflow-y-auto">
         {tab === "brief" && canEdit && (
           <div className="flex flex-wrap gap-2 border-b border-line px-5 py-3 sm:px-6">
             <Button className="min-h-11 bg-gold2 text-white hover:bg-gold2/90" onClick={() => setTab("outreach")}>

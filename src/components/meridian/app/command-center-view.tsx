@@ -77,7 +77,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
   const funnel = (data as CommandCenterDto & { funnel?: FunnelStage[] }).funnel ?? [];
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+    <div className="desk-page">
       <p className="mono-label">ORG-WIDE</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Command Center</h1>
       <p className="mt-1.5 text-sm text-inkmuted">Every campaign, reply and meeting in one picture — with AI telling you where to push this week.</p>
