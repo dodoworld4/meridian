@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils";
 /* ---------------- Numeric score chip ---------------- */
 
 /**
- * Compact numeric fit score (0-100). 85+ deep forest ring, 65-84 lime, <65 muted.
+ * Compact numeric fit score (0-100). 85+ amber heat ring, 65-84 cobalt, <65 muted.
  * Shown next to the tier badge in tables and the lead drawer.
  */
 export function ScoreChip({ score, className }: { score: number; className?: string }) {
   const researched = score > 0;
   const style = researched
     ? score >= 85
-      ? "border-goldline bg-goldsoft text-gold"
+      ? "border-[var(--heat-line)] bg-[var(--heat-soft)] text-[var(--heat)]"
       : score >= 65
         ? "border-lime/40 bg-limesoft text-gold"
         : "border-line2 bg-ink/5 text-inkmuted"
@@ -40,7 +40,7 @@ export function ScoreChip({ score, className }: { score: number; className?: str
 
 export function TierBadge({ tier, className }: { tier: string; className?: string }) {
   const map: Record<string, { label: string; icon: React.ReactNode; cls: string }> = {
-    hot: { label: "Hot", icon: <Flame className="h-3 w-3" />, cls: "bg-goldsoft text-gold border-goldline" },
+    hot: { label: "Hot", icon: <Flame className="h-3 w-3" />, cls: "bg-[var(--heat-soft)] text-[var(--heat)] border-[var(--heat-line)]" },
     warm: { label: "Warm", icon: <Sun className="h-3 w-3" />, cls: "bg-ink/5 text-inkmuted border-line2" },
     cold: { label: "Cold", icon: <Snowflake className="h-3 w-3" />, cls: "bg-ink/5 text-inkfaint border-line" },
     pending: { label: "Pending", icon: <CircleDashed className="h-3 w-3" />, cls: "bg-ink/5 text-inkfaint border-line" },
@@ -82,7 +82,7 @@ export function ScoreRing({ score, size = 44 }: { score: number; size?: number }
   const researched = score > 0;
   const color =
     score >= 85
-      ? "var(--gold)"
+      ? "var(--heat)"
       : score >= 65
         ? "color-mix(in srgb, var(--gold) 55%, transparent)"
         : score > 0
@@ -127,7 +127,7 @@ export function StatCard({
         <span className="mono-label">{label}</span>
         {icon}
       </div>
-      <div className={cn("mt-1.5 font-semibold tracking-tight text-xl tabular-nums", accent && "text-gold")}>{value}</div>
+      <div className={cn("mt-1.5 font-semibold tracking-tight text-xl tabular-nums", accent && "text-[var(--heat)]")}>{value}</div>
       {sub && <div className="mt-0.5 text-[11.5px] text-inkfaint">{sub}</div>}
     </div>
   );

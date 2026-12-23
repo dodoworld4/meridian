@@ -123,19 +123,21 @@ export function TodayView({
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
       <header className="workspace-enter flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-inkfaint">
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-inkfaint">
             {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
           </p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
+          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-3xl">
             Today
           </h1>
-          <p className="mt-1.5 text-sm text-inkmuted">{greeting}, {firstName}.</p>
+          <p className="mt-1.5 text-sm text-inkmuted">
+            {greeting}, <span className="desk-voice text-[15px] text-ink">{firstName}</span>.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button className="min-h-11 bg-gold2 text-white hover:bg-gold2/90" onClick={() => navigate("#/app/new")}>
+          <Button onClick={() => navigate("#/app/new")}>
             <Plus className="h-4 w-4" /> New campaign
           </Button>
-          <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
+          <Button variant="outline" className="bg-panel" onClick={() => navigate("#/app/prospects")}>
             <ListChecks className="h-4 w-4" /> Work the call list
           </Button>
         </div>
@@ -340,10 +342,10 @@ function PipelineAnalytics({ stats }: { stats: StatsDto }) {
             const isHot = d.bucket === "85-100";
             return (
               <div key={d.bucket} className="flex flex-1 flex-col items-center gap-1.5" title={`${d.label}: ${d.count}`}>
-                <span className={cn("font-mono text-[10px] tabular-nums", isHot && d.count > 0 ? "text-gold" : "text-inkfaint")}>{d.count || ""}</span>
+                <span className={cn("font-mono text-[10px] tabular-nums", isHot && d.count > 0 ? "text-[var(--heat)]" : "text-inkfaint")}>{d.count || ""}</span>
                 <div className="flex w-full flex-1 items-end">
                   <div
-                    className={cn("w-full rounded-t-md transition-all", isHot ? "bg-gold/80" : "bg-ink/15")}
+                    className={cn("w-full rounded-t-md transition-all", isHot ? "bg-[var(--heat)]/80" : "bg-ink/15")}
                     style={{ height: `${pct}%` }}
                   />
                 </div>

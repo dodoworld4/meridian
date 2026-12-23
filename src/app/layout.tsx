@@ -4,6 +4,7 @@ import { DM_Sans, Instrument_Sans, Instrument_Serif, IBM_Plex_Mono, Fraunces, In
 import "./globals.css";
 import "./motion.css";
 import "@/components/meridian/landing/voiceos/voiceos.css";
+import "./desk.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ogImage, siteDescription, siteName, siteUrl } from "@/lib/site";
 

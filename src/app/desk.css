@@ -1,0 +1,399 @@
+/* ================================================================
+   MERIDIAN DESK — Atlas system (workspace redesign v3)
+   ----------------------------------------------------------------
+   Loaded last on purpose: it wins the cascade over the legacy
+   .meridian-app blocks and HorizonX chrome that still live in
+   globals.css. Concept: the research desk as a precision instrument.
+   · Ink chrome: near-black sidebar + mobile bar, quiet and dense.
+   · Paper canvas: warm off-white ground, flat white hairline cards.
+   · One accent: Meridian cobalt. Heat (85+, hot leads) stays amber.
+   · Type: Inter UI, IBM Plex Mono micro-labels, Instrument Serif
+     italic reserved for editorial signature moments.
+   · Depth comes from hairlines and layering — never blur or glow.
+   ================================================================ */
+
+.meridian-app {
+  /* Paper ground */
+  --bgbg: #f5f6f3;
+  --bg2: #edefe9;
+  --panel: #ffffff;
+  /* Ink text ramp (blue-black, not zinc) */
+  --ink: #141a24;
+  --inkmuted: #4a5464;
+  --inkfaint: #79839a;
+  --inkghost: #79839a;
+  /* Hairlines */
+  --line: #e3e6df;
+  --line2: #ccd2c6;
+  /* Meridian cobalt — the single accent */
+  --gold: #1e4fe0;
+  --gold2: #1740c2;
+  --goldsoft: #edf2ff;
+  --goldline: #c4d5fb;
+  --lime: #1e4fe0;
+  --limeink: #ffffff;
+  --limesoft: #edf2ff;
+  /* Heat — hot leads and 85+ scores read warm, not accent-blue */
+  --heat: #9a5b00;
+  --heat-soft: #fbf3e4;
+  --heat-line: #eddfc0;
+  /* Desk chrome (the ink instrument) */
+  --desk-ink: #0b0d12;
+  --desk-ink-2: #12151d;
+  --desk-ink-3: #1a1e28;
+  --desk-text: #f4f6fa;
+  --desk-text-dim: #a6adbb;
+  --desk-text-faint: #6b7484;
+  --desk-line: rgba(255, 255, 255, 0.08);
+  --desk-accent: #6f95ff;
+  --radius: 0.5rem;
+  font-family: var(--font-inter), var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  background: var(--bgbg);
+  color: var(--ink);
+  letter-spacing: -0.006em;
+}
+
+/* The legacy workspace override forced an amber-brown accent; the Atlas
+   system re-declares the accent tokens here so the cobalt survives. */
+.meridian-app.meridian-workspace {
+  --gold: #1e4fe0;
+  --gold2: #1740c2;
+  --goldsoft: #edf2ff;
+  --goldline: #c4d5fb;
+}
+
+.meridian-app ::selection {
+  background: var(--gold);
+  color: #fff;
+}
+
+/* Landing-page residue stays out of the tool */
+.meridian-app .tool-aurora { display: none; }
+
+/* Route change reads as instant: short fade, no travel */
+@keyframes meridian-view-fade { from { opacity: 0; } to { opacity: 1; } }
+.meridian-app .view-enter { animation: meridian-view-fade 0.16s ease-out both; }
+.meridian-app .workspace-enter,
+.meridian-app .workspace-stagger > * { animation: meridian-view-fade 0.18s ease-out both; }
+.meridian-app .workspace-stagger > :nth-child(2) { animation-delay: 30ms; }
+.meridian-app .workspace-stagger > :nth-child(3) { animation-delay: 60ms; }
+.meridian-app .workspace-stagger > :nth-child(4) { animation-delay: 90ms; }
+
+/* ---------- Surfaces ---------- */
+
+/* Cards: flat white surface + hairline, tight radius, zero blur */
+.meridian-app .glass {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* Micro labels: Plex Mono overline — the instrument voice */
+.meridian-app .mono-label {
+  font-family: var(--font-plex-mono), var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+
+/* Editorial signature moment — serif italic accent inside desk copy */
+.meridian-app .desk-voice {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* ---------- Ink sidebar ---------- */
+
+.desk-side {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent 220px),
+    var(--desk-ink);
+  color: var(--desk-text);
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.desk-side ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.desk-switch {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid var(--desk-line);
+  border-radius: 8px;
+  background: var(--desk-ink-2);
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.desk-switch:hover { background: var(--desk-ink-3); border-color: rgba(255, 255, 255, 0.14); }
+
+.desk-search {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.045);
+  padding: 0.42rem 0.6rem;
+  font-size: 12.5px;
+  color: var(--desk-text-dim);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.desk-search:hover { background: rgba(255, 255, 255, 0.075); color: var(--desk-text); }
+.desk-search kbd {
+  margin-left: auto;
+  border: 1px solid var(--desk-line);
+  border-radius: 4px;
+  background: var(--desk-ink-2);
+  padding: 1px 5px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9px;
+  color: var(--desk-text-faint);
+}
+
+.desk-nav-group {
+  padding: 1.1rem 0.55rem 0.3rem;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--desk-text-faint);
+}
+
+/* Sidebar item — active reads as a lit instrument row */
+.desk-nav-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 6px;
+  padding: 0.42rem 0.55rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--desk-text-dim);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.desk-nav-item:hover { background: rgba(255, 255, 255, 0.055); color: var(--desk-text); }
+.desk-nav-item[data-active="true"] {
+  background: rgba(85, 118, 255, 0.16);
+  color: #dbe4ff;
+  font-weight: 550;
+}
+.desk-nav-item[data-active="true"] .desk-nav-icon { color: var(--desk-accent); }
+.desk-nav-icon { color: var(--desk-text-faint); flex: none; transition: color 0.14s ease; }
+.desk-nav-item:hover .desk-nav-icon { color: var(--desk-text-dim); }
+
+/* Plan meter on ink */
+.desk-plan {
+  border: 1px solid var(--desk-line);
+  border-radius: 10px;
+  background: var(--desk-ink-2);
+  padding: 0.8rem;
+}
+.desk-plan-chip {
+  border-radius: 999px;
+  background: rgba(85, 118, 255, 0.18);
+  padding: 1px 8px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a9bdff;
+}
+/* UsageBar and friends ship light-surface utilities; recolor them on ink */
+.desk-plan .text-inkmuted,
+.desk-plan .text-inkfaint { color: var(--desk-text-dim); }
+.desk-plan .bg-ink\/\[0\.07\] { background: rgba(255, 255, 255, 0.09); }
+
+/* ---------- Top bar ---------- */
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+}
+@media (max-width: 1023px) {
+  .app-topbar { display: none; }
+}
+
+.desk-crumb { font-size: 12px; }
+.desk-crumb-root {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+  transition: color 0.15s ease;
+}
+.desk-crumb-root:hover { color: var(--ink); }
+.desk-crumb-sep { color: var(--inkfaint); opacity: 0.5; }
+
+.desk-kbd {
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  background: var(--panel);
+  padding: 1px 5px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  color: var(--inkfaint);
+}
+
+/* ---------- Buttons inside the desk ---------- */
+
+/* The glow CTA has no place in a precision instrument */
+.meridian-app .hx-glow {
+  box-shadow: none;
+  overflow: visible;
+}
+.meridian-app .hx-glow::after { content: none; }
+.meridian-app .hx-glow:is(:hover, :focus-visible) { box-shadow: none; translate: none; }
+
+.meridian-app .btn-lime {
+  background: var(--lime);
+  color: var(--limeink);
+  transition: background-color 0.15s ease;
+}
+.meridian-app .btn-lime:hover { background: var(--gold2); box-shadow: none; }
+
+/* ---------- Cards, rows, tools ---------- */
+
+/* Campaign rows: quiet desk cards, hover = border lift only */
+.meridian-app .campaign-row { border-radius: 10px; }
+.meridian-app .campaign-row:hover { border-color: var(--line2); }
+
+.campaign-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.meridian-app .campaign-progress {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.meridian-app .campaign-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+}
+
+/* Dense data rows (workspace tables) */
+.meridian-app table { font-size: 13px; }
+.meridian-app th {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+  background: var(--panel);
+}
+
+/* Toggles: calm, no glow ring */
+.meridian-app [data-slot="switch"][data-state="checked"] { box-shadow: none; }
+.meridian-app [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { box-shadow: none; }
+
+/* ---------- Mobile ink bar ---------- */
+
+.desk-mobilebar {
+  background: var(--desk-ink);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--desk-text);
+}
+.desk-mobile-tab {
+  display: flex;
+  min-height: 3.25rem;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--desk-text-dim);
+  transition: color 0.14s ease;
+}
+.desk-mobile-tab:hover { color: var(--desk-text); }
+.desk-mobile-tab[data-active="true"] { color: #dbe4ff; }
+.desk-mobile-tab[data-active="true"] > span:first-child {
+  background: rgba(85, 118, 255, 0.2);
+  color: var(--desk-accent);
+}
+.desk-mobile-tab > span:first-child {
+  display: grid;
+  height: 1.5rem;
+  width: 2.75rem;
+  place-items: center;
+  border-radius: 6px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+/* ---------- Focus ---------- */
+
+.meridian-app :is(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* motion.css ships a light-surface nav hover (var(--bg2)/var(--ink)) that
+   predates the ink sidebar. Beat its specificity so hover stays lit-on-ink
+   in both the desktop aside and the mobile sheet. */
+.meridian-app :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.desk-nav-item:hover {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--desk-text);
+}
+.meridian-app :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.desk-nav-item:hover .desk-nav-icon {
+  color: var(--desk-text-dim);
+}
+
+/* ---------- Scrollbars on paper ---------- */
+
+.meridian-app ::-webkit-scrollbar { width: 9px; height: 9px; }
+.meridian-app ::-webkit-scrollbar-track { background: transparent; }
+.meridian-app ::-webkit-scrollbar-thumb {
+  background: var(--line2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.meridian-app ::-webkit-scrollbar-thumb:hover { background: var(--inkfaint); border: 2px solid transparent; background-clip: content-box; }
+
+/* ---------- Reduced motion: kill every residual effect ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .meridian-app .view-enter,
+  .meridian-app .workspace-enter,
+  .meridian-app .workspace-stagger > * { animation: none; }
+  .hx-glow::after { transition: none; }
+  .hx-lift:is(:hover, :focus-visible) { translate: none; }
+  .hx-live-dot::after { animation: none; opacity: 0; }
+  .hx-shimmer::after { animation: none; opacity: 0; }
+}
