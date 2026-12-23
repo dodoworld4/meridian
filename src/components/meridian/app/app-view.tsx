@@ -173,7 +173,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           className="desk-switch focus-visible:outline-2 focus-visible:outline-ring"
           aria-label="Go to overview"
         >
-          <MeridianMark size={20} reversed />
+          <MeridianMark size={20} />
           <span className="min-w-0 flex-1">
             <span className="block text-[13px] font-semibold leading-tight text-[var(--desk-text)]">Meridian</span>
             <span className="block truncate text-[11px] leading-tight text-[var(--desk-text-faint)]">{user.company || "Workspace"}</span>
@@ -262,9 +262,9 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
       </div>
 
       {/* user card */}
-      <div className="border-t border-[rgba(255,255,255,0.08)] px-3 py-3">
+      <div className="border-t border-line px-3 py-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[rgba(85,118,255,0.18)] text-[11px] font-semibold text-[#a9bdff]">
+          <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-goldsoft text-[11px] font-semibold text-gold2">
             {initialsOf(user.name || user.email)}
           </span>
           <span className="min-w-0 flex-1">
@@ -275,7 +275,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             type="button"
             onClick={onLogout}
             aria-label="Log out"
-            className="grid h-8 w-8 flex-none place-items-center rounded-lg text-[var(--desk-text-dim)] transition-colors hover:bg-white/10 hover:text-[var(--desk-text)] focus-visible:outline-2 focus-visible:outline-ring"
+            className="grid h-8 w-8 flex-none place-items-center rounded-lg text-[var(--desk-text-dim)] transition-colors hover:bg-bg2 hover:text-[var(--desk-text)] focus-visible:outline-2 focus-visible:outline-ring"
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>
@@ -287,7 +287,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   return (
     <div className="meridian-app meridian-workspace flex min-h-dvh bg-bgbg">
       {/* Desktop sidebar */}
-      <aside className="hidden w-[248px] flex-none border-r border-[rgba(255,255,255,0.055)] bg-[var(--desk-ink)] lg:block">
+      <aside className="hidden w-[224px] flex-none border-r border-line bg-[var(--desk-ink)] lg:block">
         {sidebar}
       </aside>
 
@@ -363,17 +363,17 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 
         <div className="relative">
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            {route === "today" && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
+            {route === "today" && <TodayView navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} prospectId={prospectId ?? null} fromToday={Boolean(prospectFromToday)} />}
             {route === "insights" && <InsightsView navigate={navigate} />}
-            {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}
+            {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}
             {route === "command" && <CommandCenterView navigate={navigate} />}
             {route === "playbooks" && <PlaybooksView />}
             {route === "crm" && <CrmLazy navigate={navigate} />}
             {route === "meeting" && campaignId && <MeetingRoomLazy bookingId={campaignId} navigate={navigate} />}
             {route === "campaigns" && <CampaignsList navigate={navigate} />}
             {route === "waitlist" && user.isOwner === true && <WaitlistView />}
-            {route === "waitlist" && user.isOwner !== true && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
+            {route === "waitlist" && user.isOwner !== true && <TodayView navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
             {route === "memory" && <MemoryLazy />}
             {route === "integrations" && <IntegrationsView user={user} onUserUpdated={onUserUpdated} />}
             {route === "settings" && (isMember ? <div className="p-6"><TeamTab user={user} /></div> : <SettingsView user={user} onUserUpdated={onUserUpdated} navigate={navigate} onLogout={onLogout} />)}
@@ -406,7 +406,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 <span><Ellipsis className="size-5" aria-hidden="true" /></span> More
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="meridian-app w-[min(18rem,100vw)] overflow-y-auto border-[rgba(255,255,255,0.08)] bg-[var(--desk-ink)] p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+            <SheetContent side="left" className="meridian-app w-[min(18rem,100vw)] overflow-y-auto border-line bg-[var(--desk-ink)] p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
               <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
               {sidebar}
             </SheetContent>
