@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Sparkles,
   Users,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ProspectDto, ProspectPatch } from "@/lib/client-api";
@@ -39,7 +38,6 @@ type Props = {
   onUpdate: (patch: ProspectPatch) => Promise<void>;
   onResearch: () => void;
   onWatch: () => void;
-  onClose?: () => void;
 };
 
 function FitPill({ score }: { score: number }) {
@@ -74,7 +72,6 @@ export default function ProspectDetail({
   onUpdate,
   onResearch,
   onWatch,
-  onClose,
 }: Props) {
   const [tab, setTab] = useState<DetailTab>("brief");
 
@@ -125,7 +122,7 @@ export default function ProspectDetail({
   const actionDisabled = !canEdit || saving || researching || lockedStatus;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col text-ink">
       <header className="flex-none border-b border-line bg-panel px-5 pt-5 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
@@ -203,23 +200,13 @@ export default function ProspectDetail({
               <span className="hidden sm:inline">{researching ? "Researching…" : hasBrief ? "Refresh brief" : "Research"}</span>
               <span className="sr-only sm:hidden">{researching ? "Researching" : hasBrief ? "Refresh brief" : "Research"}</span>
             </Button>
-            {onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close prospect"
-                className="grid size-8 place-items-center rounded-md text-inkfaint transition-colors hover:bg-bg2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            )}
           </div>
         </div>
 
         <div
           role="group"
           aria-label="Prospect sections"
-          className="-mx-5 mt-4 flex gap-1 overflow-x-auto px-5 sm:-mx-6 sm:px-6"
+          className="mt-4 grid grid-cols-3 gap-1 sm:flex"
         >
           {TABS.map((item) => {
             const active = tab === item.key;
@@ -230,7 +217,7 @@ export default function ProspectDetail({
                 aria-pressed={active}
                 onClick={() => setTab(item.key)}
                 className={cn(
-                  "relative shrink-0 rounded-t-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                  "relative min-h-11 rounded-t-md px-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-4",
                   active ? "text-ink" : "text-inkmuted hover:text-ink",
                 )}
               >
@@ -254,7 +241,17 @@ export default function ProspectDetail({
         </p>
       )}
 
-      <div className="desk-scroll min-h-0 flex-1 overflow-y-auto">
+      <div className="desk-scroll min-h-0 min-w-0 flex-1 lg:overflow-y-auto">
+        {tab === "brief" && canEdit && (
+          <div className="flex flex-wrap gap-2 border-b border-line px-5 py-3 sm:px-6">
+            <Button className="min-h-11 bg-gold2 text-white hover:bg-gold2/90" onClick={() => setTab("outreach")}>
+              <Mail className="size-4" aria-hidden="true" /> Draft email
+            </Button>
+            <Button variant="outline" className="min-h-11" onClick={() => setTab("pipeline")}>
+              <ListChecks className="size-4" aria-hidden="true" /> Log outcome
+            </Button>
+          </div>
+        )}
         {tab === "brief" ? (
           <ProspectBriefPane
             prospect={prospect}

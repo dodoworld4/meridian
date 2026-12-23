@@ -8,6 +8,7 @@ import { buildBriefLedger, safePublicUrl } from "@/lib/prospect-view";
 import { CopyButton } from "@/components/meridian/app/ui-bits";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { SourceLedger, SourceLedgerCounts } from "@/components/meridian/app/source-ledger";
+import { ProspectSignal } from "./prospect-intelligence";
 
 type Props = {
   prospect: ProspectDto | null;
@@ -100,6 +101,7 @@ export default function ProspectBriefPane({ prospect, loading, researching, canE
         </div>
       ) : (
         <div className="space-y-7">
+          <ProspectSignal prospect={prospect} />
           <section aria-labelledby={sectionId + "-why"}>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
               <h3 id={sectionId + "-why"} className="flex items-center gap-1.5 text-sm font-semibold text-ink">

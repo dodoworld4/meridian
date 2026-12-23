@@ -102,14 +102,14 @@ export function BriefEmailEditor({ campaignId, prospectId, suggestion, canGenera
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
           <div className="space-y-1">
             <label htmlFor={id + "-subject"} className="text-sm font-medium">Subject</label>
-            <Input id={id + "-subject"} value={subject} onChange={(event) => setSubject(event.target.value)} readOnly={!editable || busy} maxLength={200} />
+            <Input id={id + "-subject"} value={subject} onChange={(event) => setSubject(event.target.value)} readOnly={!editable || busy} maxLength={200} className="min-h-11" />
           </div>
           <div className="space-y-1">
             <label htmlFor={id + "-body"} className="text-sm font-medium">Message</label>
-            <Textarea id={id + "-body"} value={body} onChange={(event) => setBody(event.target.value)} readOnly={!editable || busy} maxLength={8000} className="min-h-52" />
+            <Textarea id={id + "-body"} value={body} onChange={(event) => setBody(event.target.value)} readOnly={!editable || busy} maxLength={8000} className="min-h-36 text-base sm:min-h-52 sm:text-sm" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {editable && <Button type="submit" size="sm" disabled={busy || !subject.trim() || !body.trim() || (subject === draft.subject && body === draft.body)}>{busy ? "Saving…" : "Save draft"}</Button>}
+            {editable && <Button type="submit" className="min-h-11" disabled={busy || !subject.trim() || !body.trim() || (subject === draft.subject && body === draft.body)}>{busy ? "Saving…" : "Save draft"}</Button>}
             <CopyButton label="email" text={`Subject: ${subject}\n\n${body}`} onCopied={() => void api.trackEvent("draft_copied", { prospect_id: prospectId, campaign_id: campaignId, kind: "draft" })} />
           </div>
         </form>

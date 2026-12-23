@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { api, parseBrief, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
 import { buildBriefLedger, safePublicUrl } from "@/lib/prospect-view";
 import { BriefEmailEditor } from "./brief-email-editor";
+import { CallWorkspace } from "./call-workspace";
 import { ProspectOutcome, ProspectTargetEvidence } from "./prospect-intelligence";
 import { ProspectContact } from "./prospect-tracking";
 import { SourceLedger } from "./source-ledger";
@@ -110,14 +111,8 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
             View only — this lead belongs to a teammate. You can read the brief and copy the draft.
           </p>
         )}
-        <Block title="Suggested email" hint="Copy the brief's draft, or edit the campaign draft below before you send.">
-          <CopyEmailButton key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} draft={draft} />
-          <p className="mt-2 text-[11px] leading-relaxed text-inkfaint">
-            Research and refreshes use 1 brief each. Imports and discovery never use briefs.
-          </p>
-        </Block>
-
-        <Block title="Draft" hint={brief ? "Check the sources while you write. Saved edits appear in the campaign's Email drafts tab." : undefined}>
+        {!canEdit && <Block title="Suggested email"><CopyEmailButton key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} draft={draft} /></Block>}
+        {canEdit && <Block title="Email draft">
           {brief ? (
             <BriefEmailEditor
               key={prospect.id}
@@ -138,7 +133,7 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
               )}
             </div>
           )}
-        </Block>
+        </Block>}
 
         {brief && (
           <Block title="Evidence behind this draft">
@@ -174,6 +169,15 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
           View only — this lead belongs to a teammate.
         </p>
       )}
+      <Block title="Lead outcome">
+        <ProspectOutcome prospect={prospect} onUpdate={onUpdate} disabled={!canEdit || busy} />
+        <ProspectTargetEvidence prospect={prospect} />
+      </Block>
+
+      {canEdit && <div className="border-t border-line px-5 py-5 sm:px-6">
+        <CallWorkspace key={prospect.id} prospect={prospect} disabled={busy} onUpdate={onUpdate} />
+      </div>}
+
       <Block title="Stage" hint="Move the lead as the conversation progresses.">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Set pipeline stage">
           {PIPELINE.map(([value, label]) => {
@@ -202,11 +206,6 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
           <span>Current stage</span>
           <StatusBadge status={prospect.status} />
         </div>
-      </Block>
-
-      <Block title="Lead outcome" hint="Record what happened so the next call starts informed.">
-        <ProspectOutcome prospect={prospect} onUpdate={onUpdate} disabled={!canEdit || busy} />
-        <ProspectTargetEvidence prospect={prospect} />
       </Block>
 
       <Block title="Contact details">

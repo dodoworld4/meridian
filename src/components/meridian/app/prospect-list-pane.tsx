@@ -156,7 +156,7 @@ export default function ProspectListPane({
 
   return (
     <div
-      className="flex min-h-0 w-full min-w-0 flex-col lg:w-[21rem] lg:flex-none lg:border-r lg:border-line xl:w-[23rem]"
+      className="flex min-h-0 w-full min-w-0 flex-1 flex-col lg:border-r lg:border-line"
       aria-busy={loading}
     >
       <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-4 py-2.5">

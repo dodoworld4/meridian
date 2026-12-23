@@ -16,7 +16,7 @@ import {
   CheckCircle2,
   ListChecks,
   ArrowUpRight,
-  Menu,
+  Ellipsis,
   Pencil,
   X,
   Search,
@@ -90,10 +90,11 @@ interface AppViewProps {
   route: AppRoute;
   campaignId: string | null;
   prospectId?: string | null;
+  prospectFromToday?: boolean;
   navigate: (hash: string) => void;
 }
 
-export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, navigate }: AppViewProps) {
+export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, prospectFromToday, navigate }: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
@@ -155,6 +156,8 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
+  const mobileProspect = route === "prospects" && Boolean(prospectId);
+  const mobileItems = navItems.filter(({ key }) => key === "prospects" || key === "campaigns" || (!isMember && key === "today"));
   useEffect(() => {
     if (isMember && !["campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
   }, [isMember, route, navigate]);
@@ -284,35 +287,25 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   );
 
   return (
-    <div className="meridian-app flex min-h-screen bg-bgbg">
+    <div className="meridian-app meridian-workspace flex min-h-dvh bg-bgbg">
       {/* Desktop sidebar */}
       <aside className="hidden w-[248px] flex-none border-r border-everline bg-everbg lg:block">
         {sidebar}
       </aside>
 
-      {/* Mobile top bar + sheet */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-everline bg-everbg/95 px-4 text-everink backdrop-blur lg:hidden">
-        <div className="flex items-center gap-3">
-          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-everink hover:bg-[rgba(235,228,244,0.08)] hover:text-everink" aria-label="Open navigation menu">
-                <Menu className="h-5 w-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="meridian-app w-[280px] overflow-y-auto border-everline bg-everbg p-0 [&>button]:hidden">
-              <SheetTitle className="sr-only">Navigation</SheetTitle>
-              {sidebar}
-            </SheetContent>
-          </Sheet>
-          <MeridianLogo markOnly />
-        </div>
-        <Button size="sm" className="btn-lime hx-glow rounded-full" onClick={() => navigate(isMember ? "#/app/campaigns" : "#/app/new")}>
-          <Plus className="h-3.5 w-3.5" /> Campaign
-        </Button>
-      </div>
-
       {/* Main */}
-      <main className="min-w-0 flex-1 pb-16 lg:pb-0">
+      <main className={cn("min-w-0 flex-1", mobileProspect ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(4.25rem+env(safe-area-inset-bottom))]", "lg:pb-0")}>
+        {!mobileProspect && (
+          <header className="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-panel px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <MeridianLogo markOnly size={22} />
+              <span className="truncate text-sm font-semibold text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
+            </div>
+            <Button variant="ghost" size="icon" className="size-11" onClick={() => setPaletteOpen(true)} aria-label="Search workspace">
+              <Search className="size-4" />
+            </Button>
+          </header>
+        )}
         {/* Desktop top bar — breadcrumb, global search, usage, account */}
         <header className="app-topbar px-5 xl:px-7 max-lg:hidden">
           <div className="flex min-w-0 items-center gap-2 text-[13px]">
@@ -370,10 +363,10 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </div>
         </header>
 
-        <div className="relative pt-16 lg:pt-0">
+        <div className="relative">
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            {route === "today" && <><ResearchHandoffCard navigate={navigate} /><TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} /></>}
-            {route === "prospects" && <ProspectsWorkspace navigate={navigate} initialProspectId={prospectId ?? null} />}
+            {route === "today" && <><TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} /><ResearchHandoffCard navigate={navigate} /></>}
+            {route === "prospects" && <ProspectsWorkspace navigate={navigate} prospectId={prospectId ?? null} fromToday={Boolean(prospectFromToday)} />}
             {route === "insights" && <InsightsView navigate={navigate} />}
             {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}
             {route === "command" && <CommandCenterView navigate={navigate} />}
@@ -396,6 +389,32 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </div>
         </div>
       </main>
+
+      {!mobileProspect && (
+        <nav aria-label="Mobile workspace navigation" className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-line bg-panel px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
+          {mobileItems.map((item) => {
+            const active = route === item.key || (item.key === "campaigns" && (route === "campaign" || route === "new"));
+            return (
+              <button key={item.key} type="button" onClick={() => navigate(item.target)} aria-current={active ? "page" : undefined}
+                className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", active ? "text-gold2" : "text-inkmuted")}>
+                <span className={cn("grid h-6 w-11 place-items-center rounded-md", active && "bg-goldsoft")}>{item.icon}</span>
+                {item.label}
+              </button>
+            );
+          })}
+          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+            <SheetTrigger asChild>
+              <button type="button" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium text-inkmuted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+                <Ellipsis className="size-5" aria-hidden="true" /> More
+              </button>
+            </SheetTrigger>
+            <SheetContent side="left" className="meridian-app w-[min(18rem,100vw)] overflow-y-auto border-everline bg-everbg p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+              <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+              {sidebar}
+            </SheetContent>
+          </Sheet>
+        </nav>
+      )}
 
       <CommandPaletteLazy
         open={paletteOpen}

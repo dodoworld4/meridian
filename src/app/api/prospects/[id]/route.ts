@@ -34,7 +34,7 @@ async function getOwnedProspect(req: NextRequest, id: string) {
 /** Prospect detail + pipeline timeline (activity events). */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { prospect, error } = await getOwnedProspect(req, id);
+  const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
 
   const activity = await db.activityEvent.findMany({
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     take: 30,
     select: { id: true, type: true, message: true, createdAt: true },
   });
-  return NextResponse.json({ prospect, activity });
+  return NextResponse.json({ prospect, activity, canEdit: membership.role === "ADMIN" || prospect.ownerId === user.id });
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

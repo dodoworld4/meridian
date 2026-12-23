@@ -1,98 +1,102 @@
 "use client";
+
 import { useEffect, useState } from "react";
-import { CalendarClock, ChevronRight, PhoneCall, RefreshCw } from "lucide-react";
-import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
-import ProspectDrawer from "./prospect-drawer";
+import { ChevronRight, RefreshCw } from "lucide-react";
+import type { ProspectDto } from "@/lib/client-api";
+import { safePublicUrl, hostOf } from "@/lib/prospect-view";
+import { ScoreChip } from "./ui-bits";
 
-type Call = Pick<ProspectDto, "id" | "name" | "title" | "company" | "score" | "campaignId" | "followUpAt">;
-type Queue = { due: Call[]; ready: Call[]; pending: number };
+type Call = Pick<ProspectDto, "id" | "name" | "title" | "company" | "score">;
+type DueCall = Call & Pick<ProspectDto, "followUpAt">;
+type RankedCall = Call & Pick<ProspectDto, "status" | "briefPending" | "recentSignal" | "outcome">;
+type Queue = { due: DueCall[]; ready: Call[]; pending: number };
 
-export function TodayCalls({ navigate, canEdit }: { navigate: (hash: string) => void; canEdit: boolean }) {
+export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) => void; prospects: RankedCall[] }) {
   const [queue, setQueue] = useState<Queue | null>(null);
   const [error, setError] = useState("");
-  const [selected, setSelected] = useState<ProspectDto | null>(null);
-  const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    const end = new Date(); end.setHours(23, 59, 59, 999);
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
     fetch("/api/prospects/daily-calls?end=" + encodeURIComponent(end.toISOString()), { signal: controller.signal })
-      .then(async r => { if (!r.ok) throw new Error(); return r.json() as Promise<Queue>; })
-      .then(setQueue).catch(() => { if (!controller.signal.aborted) setError("Could not load today’s calls."); });
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load scheduled follow-ups.");
+        return response.json() as Promise<Queue>;
+      })
+      .then(setQueue)
+      .catch(() => { if (!controller.signal.aborted) setError("Could not load scheduled follow-ups."); });
     return () => controller.abort();
   }, [version]);
-  function reload() { setError(""); setVersion(v => v + 1); }
-  async function open(id: string) {
-    try { setSelected((await api.getProspect(id)).prospect); }
-    catch { setError("Could not open this prospect."); }
+
+  const due = queue?.due ?? [];
+  const alreadyDue = new Set(due.map((row) => row.id));
+  const ranked = new Map(prospects.map((row) => [row.id, row]));
+  const ready = new Map((queue?.ready ?? []).map((row) => [row.id, row]));
+  for (const row of prospects) {
+    if (!ready.has(row.id) && !row.briefPending && row.outcome !== "not_a_fit" && ["researched", "contacted", "qualified"].includes(row.status)) ready.set(row.id, row);
   }
-  async function update(patch: ProspectPatch) {
-    if (!selected) return;
-    const { prospect } = await api.updateProspect(selected.id, patch);
-    setSelected(prospect); reload();
-  }
-  const rows = [...(queue?.due || []), ...(queue?.ready || [])].slice(0, 6);
+
+  const sections = [
+    { title: "Follow-ups due", rows: due },
+    { title: "Ready to contact", rows: Array.from(ready.values()).filter((row) => !alreadyDue.has(row.id)).slice(0, 6) },
+  ];
+
   return (
-    <section className="rounded-2xl border border-line bg-panel p-5" aria-labelledby="today-calls-heading">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 id="today-calls-heading" className="flex items-center gap-2 text-sm font-semibold tracking-tight text-ink">
-            <span className="grid size-6 flex-none place-items-center rounded-md bg-goldsoft text-gold" aria-hidden="true">
-              <PhoneCall className="size-3.5" />
-            </span>
-            Today&apos;s calls
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-inkmuted">Scheduled follow-ups and high priority leads.</p>
+    <section aria-labelledby="today-queue-heading">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="today-queue-heading" className="text-xl font-semibold tracking-tight text-ink">Your outreach queue</h2>
+          <p className="mt-1 text-sm text-inkmuted">Follow up on commitments, then work your ready briefs.</p>
         </div>
-        <button
-          type="button"
-          onClick={reload}
-          aria-label="Refresh today's calls"
-          title="Refresh"
-          className="grid size-8 flex-none place-items-center rounded-lg border border-line text-inkfaint transition-colors hover:bg-bg2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <RefreshCw className="size-3.5" aria-hidden="true" />
+        <button type="button" aria-label="Refresh outreach queue" onClick={() => { setError(""); setVersion((value) => value + 1); }}
+          className="grid size-11 place-items-center rounded-xl border border-line bg-panel text-inkmuted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
+          <RefreshCw className="size-4" aria-hidden="true" />
         </button>
+      </header>
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+      {!queue && !error && <p role="status" className="mt-3 text-sm text-inkmuted">Loading follow-ups…</p>}
+      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-panel">
+        {sections.map(({ title, rows }) => (
+          <section key={title} aria-label={title} className="border-t border-line first:border-t-0">
+            <h3 className="border-b border-line bg-bg2 px-4 py-3 text-sm font-semibold text-ink sm:px-5">{title}</h3>
+            {rows.length === 0 ? (
+              <p className="px-4 py-4 text-sm text-inkmuted sm:px-5">
+                {title === "Follow-ups due" ? (queue ? "No follow-ups due today." : "Scheduled follow-ups are unavailable.") : "No researched prospects are ready yet."}
+              </p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {rows.map((row) => {
+                  const signal = ranked.get(row.id)?.recentSignal;
+                  const source = safePublicUrl(signal?.url);
+                  const scheduled = "followUpAt" in row && typeof row.followUpAt === "string" ? new Date(row.followUpAt) : null;
+                  return (
+                    <li key={row.id}>
+                      <button type="button" onClick={() => navigate(`#/app/prospects?open=${encodeURIComponent(row.id)}&from=today`)}
+                        className="group flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg2/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5">
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-sm font-semibold text-ink">{row.name}</span>
+                          <span className="block break-words text-sm text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
+                          <span className="mt-1 block break-words text-xs text-inkmuted">
+                            {scheduled ? `Follow up ${scheduled.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` :
+                              signal?.headline ? `${signal.headline}${source ? ` · ${hostOf(source)}` : ""}` : "Brief ready to review"}
+                          </span>
+                        </span>
+                        <ScoreChip score={row.score} />
+                        <ChevronRight className="size-4 shrink-0 text-gold2" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        ))}
       </div>
-      {error && <p role="alert" className="mt-3 rounded-lg border border-line bg-bg2/60 px-3 py-2 text-xs text-destructive">{error}</p>}
-      {!queue && !error && <p className="mt-4 text-sm text-inkmuted">Loading calls…</p>}
-      {queue && !rows.length && <p className="mt-3 text-sm leading-relaxed text-inkmuted">No calls scheduled or high priority briefs ready yet.</p>}
-      {rows.length > 0 && (
-        <div className="mt-3 -mx-2 divide-y divide-line/80">
-          {rows.map(p => (
-            <button
-              type="button"
-              key={p.id}
-              onClick={() => void open(p.id)}
-              className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-bg2/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-ink">{p.name}</span>
-                <span className="block truncate text-xs text-inkmuted">{[p.title, p.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
-              </span>
-              <span className="flex flex-none items-center gap-1 font-mono text-[10px] text-gold">
-                {p.followUpAt
-                  ? <><CalendarClock className="size-3" aria-hidden="true" />{new Date(p.followUpAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</>
-                  : `P${p.score}`}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      {!!queue?.pending && (
-        <button
-          type="button"
-          className="mt-3 inline-flex items-center gap-1 rounded text-xs font-medium text-gold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          onClick={() => navigate("#/app/prospects")}
-        >
-          {queue.pending} prospects need research <ChevronRight className="size-3" aria-hidden="true" />
-        </button>
-      )}
-      <ProspectDrawer prospect={selected} onClose={() => setSelected(null)} researching={busy} trackingDisabled={!canEdit}
-        onUpdate={update} onWatch={watched => { void update({ watched }).catch(() => setError("Could not update watchlist.")); }}
-        onResearch={() => { if (!selected) return; setBusy(true); void api.researchProspect(selected.id).then(() => { setSelected(null); reload(); })
-          .catch(() => setError("Could not start research.")).finally(() => setBusy(false)); }}
-        onOutreachChanged={() => { if (selected) void open(selected.id); }} />
+      <button type="button" onClick={() => navigate("#/app/prospects")} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+        {queue?.pending ? `${queue.pending} need research · View prospects` : "View all prospects"}
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </button>
     </section>
   );
 }
