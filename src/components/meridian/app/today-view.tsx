@@ -191,7 +191,6 @@ export function TodayView({
   const yesterdayISO = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const freshSignals = rows ? rows.filter((row) => row.recentSignal && row.recentSignal.date >= yesterdayISO).length : null;
 
-  const followUpsDue = queue?.due.length ?? null;
   const briefsLeft = accountUsage && accountUsage.plan !== "unlimited" ? Math.max(0, accountUsage.briefLimit - accountUsage.briefsUsed) : null;
   const trialDaysLeft = (() => {
     if (!accountUsage?.trialEndsAt || accountUsage.plan !== "trial") return null;
