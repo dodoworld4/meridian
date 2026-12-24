@@ -110,6 +110,8 @@ export function TodayView({
   }, []);
 
   useEffect(() => {
+    // Async fetch-on-mount: setStates run after `await`, not synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
