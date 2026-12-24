@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, RefreshCw } from "lucide-react";
+import { PencilLine, RefreshCw } from "lucide-react";
 import type { ProspectDto } from "@/lib/client-api";
 import { safePublicUrl, hostOf } from "@/lib/prospect-view";
 import { ScoreChip } from "./ui-bits";
@@ -12,11 +12,25 @@ type RankedCall = Call & Pick<ProspectDto, "status" | "briefPending" | "recentSi
 /** Shape of /api/prospects/daily-calls — fetched by TodayView and passed down. */
 export type CallQueue = { due: DueCall[]; ready: Call[]; pending: number };
 
+const SIGNAL_LABEL: Record<string, string> = {
+  funding: "Funding",
+  expansion: "Expansion",
+  launch: "Launch",
+  leadership: "Leadership change",
+  hiring: "Hiring",
+  tech: "Tech change",
+  risk: "Risk",
+  acquisition: "Acquisition",
+  "public update": "In the news",
+};
+
 /**
  * The ranked call list — the soul of the home page. Two sections:
  * commitments first (follow-ups due), then the best researched leads.
  * Rows lead with the why-now line (signal headline + source) because
- * "Know who to call. And why." is the product promise.
+ * "Know who to call. And why." is the product promise, carry evidence
+ * chips for the signal type, and end in two real actions: Open brief
+ * and Draft intro (which deep-links straight to the Outreach tab).
  */
 export function TodayCalls({
   navigate,
@@ -73,24 +87,40 @@ export function TodayCalls({
                   const signal = ranked.get(row.id)?.recentSignal;
                   const source = safePublicUrl(signal?.url);
                   const scheduled = "followUpAt" in row && typeof row.followUpAt === "string" ? new Date(row.followUpAt) : null;
+                  const openBrief = () => navigate(`#/app/prospects?open=${encodeURIComponent(row.id)}&from=today`);
                   return (
                     <li key={row.id} className="desk-call-row" data-hot={row.score >= 85 ? "true" : "false"}>
-                      <button type="button" onClick={() => navigate(`#/app/prospects?open=${encodeURIComponent(row.id)}&from=today`)}
-                        className="group flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg2/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5">
-                        <span className="min-w-0 flex-1">
+                      {/* The row body opens the brief; the action buttons are siblings,
+                          never children — buttons cannot nest inside a button. */}
+                      <div className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-5">
+                        <button type="button" onClick={openBrief}
+                          className="min-w-0 flex-1 rounded-md text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
                           <span className="block break-words text-sm font-semibold text-ink">{row.name}</span>
                           <span className="block break-words text-sm text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
                           <span className="mt-1 block break-words text-xs text-inkmuted">
                             {scheduled ? `Follow up ${scheduled.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` :
                               signal?.headline ? `${signal.headline}${source ? ` · ${hostOf(source)}` : ""}` : "Brief ready to review"}
                           </span>
+                          {(scheduled || signal?.kind) && (
+                            <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              {scheduled && <span className="desk-chip" data-chip="follow-up">Follow-up</span>}
+                              {signal?.kind && <span className="desk-chip">{SIGNAL_LABEL[signal.kind] ?? signal.kind}</span>}
+                            </span>
+                          )}
+                        </button>
+                        <span className="flex flex-none items-center gap-2">
+                          <ScoreChip score={row.score} />
+                          <button type="button" onClick={openBrief}
+                            className="hidden min-h-8 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-ink transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:inline-flex">
+                            Open brief
+                          </button>
+                          <button type="button" onClick={() => navigate(`#/app/prospects?open=${encodeURIComponent(row.id)}&from=today&draft=1`)}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-gold px-2.5 text-xs font-semibold text-white transition-colors hover:bg-gold2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+                            <PencilLine className="size-3" aria-hidden="true" />
+                            Draft intro
+                          </button>
                         </span>
-                        <span aria-hidden="true" className="hidden shrink-0 text-[11px] font-medium text-gold2 opacity-0 transition-opacity group-hover:opacity-100 sm:block">
-                          Open brief
-                        </span>
-                        <ScoreChip score={row.score} />
-                        <ChevronRight className="size-4 shrink-0 text-gold2" aria-hidden="true" />
-                      </button>
+                      </div>
                     </li>
                   );
                 })}
@@ -101,7 +131,8 @@ export function TodayCalls({
       </div>
       <button type="button" onClick={() => navigate("#/app/prospects")} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
         {queue?.pending ? `${queue.pending} need research · View prospects` : "View all prospects"}
-        <ChevronRight className="size-4" aria-hidden="true" />
+        <PencilLine className="hidden" aria-hidden="true" />
+        <span aria-hidden="true" className="text-base leading-none">→</span>
       </button>
     </section>
   );
