@@ -73,7 +73,11 @@ export default function ProspectDetail({
   onResearch,
   onWatch,
 }: Props) {
-  const [tab, setTab] = useState<DetailTab>("brief");
+  /* Today's "Draft intro" deep link (#/app/prospects?open=…&draft=1) lands
+     straight on the Outreach tab so the why-now row leads to writing. */
+  const [tab, setTab] = useState<DetailTab>(() =>
+    typeof window !== "undefined" && window.location.hash.includes("draft=1") ? "outreach" : "brief",
+  );
 
   if (loading && !prospect) {
     return (

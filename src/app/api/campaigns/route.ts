@@ -51,7 +51,9 @@ export async function GET(req: NextRequest) {
     updatedAt: c.updatedAt,
   }));
   const [activeCampaigns, briefsUsed] = await Promise.all([activeCampaignCount(membership.account.id), accountUsage(membership.account.id, membership.plan)]);
-  return NextResponse.json({ campaigns: data, usage: { activeCampaigns, campaignLimit: membership.limits.campaigns, briefsUsed, briefLimit: membership.limits.briefs, plan: membership.plan, active: membership.active } });
+  /* trialEndsAt powers the Today trial card's days-left readout (additive;
+     every existing consumer of .usage ignores unknown fields). */
+  return NextResponse.json({ campaigns: data, usage: { activeCampaigns, campaignLimit: membership.limits.campaigns, briefsUsed, briefLimit: membership.limits.briefs, plan: membership.plan, active: membership.active, trialEndsAt: membership.plan === "trial" ? membership.account.trialEndsAt : null } });
 }
 
 export async function POST(req: NextRequest) {

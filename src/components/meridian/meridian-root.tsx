@@ -56,7 +56,8 @@ function parseHash(hash: string): Route {
     if (rest === "campaigns") return { view: "app", appRoute: "campaigns", campaignId: null };
     if (rest === "pilot") return { view: "app", appRoute: "pilot", campaignId: null };
     if (rest === "new") return { view: "app", appRoute: "new", campaignId: null };
-    if (rest === "command") return { view: "app", appRoute: "command", campaignId: null };
+    /* Phase 1 IA: Command Center folds into Today + Insights — old links redirect. */
+    if (rest === "command") return { view: "app", appRoute: "insights", campaignId: null };
     if (rest === "playbooks") return { view: "app", appRoute: "playbooks", campaignId: null };
     if (rest === "crm") return { view: "app", appRoute: "crm", campaignId: null };
     if (rest === "waitlist") return { view: "app", appRoute: "waitlist", campaignId: null };
