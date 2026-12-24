@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
-import { TodayCalls } from "./today-calls";
+import { TodayCalls, type CallQueue } from "./today-calls";
 import ResearchHandoffCard from "./research-handoff-card";
 import { api, type CampaignSummaryDto, type PlanDto, type ProspectDto, type StatsDto, type UserDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ type CallRow = Pick<
   "id" | "name" | "title" | "company" | "score" | "status" | "briefPending" | "watchedAt" | "outcome" | "recentSignal"
 > & { campaign: { id: string; name: string }; canEdit: boolean };
 
-type BriefsUsage = { briefsUsed: number; briefLimit: number; plan: string; active?: boolean } | null;
+type BriefsUsage = { briefsUsed: number; briefLimit: number; plan: string; active?: boolean; trialEndsAt?: string | null } | null;
 
 
 /** Ghosted preview of what the workspace looks like once there is data. */
@@ -58,7 +58,11 @@ export function GhostPreview({ variant }: { variant: "brief" | "chart" }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Today — the home route: ranked call list + two actions + brief meter */
+/* Today — mission control: since-yesterday strip, AI recommendation,  */
+/* the ranked call list and the trial card. Zero new endpoints: the    */
+/* strip reads /api/stats + /api/prospects/workspace, the queue feeds  */
+/* both the strip and the call list from /api/prospects/daily-calls,   */
+/* and the recommendation line reuses the command-center endpoint.     */
 /* ------------------------------------------------------------------ */
 
 export function TodayView({
@@ -74,10 +78,19 @@ export function TodayView({
 }) {
   const [campaigns, setCampaigns] = useState<CampaignSummaryDto[] | null>(null);
   const [rows, setRows] = useState<CallRow[] | null>(null);
+  const [queue, setQueue] = useState<CallQueue | null>(null);
+  const [queueError, setQueueError] = useState("");
+  /* { loading: true } until the recommendation request settles; updated only
+     in async callbacks so refreshes never flip state synchronously. */
+  const [rec, setRec] = useState<{ loading: boolean; value: { headline: string; body: string } | null }>({ loading: true, value: null });
+  const [leadsSinceYesterday, setLeadsSinceYesterday] = useState<number | null>(null);
   const [busy, setBusy] = useState<"sample" | null>(null);
   const [notice, setNotice] = useState("");
+  const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
     const [campaignResult, prospectResult] = await Promise.all([
       api.listCampaigns().catch(() => ({ campaigns: [] as CampaignSummaryDto[] })),
       fetch("/api/prospects/workspace?filter=all&page=1", { cache: "no-store" })
@@ -86,11 +99,63 @@ export function TodayView({
     ]);
     setCampaigns(campaignResult.campaigns);
     setRows(prospectResult.prospects ?? []);
-  }, []);
+    /* One queue request feeds both the since-yesterday strip (follow-ups
+       due) and the call list (due + ready sections). */
+    await fetch(`/api/prospects/daily-calls?end=${encodeURIComponent(end.toISOString())}`, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load scheduled follow-ups.");
+        return response.json() as Promise<CallQueue>;
+      })
+      .then((nextQueue) => {
+        setQueue(nextQueue);
+        setQueueError("");
+      })
+      .catch(() => setQueueError("Could not load scheduled follow-ups."));
+  }, [version]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  /* The AI recommendation is the slowest call (server-side LLM) — fetch it
+     separately and fail soft so the strip renders immediately without it. */
+  useEffect(() => {
+    let alive = true;
+    api
+      .getCommandRecommendation()
+      .then(({ recommendation: next }) => {
+        if (!alive) return;
+        setRec({ loading: false, value: next ?? null });
+      })
+      .catch(() => {
+        if (!alive) return;
+        setRec({ loading: false, value: null });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [version]);
+
+  /* Leads added since yesterday = the last two buckets of /api/stats weekly
+     (yesterday's full day + today so far). */
+  useEffect(() => {
+    let alive = true;
+    api
+      .getStats()
+      .then(({ stats }) => {
+        if (!alive) return;
+        const weekly = stats.weekly;
+        const yesterday = weekly[weekly.length - 2]?.count ?? 0;
+        const today = weekly[weekly.length - 1]?.count ?? 0;
+        setLeadsSinceYesterday(yesterday + today);
+      })
+      .catch(() => {
+        if (alive) setLeadsSinceYesterday(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [version]);
 
   async function toggleSample(action: "add" | "remove") {
     if (busy) return;
@@ -120,7 +185,30 @@ export function TodayView({
   const loading = campaigns === null || rows === null;
   const sampleCampaign = campaigns?.find((campaign) => campaign.isSample);
   const hasRealCampaign = Boolean(campaigns?.some((campaign) => !campaign.isSample));
-  const activeCampaigns = (campaigns ?? []).filter((campaign) => campaign.status !== "archived");
+
+  /* Leads carrying a signal dated yesterday or today. The workspace page
+     caps at 25 rows (score-ranked), which covers trial-scale call lists. */
+  const yesterdayISO = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const freshSignals = rows ? rows.filter((row) => row.recentSignal && row.recentSignal.date >= yesterdayISO).length : null;
+
+  const briefsLeft = accountUsage && accountUsage.plan !== "unlimited" ? Math.max(0, accountUsage.briefLimit - accountUsage.briefsUsed) : null;
+  const trialDaysLeft = (() => {
+    if (!accountUsage?.trialEndsAt || accountUsage.plan !== "trial") return null;
+    const ms = new Date(accountUsage.trialEndsAt).getTime() - Date.now();
+    return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / 86400000)) : null;
+  })();
+
+  const pulseTiles: { label: string; value: number | string | null; caption: string; hot?: boolean }[] = [
+    { label: "Leads added", value: leadsSinceYesterday, caption: "since yesterday morning" },
+    { label: "Signals", value: freshSignals, caption: "leads with fresh signals" },
+    { label: "Follow-ups due", value: queue ? queue.due.length : null, caption: "commitments for today", hot: (queue?.due.length ?? 0) > 0 },
+    {
+      label: "Briefs left",
+      value: briefsLeft !== null ? briefsLeft : accountUsage?.plan === "unlimited" ? "Unlimited" : null,
+      caption: accountUsage?.plan === "unlimited" ? "on your plan" : "in your trial",
+    },
+  ];
+
   return (
     <div className="desk-page">
       <header className="desk-page-header">
@@ -157,27 +245,59 @@ export function TodayView({
           <Spinner className="text-gold" />
         </div>
       ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
-        <section className="mt-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
-          <div className="flex items-start gap-3">
-            <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold tracking-tight text-ink">Get to your first brief</h2>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-inkmuted">
-                Describe what you sell and who buys it. Meridian creates a campaign, sources prospects and
-                researches your first brief — your trial includes {accountUsage?.plan === "unlimited" ? "unlimited" : accountUsage?.briefLimit ?? 20} briefs.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button onClick={() => navigate("#/app/new")}>
-                  <Plus className="h-4 w-4" /> Create your first campaign
-                </Button>
-                <Button variant="outline" className="bg-panel" disabled={busy === "sample"} onClick={() => void toggleSample("add")}>
-                  {busy === "sample" ? "Adding sample…" : "Try a sample workspace"}
-                </Button>
+        /* First run — a three-step path instead of a single CTA. The sample
+           workspace stays available as a secondary link, not a competing one. */
+        <section className="mt-4 rounded-xl border border-line bg-panel p-5 sm:p-6">
+          <p className="mono-label">Getting started</p>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight text-ink">Three steps to your first call</h2>
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-inkmuted">
+            Your trial includes {accountUsage?.plan === "unlimited" ? "unlimited" : accountUsage?.briefLimit ?? 20} briefs —
+            enough to research a full call list before you pay anything.
+          </p>
+          <ol className="mt-5 space-y-3">
+            <li className="flex flex-wrap items-start gap-3 rounded-xl border border-goldline bg-goldsoft/40 px-4 py-3.5">
+              <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full bg-gold font-mono text-xs font-semibold text-white">1</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink">Describe your buyer</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-inkmuted">
+                  What you sell, who buys it, where they are. Meridian turns it into a campaign and a target list.
+                </p>
               </div>
-            </div>
-          </div>
+              <Button className="min-h-9 flex-none" onClick={() => navigate("#/app/new")}>
+                <Plus className="size-4" /> Create your first campaign
+              </Button>
+            </li>
+            <li className="flex items-start gap-3 rounded-xl border border-line px-4 py-3.5">
+              <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full border border-line bg-bg2 font-mono text-xs font-semibold text-inkmuted">2</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink">Watch your first briefs land</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-inkmuted">
+                  Research runs on its own — score, why-now and sources for every lead, right on this page.
+                </p>
+              </div>
+            </li>
+            <li className="flex items-start gap-3 rounded-xl border border-line px-4 py-3.5">
+              <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full border border-line bg-bg2 font-mono text-xs font-semibold text-inkmuted">3</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink">Send your first message</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-inkmuted">
+                  Open a brief, check the why-now, and draft the intro in a click.
+                </p>
+              </div>
+            </li>
+          </ol>
+          <p className="mt-5 text-sm text-inkmuted">
+            Just exploring?{" "}
+            <button
+              type="button"
+              disabled={busy === "sample"}
+              onClick={() => void toggleSample("add")}
+              className="font-semibold text-gold2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+            >
+              {busy === "sample" ? "Loading sample…" : "Load a sample workspace"}
+            </button>{" "}
+            — fictional leads with full briefs, no briefs charged.
+          </p>
         </section>
       ) : (
         <>
@@ -192,17 +312,60 @@ export function TodayView({
             </div>
           )}
 
+          {/* Since-yesterday strip + AI recommendation — what changed, what the
+              desk thinks you should do next. */}
+          <section aria-label="Workspace pulse" className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
+            <div className="border-b border-line px-4 py-2.5 sm:px-5">
+              <p className="mono-label">Since yesterday</p>
+            </div>
+            <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+              {pulseTiles.map((tile) => (
+                <div key={tile.label} className="bg-panel px-4 py-3 sm:px-5">
+                  <dt className="mono-label">{tile.label}</dt>
+                  <dd
+                    className={cn(
+                      "mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink",
+                      tile.hot && "text-[var(--heat)]",
+                    )}
+                  >
+                    {tile.value ?? "—"}
+                  </dd>
+                  <p className="mt-0.5 text-[11px] text-inkfaint">{tile.caption}</p>
+                </div>
+              ))}
+            </dl>
+            {rec.loading ? (
+              <p role="status" className="border-t border-line px-4 py-3 text-sm text-inkfaint sm:px-5">
+                Reading your desk…
+              </p>
+            ) : rec.value ? (
+              <div className="flex items-start gap-2.5 border-t border-line bg-bg2/60 px-4 py-3 sm:px-5">
+                <Sparkles className="mt-1 size-4 flex-none text-gold" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="desk-voice text-[16px] leading-snug text-ink">{rec.value.headline}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-inkmuted">{rec.value.body}</p>
+                </div>
+              </div>
+            ) : null}
+          </section>
+
           <div className="desk-day-grid mt-4">
-            <TodayCalls navigate={navigate} prospects={rows} />
-            <aside className="min-w-0 space-y-4" aria-label="Campaign and research overview">
+            <TodayCalls
+              navigate={navigate}
+              prospects={rows}
+              queue={queue}
+              queueError={queueError}
+              onRefresh={() => setVersion((value) => value + 1)}
+            />
+            <aside className="min-w-0 space-y-4" aria-label="Campaign and trial overview">
               <section className="overflow-hidden rounded-xl border border-line bg-panel">
                 <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
                   <h2 className="inline-flex items-center gap-2 text-sm font-semibold"><Target className="size-4 text-gold" aria-hidden="true" /> Campaigns</h2>
                   <Button variant="ghost" size="sm" className="min-h-10" onClick={() => navigate("#/app/campaigns")}>View all</Button>
                 </header>
-                {activeCampaigns.length ? (
+                {(campaigns ?? []).filter((campaign) => campaign.status !== "archived").length ? (
                   <ul className="divide-y divide-line">
-                    {activeCampaigns.slice(0, 5).map((campaign) => (
+                    {(campaigns ?? []).filter((campaign) => campaign.status !== "archived").slice(0, 5).map((campaign) => (
                       <li key={campaign.id}>
                         <button type="button" className="flex min-h-14 w-full min-w-0 items-center gap-2 px-4 py-2.5 text-left hover:bg-bg2 focus-visible:outline-2 focus-visible:-outline-offset-2"
                           onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}>
@@ -219,12 +382,37 @@ export function TodayView({
               </section>
               {accountUsage && (
                 <section className="rounded-xl border border-line bg-panel p-4">
-                  <h2 className="text-sm font-semibold">Research usage</h2>
-                  <div className="mt-3">
-                    {accountUsage.plan === "unlimited" ? (
-                      <p className="text-sm text-inkmuted">{accountUsage.briefsUsed} briefs used this month · Unlimited plan</p>
-                    ) : <UsageBar label="Briefs" used={accountUsage.briefsUsed} limit={accountUsage.briefLimit} countLabel="briefs used this month" />}
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold">Trial</h2>
+                    <span className="rounded-full bg-goldsoft px-2 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.08em] text-gold2">
+                      <span className="capitalize">{accountUsage.plan}</span>
+                    </span>
                   </div>
+                  <p className="mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-ink">
+                    {accountUsage.plan === "unlimited" ? "Unlimited" : briefsLeft}
+                    <span className="ml-1.5 text-sm font-normal text-inkmuted">briefs left</span>
+                  </p>
+                  <div className="mt-2.5">
+                    {accountUsage.plan === "unlimited" ? (
+                      <p className="text-sm text-inkmuted">{accountUsage.briefsUsed} briefs used this month</p>
+                    ) : (
+                      <UsageBar label="Briefs" used={accountUsage.briefsUsed} limit={accountUsage.briefLimit} countLabel="briefs used this month" />
+                    )}
+                  </div>
+                  {trialDaysLeft !== null && (
+                    <p className="mt-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-inkmuted">
+                      {trialDaysLeft} {trialDaysLeft === 1 ? "day" : "days"} left in trial
+                    </p>
+                  )}
+                  {accountUsage.plan !== "unlimited" && (
+                    <button
+                      type="button"
+                      onClick={() => navigate("#/pricing")}
+                      className="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      View plans <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </section>
               )}
             </aside>

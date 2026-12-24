@@ -13,7 +13,7 @@ import {
   Building2,
   FileText,
   LogOut,
-  BrainCircuit,
+  TrendingUp,
   Users,
   Brain,
 } from "lucide-react";
@@ -29,7 +29,7 @@ interface CommandPaletteProps {
 
 const ACTIVITY_ICON: Record<string, React.ReactNode> = {
   overview: <LayoutDashboard className="h-4 w-4 text-inkmuted" />,
-  command: <BrainCircuit className="h-4 w-4 text-inkmuted" />,
+  insights: <TrendingUp className="h-4 w-4 text-inkmuted" />,
   campaigns: <Target className="h-4 w-4 text-inkmuted" />,
   waitlist: <Users className="h-4 w-4 text-inkmuted" />,
   new: <Plus className="h-4 w-4 text-inkmuted" />,
@@ -85,8 +85,8 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app")}>
             {ACTIVITY_ICON.overview} Overview
           </CommandItem>
-          <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/command")}>
-            {ACTIVITY_ICON.command} Command Center
+          <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/insights")}>
+            {ACTIVITY_ICON.insights} Insights
           </CommandItem>
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/campaigns")}>
             {ACTIVITY_ICON.campaigns} Campaigns
@@ -107,7 +107,7 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
             {ACTIVITY_ICON.settings} Settings
           </CommandItem>
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/settings?tab=security")}>
-            {ACTIVITY_ICON.security} Security & audit log
+            {ACTIVITY_ICON.security} Security &amp; audit log
           </CommandItem>
         </CommandGroup>
 
