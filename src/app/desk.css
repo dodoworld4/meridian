@@ -1,31 +1,45 @@
 /* ================================================================
-   MERIDIAN DESK — Atlas system (workspace redesign v3)
+   MERIDIAN DESK — Atlas v4 "Refined Desk" (workspace redesign v4)
    ----------------------------------------------------------------
-   Loaded last on purpose: it wins the cascade over the legacy
-   .meridian-app blocks and HorizonX chrome that still live in
-   globals.css. Concept: the research desk as a precision instrument.
-   · Ink chrome: near-black sidebar + mobile bar, quiet and dense.
-   · Paper canvas: warm off-white ground, flat white hairline cards.
-   · One accent: Meridian cobalt. Heat (85+, hot leads) stays amber.
-   · Type: Inter UI, IBM Plex Mono micro-labels, Instrument Serif
-     italic reserved for editorial signature moments.
-   · Depth comes from hairlines and layering — never blur or glow.
+   The single design system for the signed-in workspace. Loaded last
+   so it wins the cascade over the legacy HorizonX blocks in
+   globals.css and the motion.css chrome; every token below is the
+   source of truth — Tailwind utilities (text-ink, bg-panel,
+   border-line, text-gold …) resolve to these variables via the
+   @theme inline block in globals.css.
+
+   Concept — Desk + Workbench hybrid:
+   · Reading surfaces (Today, briefs, hero) are editorial and calm:
+     warm paper, hairline cards, one cobalt accent, Instrument Serif
+     italic reserved for signature moments.
+   · Working surfaces (lead tables, campaign rows, bulk tools) are a
+     precise workbench: dense rows, mono numerals, tight controls.
+   · Heat (85+ scores, hot leads) stays amber — semantically warm,
+     never confused with the action accent.
+   · Depth comes from hairlines and layering, never blur or glow.
    ================================================================ */
+
+/* ----------------------------------------------------------------
+   1. Tokens — one source of truth for the whole workspace
+   ---------------------------------------------------------------- */
 
 .meridian-app {
   /* Paper ground */
-  --bgbg: #f5f6f3;
+  --bgbg: #f6f6f2;
   --bg2: #edefe9;
   --panel: #ffffff;
+
   /* Ink text ramp (blue-black, not zinc) */
   --ink: #141a24;
   --inkmuted: #4a5464;
   --inkfaint: #79839a;
   --inkghost: #79839a;
+
   /* Hairlines */
-  --line: #e3e6df;
+  --line: #e4e6df;
   --line2: #ccd2c6;
-  /* Meridian cobalt — the single accent */
+
+  /* Meridian cobalt — the single accent (legacy var names kept) */
   --gold: #1e4fe0;
   --gold2: #1740c2;
   --goldsoft: #edf2ff;
@@ -33,10 +47,13 @@
   --lime: #1e4fe0;
   --limeink: #ffffff;
   --limesoft: #edf2ff;
+  --on-gold: #ffffff;
+
   /* Heat — hot leads and 85+ scores read warm, not accent-blue */
   --heat: #9a5b00;
   --heat-soft: #fbf3e4;
   --heat-line: #eddfc0;
+
   /* Desk chrome (the ink instrument) */
   --desk-ink: #0b0d12;
   --desk-ink-2: #12151d;
@@ -45,8 +62,34 @@
   --desk-text-dim: #a6adbb;
   --desk-text-faint: #a0a9ba;
   --desk-line: rgba(255, 255, 255, 0.08);
-  --desk-accent: #6f95ff;
+  --desk-accent: #7291ff;
+
+  /* Geometry + depth */
   --radius: 0.5rem;
+  --desk-radius: 8px;
+  --desk-radius-card: 12px;
+  --desk-shadow: 0 1px 2px rgba(20, 26, 36, 0.05);
+  --desk-shadow-lift: 0 2px 8px rgba(20, 26, 36, 0.07);
+
+  /* shadcn bridge — keeps dialogs, selects, checkboxes coherent */
+  --background: var(--bgbg);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: var(--panel);
+  --popover-foreground: var(--ink);
+  --primary: var(--lime);
+  --primary-foreground: var(--limeink);
+  --secondary: var(--bg2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--bg2);
+  --muted-foreground: var(--inkmuted);
+  --accent: var(--goldsoft);
+  --accent-foreground: var(--gold2);
+  --border: var(--line);
+  --input: var(--line2);
+  --ring: var(--gold);
+
   font-family: var(--font-inter), var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 13.5px;
@@ -55,8 +98,8 @@
   letter-spacing: -0.006em;
 }
 
-/* The legacy workspace override forced an amber-brown accent; the Atlas
-   system re-declares the accent tokens here so the cobalt survives. */
+/* The legacy workspace override forces an amber-brown accent; the
+   Atlas system re-declares the accent tokens so cobalt survives. */
 .meridian-app.meridian-workspace {
   --gold: #1e4fe0;
   --gold2: #1740c2;
@@ -72,7 +115,10 @@
 /* Landing-page residue stays out of the tool */
 .meridian-app .tool-aurora { display: none; }
 
-/* Route change reads as instant: short fade, no travel */
+/* ----------------------------------------------------------------
+   2. Motion — route changes read as instant
+   ---------------------------------------------------------------- */
+
 @keyframes meridian-view-fade { from { opacity: 0; } to { opacity: 1; } }
 .meridian-app .view-enter { animation: meridian-view-fade 0.16s ease-out both; }
 .meridian-app .workspace-enter,
@@ -81,13 +127,15 @@
 .meridian-app .workspace-stagger > :nth-child(3) { animation-delay: 60ms; }
 .meridian-app .workspace-stagger > :nth-child(4) { animation-delay: 90ms; }
 
-/* ---------- Surfaces ---------- */
+/* ----------------------------------------------------------------
+   3. Surfaces + type voices
+   ---------------------------------------------------------------- */
 
 /* Cards: flat white surface + hairline, tight radius, zero blur */
 .meridian-app .glass {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--desk-radius-card);
   backdrop-filter: none;
   box-shadow: none;
 }
@@ -110,7 +158,44 @@
   letter-spacing: 0;
 }
 
-/* ---------- Ink sidebar ---------- */
+/* Legacy wizard banner: quiet paper panel, no gradient, no orbit */
+.meridian-app .workspace-banner {
+  background: var(--panel);
+  border-radius: var(--desk-radius-card);
+}
+.meridian-app .workspace-rings,
+.meridian-app .workspace-rings i { background: none; border: none; box-shadow: none; }
+
+/* ----------------------------------------------------------------
+   4. Legacy effect neutralization — the instrument has no glow
+   ---------------------------------------------------------------- */
+
+.meridian-app .hx-glow {
+  box-shadow: none;
+  overflow: visible;
+}
+.meridian-app .hx-glow::after { content: none; }
+.meridian-app .hx-glow:is(:hover, :focus-visible) { box-shadow: none; translate: none; }
+.meridian-app .hx-lift:is(:hover, :focus-visible) { translate: none; box-shadow: var(--desk-shadow); }
+.meridian-app .hx-shimmer::after { content: none; }
+.meridian-app .hx-live-dot::after { box-shadow: none; }
+.meridian-app .pulse-dot { box-shadow: none; }
+.meridian-app .pulse-dot::after { animation: none; opacity: 0; }
+
+/* motion.css ships a light-surface nav hover that predates the ink
+   sidebar. Beat its specificity so hover stays lit-on-ink in both the
+   desktop aside and the mobile sheet. */
+.meridian-app :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.desk-nav-item:hover {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--desk-text);
+}
+.meridian-app :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.desk-nav-item:hover .desk-nav-icon {
+  color: var(--desk-text-dim);
+}
+
+/* ----------------------------------------------------------------
+   5. Ink sidebar
+   ---------------------------------------------------------------- */
 
 .desk-side {
   background:
@@ -162,6 +247,7 @@
   color: var(--desk-text-faint);
 }
 
+/* Group label kept for any future sub-grouping of the nav */
 .desk-nav-group {
   padding: 1.1rem 0.55rem 0.3rem;
   font-family: var(--font-plex-mono), monospace;
@@ -179,7 +265,7 @@
   align-items: center;
   gap: 0.6rem;
   border-radius: 6px;
-  padding: 0.42rem 0.55rem;
+  padding: 0.44rem 0.55rem;
   font-size: 13px;
   font-weight: 500;
   color: var(--desk-text-dim);
@@ -187,7 +273,7 @@
 }
 .desk-nav-item:hover { background: rgba(255, 255, 255, 0.055); color: var(--desk-text); }
 .desk-nav-item[data-active="true"] {
-  background: rgba(85, 118, 255, 0.16);
+  background: rgba(114, 145, 255, 0.16);
   color: #dbe4ff;
   font-weight: 550;
 }
@@ -204,7 +290,7 @@
 }
 .desk-plan-chip {
   border-radius: 999px;
-  background: rgba(85, 118, 255, 0.18);
+  background: rgba(114, 145, 255, 0.18);
   padding: 1px 8px;
   font-family: var(--font-plex-mono), monospace;
   font-size: 9.5px;
@@ -218,7 +304,14 @@
 .desk-plan .text-inkfaint { color: var(--desk-text-dim); }
 .desk-plan .bg-ink\/\[0\.07\] { background: rgba(255, 255, 255, 0.09); }
 
-/* ---------- Top bar ---------- */
+/* User card divider on ink */
+.desk-side .desk-user-card {
+  border-top: 1px solid var(--desk-line);
+}
+
+/* ----------------------------------------------------------------
+   6. Top bar
+   ---------------------------------------------------------------- */
 
 .app-topbar {
   position: sticky;
@@ -260,16 +353,11 @@
   color: var(--inkfaint);
 }
 
-/* ---------- Buttons inside the desk ---------- */
+/* ----------------------------------------------------------------
+   7. Controls — buttons, inputs, selects
+   ---------------------------------------------------------------- */
 
-/* The glow CTA has no place in a precision instrument */
-.meridian-app .hx-glow {
-  box-shadow: none;
-  overflow: visible;
-}
-.meridian-app .hx-glow::after { content: none; }
-.meridian-app .hx-glow:is(:hover, :focus-visible) { box-shadow: none; translate: none; }
-
+/* The workspace primary action: cobalt, quiet radius, no glow */
 .meridian-app .btn-lime {
   background: var(--lime);
   color: var(--limeink);
@@ -277,11 +365,32 @@
 }
 .meridian-app .btn-lime:hover { background: var(--gold2); box-shadow: none; }
 
-/* ---------- Cards, rows, tools ---------- */
+.meridian-app [data-slot="button"] {
+  border-radius: var(--desk-radius);
+  font-weight: 550;
+}
+.meridian-app [data-slot="button"][variant="ghost"] { font-weight: 500; }
 
-/* Campaign rows: quiet desk cards, hover = border lift only */
-.meridian-app .campaign-row { border-radius: 10px; }
-.meridian-app .campaign-row:hover { border-color: var(--line2); }
+/* Inputs, textareas, selects: paper fill, hairline, cobalt focus */
+.meridian-app [data-slot="input"],
+.meridian-app [data-slot="textarea"],
+.meridian-app textarea,
+.meridian-app select {
+  border-radius: var(--desk-radius);
+}
+.meridian-app [data-slot="input"]:focus-visible,
+.meridian-app [data-slot="textarea"]:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(30, 79, 224, 0.12);
+}
+
+/* Toggles: calm, no glow ring */
+.meridian-app [data-slot="switch"][data-state="checked"] { box-shadow: none; }
+.meridian-app [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { box-shadow: none; }
+
+/* ----------------------------------------------------------------
+   8. Workbench — campaign rows, tools, filters, tables
+   ---------------------------------------------------------------- */
 
 .campaign-tools {
   display: flex;
@@ -290,6 +399,9 @@
   gap: 0.5rem;
   margin-top: 1rem;
 }
+
+.meridian-app .campaign-row { border-radius: 10px; }
+.meridian-app .campaign-row:hover { border-color: var(--line2); }
 
 .meridian-app .campaign-progress {
   height: 3px;
@@ -304,6 +416,28 @@
   background: var(--gold);
 }
 
+/* Filter pills — workbench density, cobalt when active */
+.meridian-app .prospect-filters {
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg2);
+  border-radius: 8px;
+}
+.meridian-app .prospect-filters button {
+  flex: auto;
+  font-size: 13px;
+  padding: 6px 10px;
+  color: var(--inkmuted);
+  border-radius: 6px;
+  font-weight: 500;
+}
+.meridian-app .prospect-filters button:hover { color: var(--ink); }
+.meridian-app .prospect-filters button[aria-pressed="true"] {
+  color: var(--gold2);
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.1);
+}
+
 /* Dense data rows (workspace tables) */
 .meridian-app table { font-size: 13px; }
 .meridian-app th {
@@ -316,48 +450,53 @@
   background: var(--panel);
 }
 
-/* Toggles: calm, no glow ring */
-.meridian-app [data-slot="switch"][data-state="checked"] { box-shadow: none; }
-.meridian-app [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { box-shadow: none; }
-
-/* ---------- Mobile ink bar ---------- */
-
-.desk-mobilebar {
-  background: var(--desk-ink);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  color: var(--desk-text);
-}
-.desk-mobile-tab {
-  display: flex;
-  min-height: 3.25rem;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border-radius: 8px;
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--desk-text-dim);
-  transition: color 0.14s ease;
-}
-.desk-mobile-tab:hover { color: var(--desk-text); }
-.desk-mobile-tab[data-active="true"] { color: #dbe4ff; }
-.desk-mobile-tab[data-active="true"] > span:first-child {
-  background: rgba(85, 118, 255, 0.2);
-  color: var(--desk-accent);
-}
-.desk-mobile-tab > span:first-child {
+/* Campaign list row: workbench grid — identity / stats / actions */
+.desk-campaign-row {
   display: grid;
-  height: 1.5rem;
-  width: 2.75rem;
-  place-items: center;
-  border-radius: 6px;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.desk-campaign-stats {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+.desk-campaign-progress { grid-column: 1 / -1; }
+
+/* Tabs: underline instrument, no pill chrome */
+.desk-tabs {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.125rem;
+  overflow-x: auto;
+  padding: 0.125rem;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line2);
+  background: transparent;
+}
+.desk-tabs > [role="tab"] {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  color: var(--inkmuted);
+}
+.desk-tabs > [role="tab"][aria-selected="true"] {
+  background: var(--goldsoft);
+  color: var(--gold2);
+  box-shadow: inset 0 -2px 0 var(--gold);
 }
 
-/* Shared workspace layout. Breakpoints below respond to the available desk
-   width after navigation, including on smaller desktop screens. */
+/* ----------------------------------------------------------------
+   9. Page layout
+   ---------------------------------------------------------------- */
+
 .desk-page {
   container-type: inline-size;
   width: 100%;
@@ -383,53 +522,6 @@
   gap: 1rem;
 }
 
-.desk-campaign-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-}
-
-.desk-campaign-stats {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem 0.75rem;
-}
-
-.desk-campaign-progress {
-  grid-column: 1 / -1;
-}
-
-.desk-tabs {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  height: auto;
-  justify-content: flex-start;
-  gap: 0.125rem;
-  overflow-x: auto;
-  padding: 0.125rem;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line2);
-  background: transparent;
-}
-
-.desk-tabs > [role="tab"] {
-  flex: 0 0 auto;
-  min-height: 2.75rem;
-  padding-inline: 0.75rem;
-  color: var(--inkmuted);
-}
-
-.desk-tabs > [role="tab"][aria-selected="true"] {
-  background: var(--goldsoft);
-  color: var(--gold2);
-  box-shadow: inset 0 -2px 0 var(--gold);
-}
-
 .desk-record-body { container-type: inline-size; }
 .desk-record-grid, .desk-provider-grid { display: grid; gap: 1rem; min-width: 0; }
 
@@ -453,26 +545,133 @@
   .desk-campaign-actions { grid-row: 3; }
 }
 
-/* ---------- Focus ---------- */
+/* ----------------------------------------------------------------
+   10. Hero onboarding — Today when the desk is empty
+   ---------------------------------------------------------------- */
+
+.desk-hero {
+  margin-top: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--desk-radius-card);
+  padding: clamp(1.5rem, 4cqw, 2.75rem);
+}
+.desk-hero-overline {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+.desk-hero-title {
+  margin-top: 0.75rem;
+  font-size: clamp(1.75rem, 4.5cqw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.desk-hero-accent {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--gold);
+}
+.desk-hero-sub {
+  margin-top: 0.85rem;
+  max-width: 38rem;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--inkmuted);
+}
+.desk-hero-form { margin-top: 1.5rem; }
+.desk-hero-input {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--bgbg);
+  padding: 0.85rem 1rem;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.desk-hero-input::placeholder { color: var(--inkfaint); }
+.desk-hero-input:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(30, 79, 224, 0.12);
+}
+.desk-hero-actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.desk-hero-meta {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+
+/* ----------------------------------------------------------------
+   11. Mobile ink bar
+   ---------------------------------------------------------------- */
+
+.desk-mobilebar {
+  background: var(--desk-ink);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--desk-text);
+}
+.desk-mobile-tab {
+  display: flex;
+  min-height: 3.25rem;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--desk-text-dim);
+  transition: color 0.14s ease;
+}
+.desk-mobile-tab:hover { color: var(--desk-text); }
+.desk-mobile-tab[data-active="true"] { color: #dbe4ff; }
+.desk-mobile-tab[data-active="true"] > span:first-child {
+  background: rgba(114, 145, 255, 0.2);
+  color: var(--desk-accent);
+}
+.desk-mobile-tab > span:first-child {
+  display: grid;
+  height: 1.5rem;
+  width: 2.75rem;
+  place-items: center;
+  border-radius: 6px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+/* ----------------------------------------------------------------
+   12. Focus + scrollbars on paper
+   ---------------------------------------------------------------- */
 
 .meridian-app :is(button, a, input, textarea, select, summary):focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
   border-radius: 6px;
 }
-
-/* motion.css ships a light-surface nav hover (var(--bg2)/var(--ink)) that
-   predates the ink sidebar. Beat its specificity so hover stays lit-on-ink
-   in both the desktop aside and the mobile sheet. */
-.meridian-app :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.desk-nav-item:hover {
-  background: rgba(255, 255, 255, 0.055);
-  color: var(--desk-text);
-}
-.meridian-app :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.desk-nav-item:hover .desk-nav-icon {
-  color: var(--desk-text-dim);
-}
-
-/* ---------- Scrollbars on paper ---------- */
 
 .meridian-app ::-webkit-scrollbar { width: 9px; height: 9px; }
 .meridian-app ::-webkit-scrollbar-track { background: transparent; }
@@ -484,7 +683,9 @@
 }
 .meridian-app ::-webkit-scrollbar-thumb:hover { background: var(--inkfaint); border: 2px solid transparent; background-clip: content-box; }
 
-/* ---------- Reduced motion: kill every residual effect ---------- */
+/* ----------------------------------------------------------------
+   13. Reduced motion: kill every residual effect
+   ---------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .meridian-app .view-enter,
   .meridian-app .workspace-enter,
@@ -493,4 +694,5 @@
   .hx-lift:is(:hover, :focus-visible) { translate: none; }
   .hx-live-dot::after { animation: none; opacity: 0; }
   .hx-shimmer::after { animation: none; opacity: 0; }
+  .meridian-app .workspace-rings { animation: none; }
 }
