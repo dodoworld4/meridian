@@ -28,7 +28,6 @@ import {
   Users,
   Brain,
   BarChart3,
-  Command,
   NotebookPen,
   Gauge,
 } from "lucide-react";
@@ -95,7 +94,7 @@ interface AppViewProps {
 export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, prospectFromToday, navigate }: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
+  const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean; trialEndsAt?: string | null } | null>(null);
   const [insightsUnlocked, setInsightsUnlocked] = useState(false);
   const refreshUsage = useCallback(() => {
     void fetch("/api/campaigns", { cache: "no-store" })
@@ -133,24 +132,27 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Desk" | "Intelligence" | "System" }[] = [
-    { key: "today", label: "Today", icon: <ListChecks className="h-4 w-4" />, target: "#/app", group: "Desk" },
-    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Desk" },
-    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Desk" },
-    ...(insightsUnlocked
-      ? [{ key: "insights" as const, label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Desk" as const }]
-      : []),
+  /* Navigation IA — three groups, eight items. Work is what you do today,
+     Intelligence is what Meridian learned for you, System is plumbing.
+     Command Center and CRM & Analytics leave the rail: Command Center folds
+     into Today + Insights (old #/app/command links redirect to Insights) and
+     CRM content joins Insights in Phase 2. Members keep their four seats. */
+  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "Intelligence" | "System" }[] = [
+    { key: "today", label: "Today", icon: <ListChecks className="h-4 w-4" />, target: "#/app", group: "Work" },
+    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Work" },
+    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Work" },
     ...(user.pilot
-      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Desk" as const }]
+      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Work" as const }]
       : []),
-    { key: "command", label: "Command Center", icon: <Command className="h-4 w-4" />, target: "#/app/command", group: "Desk" },
-    { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
-    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", group: "Intelligence" },
+    ...(insightsUnlocked
+      ? [{ key: "insights" as const, label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Intelligence" as const }]
+      : []),
     { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", group: "Intelligence" },
+    { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
     { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "System" },
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "System" },
   ];
-  const NAV_GROUPS = ["Desk", "Intelligence", "System"] as const;
+  const NAV_GROUPS = ["Work", "Intelligence", "System"] as const;
   const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
