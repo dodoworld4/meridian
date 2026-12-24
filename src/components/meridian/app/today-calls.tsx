@@ -92,12 +92,19 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
                           <span className="ws-row-title">{row.name}</span>
                           <span className="ws-row-meta">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
                           <span className="ws-row-signal">
-                            {scheduled ? `Follow up ${scheduled.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` :
-                              signal?.headline ? `${signal.headline}${source ? ` · ${hostOf(source)}` : ""}` : "Brief ready to review"}
+                            {signal?.headline ? `${signal.headline}${source ? ` · ${hostOf(source)}` : ""}` :
+                              scheduled ? "Follow-up scheduled" : "Brief ready to review"}
                           </span>
                         </span>
-                        <ScoreChip score={row.score} />
-                        <ChevronRight className="size-4 shrink-0 text-inkfaint transition-colors group-hover:text-ink" aria-hidden="true" />
+                        <span className="ws-call-side">
+                          {scheduled && (
+                            <span className="ws-call-when">
+                              {scheduled.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                            </span>
+                          )}
+                          <ScoreChip score={row.score} />
+                          <ChevronRight className="size-4 shrink-0 text-inkfaint transition-colors group-hover:text-ink" aria-hidden="true" />
+                        </span>
                       </button>
                     </li>
                   );

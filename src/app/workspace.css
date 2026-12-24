@@ -488,3 +488,226 @@
   .meridian-workspace .workspace-enter,
   .meridian-workspace .workspace-stagger > * { animation: none; }
 }
+
+/* ---------- 9. Dashboard overview (Nooks-style) ----------
+   Team-overview dashboard: KPI strip, conversion funnel,
+   color-coded campaign performance table, calls table.
+   Green = healthy rate, red = weak, neutral = in between. */
+
+.meridian-workspace {
+  --pos: #067647;
+  --pos-soft: #ecfdf3;
+  --neg: #b42318;
+  --neg-soft: #fef3f2;
+}
+
+/* KPI strip */
+.ws-kpi-strip {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 640px) {
+  .ws-kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .ws-kpi-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+.ws-kpi {
+  border: 1px solid var(--ws-card-line);
+  border-radius: var(--ws-radius);
+  background: var(--ws-card);
+  box-shadow: var(--ws-shadow);
+  padding: 0.85rem 1rem;
+}
+.ws-kpi-label {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+.ws-kpi-value {
+  margin-top: 0.4rem;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ws-kpi-value[data-accent="true"] { color: var(--heat); }
+.ws-kpi-sub {
+  margin-top: 0.3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11.5px;
+  color: var(--inkfaint);
+}
+
+/* Color-coded rate chip */
+.ws-rate {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ws-rate[data-level="high"] { background: var(--pos-soft); color: var(--pos); }
+.ws-rate[data-level="low"] { background: var(--neg-soft); color: var(--neg); }
+.ws-rate[data-level="mid"] { background: var(--bg2); color: var(--inkmuted); }
+
+/* Analytics band: funnel + performance table */
+.ws-dash-band {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+@media (min-width: 1024px) {
+  .ws-dash-band { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+}
+
+/* Funnel rows */
+.ws-funnel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.25rem;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.7rem 1.25rem;
+}
+.ws-funnel-stage {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--inkmuted);
+}
+.ws-funnel-barwrap {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.ws-funnel-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 0.25s ease;
+}
+.ws-funnel-bar[data-depth="1"] { opacity: 0.76; }
+.ws-funnel-bar[data-depth="2"] { opacity: 0.58; }
+.ws-funnel-bar[data-depth="3"] { opacity: 0.44; }
+.ws-funnel-bar[data-depth="4"] { opacity: 0.32; }
+.ws-funnel-count {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-align: right;
+}
+.ws-conv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  color: var(--inkfaint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Performance table */
+.ws-table-scroll { overflow-x: auto; }
+.ws-table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ws-table th {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--ws-card-line);
+  background: var(--bg2);
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+  text-align: right;
+  white-space: nowrap;
+}
+.ws-table th:first-child { text-align: left; padding-left: 1.25rem; }
+.ws-table th:last-child { padding-right: 1.25rem; }
+.ws-table td {
+  padding: 0.6rem 0.7rem;
+  border-top: 1px solid var(--ws-card-line);
+  text-align: right;
+  color: var(--inkmuted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ws-table td:first-child {
+  text-align: left;
+  padding-left: 1.25rem;
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-table td:last-child { padding-right: 1.25rem; }
+.ws-table tbody tr:hover { background: #f7f8fa; }
+.ws-table tr.is-total td {
+  background: var(--bg2);
+  font-weight: 600;
+  color: var(--ink);
+  border-top: 1px solid var(--line2);
+}
+.ws-table-campaign {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+  color: var(--ink);
+  text-align: left;
+}
+.ws-table-campaign:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Call-queue right cluster: aligned follow-up time + score */
+.ws-call-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ws-call-when {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10.5px;
+  color: var(--inkmuted);
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .ws-call-when { display: none; }
+}
+
+/* Compact rail rows (campaigns in the aside) */
+.ws-rail-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+.ws-rail-row:hover { background: #f7f8fa; }
