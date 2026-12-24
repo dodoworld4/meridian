@@ -16,6 +16,9 @@ import {
   BrainCircuit,
   Users,
   Brain,
+  NotebookPen,
+  BarChart3,
+  TrendingUp,
 } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { api, type CampaignSummaryDto } from "@/lib/client-api";
@@ -83,13 +86,25 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
 
         <CommandGroup heading="Go to" className={GROUP_CLS}>
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app")}>
-            {ACTIVITY_ICON.overview} Overview
+            {ACTIVITY_ICON.overview} Home
+          </CommandItem>
+          <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/prospects")}>
+            <Users className="h-4 w-4 text-inkmuted" /> Prospects
           </CommandItem>
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/command")}>
             {ACTIVITY_ICON.command} Command Center
           </CommandItem>
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/campaigns")}>
             {ACTIVITY_ICON.campaigns} Campaigns
+          </CommandItem>
+          <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/playbooks")}>
+            <NotebookPen className="h-4 w-4 text-inkmuted" /> Playbooks
+          </CommandItem>
+          <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/insights")}>
+            <TrendingUp className="h-4 w-4 text-inkmuted" /> Insights
+          </CommandItem>
+          <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/crm")}>
+            <BarChart3 className="h-4 w-4 text-inkmuted" /> CRM & Analytics
           </CommandItem>
           <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/memory")}>
             {ACTIVITY_ICON.memory} Sales Memory

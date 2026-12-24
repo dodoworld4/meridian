@@ -1,0 +1,490 @@
+/* ================================================================
+   MERIDIAN WORKSPACE — v4 "Light modern" redesign
+   ----------------------------------------------------------------
+   Loaded LAST in the cascade (after desk.css) on purpose: it owns
+   the workspace look from here on.
+
+   Concept: a calm, light research workspace. Neutral surfaces,
+   crisp hairlines, floating cards, one cobalt accent, amber heat
+   reserved for hot leads. Depth comes from borders and type —
+   never blur or glow.
+
+   Two layers:
+   1. Token override — redefines the values the existing views
+      already consume (--panel, --line, --ink, --gold…), so every
+      route (campaigns, prospects, settings, integrations) picks up
+      the new look with no logic changes.
+   2. New shell classes (.ws-*) — the v4 sidebar, topbar and Home
+      surfaces used by the redesigned shell and Home.
+   ================================================================ */
+
+/* ---------- 1. Token override (scoped to the workspace shell) ---------- */
+
+.meridian-workspace {
+  /* Neutral ground */
+  --bgbg: #fafafa;
+  --bg2: #f2f4f7;
+  --panel: #ffffff;
+  /* Ink text ramp (cool slate, not warm) */
+  --ink: #101828;
+  --inkmuted: #475467;
+  --inkfaint: #8a94a6;
+  --inkghost: #b8c0cf;
+  /* Hairlines */
+  --line: #e7e9ee;
+  --line2: #d5d9e0;
+  /* Cobalt accent (unchanged brand) */
+  --gold: #1e4fe0;
+  --gold2: #1740c2;
+  --goldsoft: #edf2ff;
+  --goldline: #c4d5fb;
+  --lime: #1e4fe0;
+  --limeink: #ffffff;
+  --limesoft: #edf2ff;
+  /* Heat — hot leads stay amber */
+  --heat: #9a5b00;
+  --heat-soft: #fbf3e4;
+  --heat-line: #eddfc0;
+  /* V4 chrome tokens */
+  --ws-bg: #fafafa;
+  --ws-side: #ffffff;
+  --ws-side-line: #e7e9ee;
+  --ws-card: #ffffff;
+  --ws-card-line: #e7e9ee;
+  --ws-card-line-hover: #d5d9e0;
+  --ws-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --ws-shadow-hover: 0 4px 16px -4px rgba(16, 24, 40, 0.08);
+  --ws-radius: 14px;
+  --ws-radius-sm: 10px;
+}
+
+.meridian-workspace {
+  font-size: 13.5px;
+  background: var(--ws-bg);
+  color: var(--ink);
+}
+
+/* Cards inherit the floating light surface everywhere in the workspace */
+.meridian-workspace .glass {
+  background: var(--ws-card);
+  border: 1px solid var(--ws-card-line);
+  border-radius: var(--ws-radius);
+  box-shadow: var(--ws-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.meridian-workspace .glass:hover {
+  border-color: var(--ws-card-line-hover);
+  box-shadow: var(--ws-shadow-hover);
+}
+
+/* ---------- 2. V4 sidebar (light) ---------- */
+
+.ws-side {
+  background: var(--ws-side);
+  color: var(--ink);
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 24, 40, 0.16) transparent;
+}
+.ws-side ::-webkit-scrollbar-thumb {
+  background: rgba(16, 24, 40, 0.16);
+}
+
+.ws-switch {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--ws-radius-sm);
+  background: transparent;
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+.ws-switch:hover { background: var(--bg2); }
+
+.ws-search {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--ws-side-line);
+  border-radius: 8px;
+  background: var(--bg2);
+  padding: 0.42rem 0.6rem;
+  font-size: 12.5px;
+  color: var(--inkmuted);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ws-search:hover { background: #eef0f4; border-color: var(--line2); color: var(--ink); }
+.ws-search kbd {
+  margin-left: auto;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  background: var(--panel);
+  padding: 1px 5px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9px;
+  color: var(--inkfaint);
+}
+
+.ws-nav-group {
+  padding: 1.05rem 0.55rem 0.3rem;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+
+.ws-nav-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 8px;
+  padding: 0.46rem 0.6rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--inkmuted);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.ws-nav-item:hover { background: var(--bg2); color: var(--ink); }
+.ws-nav-item[data-active="true"] {
+  background: var(--goldsoft);
+  color: var(--gold2);
+  font-weight: 550;
+}
+.ws-nav-item[data-active="true"] .ws-nav-icon { color: var(--gold); }
+.ws-nav-icon { color: var(--inkfaint); flex: none; transition: color 0.14s ease; }
+.ws-nav-item:hover .ws-nav-icon { color: var(--inkmuted); }
+
+/* Plan meter on light chrome */
+.ws-plan {
+  border: 1px solid var(--ws-side-line);
+  border-radius: var(--ws-radius-sm);
+  background: var(--bg2);
+  padding: 0.8rem;
+}
+.ws-plan-chip {
+  border-radius: 999px;
+  background: var(--goldsoft);
+  padding: 1px 8px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold2);
+}
+.ws-plan .text-inkmuted, .ws-plan .text-inkfaint { color: var(--inkmuted); }
+
+/* ---------- 3. V4 topbar ---------- */
+
+.ws-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--ws-side-line);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+}
+@media (max-width: 1023px) {
+  .ws-topbar { display: none; }
+}
+
+.ws-usage-pill {
+  display: inline-flex;
+  height: 2rem;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 0 0.75rem;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 11px;
+  color: var(--inkmuted);
+}
+
+/* ---------- 4. Page scaffolding ---------- */
+
+.ws-page {
+  padding: 1.75rem 1.5rem 3rem;
+}
+@media (min-width: 640px) {
+  .ws-page { padding: 2.25rem 2rem 3.5rem; }
+}
+.ws-page-inner {
+  margin: 0 auto;
+  max-width: 72rem;
+}
+
+.ws-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ws-hero-kicker {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+}
+.ws-hero-title {
+  margin-top: 0.375rem;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+@media (min-width: 640px) {
+  .ws-hero-title { font-size: 28px; }
+}
+.ws-hero-sub {
+  margin-top: 0.5rem;
+  font-size: 14px;
+  color: var(--inkmuted);
+}
+
+.ws-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* Home layout: main column + rail */
+.ws-home-grid {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+@media (min-width: 1024px) {
+  .ws-home-grid { grid-template-columns: minmax(0, 1fr) 19rem; }
+}
+
+/* ---------- 5. Cards & rows ---------- */
+
+.ws-card {
+  overflow: hidden;
+  border: 1px solid var(--ws-card-line);
+  border-radius: var(--ws-radius);
+  background: var(--ws-card);
+  box-shadow: var(--ws-shadow);
+}
+.ws-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--ws-card-line);
+  padding: 0.65rem 1rem;
+}
+.ws-row {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+@media (min-width: 640px) {
+  .ws-row { padding: 0.75rem 1.25rem; }
+}
+.ws-row:hover { background: #f7f8fa; }
+.ws-row-title {
+  display: block;
+  overflow-wrap: break-word;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ws-row-meta {
+  display: block;
+  overflow-wrap: break-word;
+  font-size: 12.5px;
+  color: var(--inkmuted);
+}
+.ws-row-signal {
+  display: block;
+  margin-top: 0.25rem;
+  overflow-wrap: break-word;
+  font-size: 11.5px;
+  color: var(--inkfaint);
+}
+
+/* Ranked index dot for the call list */
+.ws-rank {
+  display: grid;
+  height: 1.5rem;
+  width: 1.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--bg2);
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10.5px;
+  color: var(--inkmuted);
+}
+.ws-rank[data-hot="true"] {
+  background: var(--heat-soft);
+  color: var(--heat);
+}
+
+/* Research strip item */
+.ws-research-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  font-size: 12.5px;
+}
+.ws-mini-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg2);
+  overflow: hidden;
+  width: 5.5rem;
+  flex: none;
+}
+.ws-mini-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+/* Right rail lists */
+.ws-rail-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  border-radius: 8px;
+  padding: 0.44rem 0.55rem;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--inkmuted);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.ws-rail-link:hover { background: var(--bg2); color: var(--ink); }
+
+/* Signal row */
+.ws-signal-type {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg2);
+  padding: 1px 8px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--inkmuted);
+}
+.ws-signal-type[data-severity="high"] {
+  border-color: var(--heat-line);
+  background: var(--heat-soft);
+  color: var(--heat);
+}
+
+/* ---------- 6. First-run welcome ---------- */
+
+.ws-welcome {
+  border: 1px solid var(--goldline);
+  border-radius: var(--ws-radius);
+  background: var(--ws-card);
+  box-shadow: var(--ws-shadow);
+  padding: 1.5rem;
+}
+@media (min-width: 640px) {
+  .ws-welcome { padding: 1.75rem; }
+}
+.ws-welcome-step {
+  display: flex;
+  gap: 0.875rem;
+  align-items: flex-start;
+  padding-top: 1rem;
+}
+.ws-welcome-dot {
+  display: grid;
+  height: 1.75rem;
+  width: 1.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 11px;
+}
+.ws-welcome-dot[data-done="true"] { background: var(--goldsoft); color: var(--gold2); }
+.ws-welcome-dot[data-pending="true"] { background: var(--bg2); color: var(--inkfaint); }
+
+/* ---------- 7. Mobile bottom bar (light) ---------- */
+
+.ws-mobilebar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: 1px solid var(--ws-side-line);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  padding: 0.25rem 0.5rem env(safe-area-inset-bottom);
+}
+@media (min-width: 1024px) {
+  .ws-mobilebar { display: none; }
+}
+.ws-mobile-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: 8px;
+  padding: 0.4rem 0.25rem;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--inkfaint);
+}
+.ws-mobile-tab[data-active="true"] { color: var(--gold2); }
+.ws-mobile-tab[data-active="true"] svg { color: var(--gold); }
+
+/* Legacy ink mobile bar (desk-mobilebar) is replaced by .ws-mobilebar;
+   keep the old class inert if any stray usage remains. */
+.meridian-workspace .desk-mobilebar { display: none !important; }
+
+/* ---------- 8. Motion ---------- */
+
+@keyframes ws-fade { from { opacity: 0; } to { opacity: 1; } }
+.meridian-workspace .view-enter { animation: ws-fade 0.16s ease-out both; }
+.meridian-workspace .workspace-enter,
+.meridian-workspace .workspace-stagger > * { animation: ws-fade 0.18s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .meridian-workspace .view-enter,
+  .meridian-workspace .workspace-enter,
+  .meridian-workspace .workspace-stagger > * { animation: none; }
+}

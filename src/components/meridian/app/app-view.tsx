@@ -3,7 +3,6 @@
 import dynamicImport from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import {
-  LayoutDashboard,
   Target,
   Plug,
   Settings,
@@ -12,24 +11,20 @@ import {
   ChevronRight,
   ChevronDown,
   Loader2,
-  Sparkles,
   CheckCircle2,
-  ListChecks,
   ArrowUpRight,
   Ellipsis,
   Pencil,
   X,
   Search,
   ShieldCheck,
-  TrendingUp,
   KeyRound,
   MonitorSmartphone,
   History,
   Users,
   Brain,
   BarChart3,
-  Command,
-  NotebookPen,
+  Home,
   Gauge,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -65,7 +60,7 @@ export type AppRoute = "today" | "insights" | "campaigns" | "new" | "campaign" |
 
 const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
   pilot: "Pilot results",
-  today: "Today",
+  today: "Home",
   insights: "Insights",
   campaigns: "Campaigns",
   new: "New campaign",
@@ -96,21 +91,12 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
-  const [insightsUnlocked, setInsightsUnlocked] = useState(false);
   const refreshUsage = useCallback(() => {
     void fetch("/api/campaigns", { cache: "no-store" })
       .then(async (response) => { if (response.ok) setAccountUsage((await response.json()).usage); })
       .catch(() => undefined);
   }, []);
   useEffect(() => { refreshUsage(); }, [route, refreshUsage]);
-  useEffect(() => {
-    let alive = true;
-    api
-      .getStats()
-      .then(({ stats }) => { if (alive) setInsightsUnlocked(stats.researched > 0); })
-      .catch(() => undefined);
-    return () => { alive = false; };
-  }, [route]);
 
   // Discard the retired workspace preference on browsers that previously saved it.
   useEffect(() => {
@@ -133,24 +119,20 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Desk" | "Intelligence" | "System" }[] = [
-    { key: "today", label: "Today", icon: <ListChecks className="h-4 w-4" />, target: "#/app", group: "Desk" },
-    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Desk" },
-    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Desk" },
-    ...(insightsUnlocked
-      ? [{ key: "insights" as const, label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Desk" as const }]
-      : []),
+  /* Workspace v4 IA: four zones. Deep tools (Command Center, Playbooks, CRM
+     & Analytics, Sales Memory, Insights) are reachable from the Home rail
+     and the command palette; their routes keep working unchanged. */
+  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "Workspace" | "More" }[] = [
+    { key: "today", label: "Home", icon: <Home className="h-4 w-4" />, target: "#/app", group: "Work" },
+    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Work" },
+    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Work" },
+    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "Workspace" },
+    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "Workspace" },
     ...(user.pilot
-      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Desk" as const }]
+      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "More" as const }]
       : []),
-    { key: "command", label: "Command Center", icon: <Command className="h-4 w-4" />, target: "#/app/command", group: "Desk" },
-    { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
-    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", group: "Intelligence" },
-    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", group: "Intelligence" },
-    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "System" },
-    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "System" },
   ];
-  const NAV_GROUPS = ["Desk", "Intelligence", "System"] as const;
+  const NAV_GROUPS = ["Work", "Workspace", "More"] as const;
   const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
@@ -161,7 +143,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   }, [isMember, route, navigate]);
 
   const sidebar = (
-    <div className="desk-side flex min-h-full flex-col">
+    <div className="ws-side flex min-h-full flex-col">
       {/* workspace switcher */}
       <div className="px-3.5 pt-4">
         <button
@@ -170,15 +152,15 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             navigate("#/app");
             setMobileNavOpen(false);
           }}
-          className="desk-switch focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label="Go to overview"
+          className="ws-switch focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label="Go to Home"
         >
-          <MeridianMark size={20} reversed />
+          <MeridianMark size={20} />
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-semibold leading-tight text-[var(--desk-text)]">Meridian</span>
-            <span className="block truncate text-[11px] leading-tight text-[var(--desk-text-faint)]">{user.company || "Workspace"}</span>
+            <span className="block text-[13px] font-semibold leading-tight text-ink">Meridian</span>
+            <span className="block truncate text-[11px] leading-tight text-inkfaint">{user.company || "Workspace"}</span>
           </span>
-          <ChevronDown className="h-3.5 w-3.5 flex-none text-[var(--desk-text-faint)]" />
+          <ChevronDown className="h-3.5 w-3.5 flex-none text-inkfaint" />
         </button>
       </div>
 
@@ -187,7 +169,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="desk-search focus-visible:outline-2 focus-visible:outline-ring"
+          className="ws-search focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Search className="h-3.5 w-3.5" />
           Search workspace
@@ -203,7 +185,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           if (items.length === 0) return null;
           return (
             <div key={group}>
-              <p className="desk-nav-group">{group}</p>
+              <p className="ws-nav-group">{group === "Work" ? "Work" : group === "Workspace" ? "Workspace" : "More"}</p>
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const active =
@@ -217,11 +199,11 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                         navigate(item.target);
                         setMobileNavOpen(false);
                       }}
-                      className="desk-nav-item focus-visible:outline-2 focus-visible:outline-ring"
+                      className="ws-nav-item focus-visible:outline-2 focus-visible:outline-ring"
                       data-active={active ? "true" : "false"}
                       aria-current={active ? "page" : undefined}
                     >
-                      <span className="desk-nav-icon">{item.icon}</span>
+                      <span className="ws-nav-icon">{item.icon}</span>
                       {item.label}
                     </button>
                   );
@@ -231,18 +213,18 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           );
         })}
         {canSeeOwnerDashboard(user) && (
-          <a href="/owner" className="desk-nav-item mt-1 focus-visible:outline-2 focus-visible:outline-ring">
-            <span className="desk-nav-icon"><ShieldCheck className="h-4 w-4" aria-hidden /></span> Owner Dashboard
+          <a href="/owner" className="ws-nav-item mt-1 focus-visible:outline-2 focus-visible:outline-ring">
+            <span className="ws-nav-icon"><ShieldCheck className="h-4 w-4" aria-hidden /></span> Owner Dashboard
           </a>
         )}
       </nav>
 
       {/* plan usage */}
       <div className="px-3 pb-3">
-        <div className="desk-plan">
+        <div className="ws-plan">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-[var(--desk-text-dim)]">Current plan</p>
-            <span className="desk-plan-chip capitalize">
+            <p className="text-[11px] font-medium text-inkmuted">Current plan</p>
+            <span className="ws-plan-chip capitalize">
               {accountUsage?.plan || "Trial"}
             </span>
           </div>
@@ -254,7 +236,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             <p className="mt-2 text-[11px] text-warning">Plan expired — existing data is still available.</p>
           )}
           {!isMember && (
-            <Button size="sm" className="btn-lime mt-3 w-full rounded-lg" onClick={() => navigate("#/pricing")}>
+            <Button size="sm" className="mt-3 w-full rounded-lg" onClick={() => navigate("#/pricing")}>
               Manage plan <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           )}
@@ -262,20 +244,20 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
       </div>
 
       {/* user card */}
-      <div className="border-t border-[rgba(255,255,255,0.08)] px-3 py-3">
+      <div className="border-t border-line px-3 py-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[rgba(85,118,255,0.18)] text-[11px] font-semibold text-[#a9bdff]">
+          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-goldsoft text-[11px] font-semibold text-gold2">
             {initialsOf(user.name || user.email)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-medium text-[var(--desk-text)]">{user.name || "Your account"}</span>
-            <span className="block truncate text-[10.5px] text-[var(--desk-text-faint)]">{user.email}</span>
+            <span className="block truncate text-[12.5px] font-medium text-ink">{user.name || "Your account"}</span>
+            <span className="block truncate text-[10.5px] text-inkfaint">{user.email}</span>
           </span>
           <button
             type="button"
             onClick={onLogout}
             aria-label="Log out"
-            className="grid h-8 w-8 flex-none place-items-center rounded-lg text-[var(--desk-text-dim)] transition-colors hover:bg-white/10 hover:text-[var(--desk-text)] focus-visible:outline-2 focus-visible:outline-ring"
+            className="grid h-8 w-8 flex-none place-items-center rounded-lg text-inkmuted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>
@@ -287,7 +269,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   return (
     <div className="meridian-app meridian-workspace flex min-h-dvh bg-bgbg">
       {/* Desktop sidebar */}
-      <aside className="hidden w-[248px] flex-none border-r border-[rgba(255,255,255,0.055)] bg-[var(--desk-ink)] lg:block">
+      <aside className="hidden w-[248px] flex-none border-r border-line bg-white lg:block">
         {sidebar}
       </aside>
 
@@ -305,16 +287,16 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </header>
         )}
         {/* Desktop top bar — breadcrumb, global search, usage, account */}
-        <header className="app-topbar px-5 xl:px-7 max-lg:hidden">
-          <div className="desk-crumb flex min-w-0 items-center gap-2.5">
+        <header className="ws-topbar px-5 xl:px-7 max-lg:hidden">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => navigate("#/app")}
-              className="desk-crumb-root focus-visible:outline-2 focus-visible:outline-ring"
+              className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-inkfaint transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
             >
               Workspace
             </button>
-            <span className="desk-crumb-sep" aria-hidden>/</span>
+            <span aria-hidden className="text-inkfaint opacity-50">/</span>
             <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
           </div>
           <div className="flex flex-none items-center gap-2">
@@ -330,7 +312,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             </button>
             {accountUsage && route !== "today" && (
               <span
-                className="hidden h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 font-mono text-[11px] text-inkmuted xl:flex"
+                className="ws-usage-pill hidden xl:inline-flex"
                 title="Briefs used this month"
               >
                 <Gauge className="h-3.5 w-3.5 text-gold" />
@@ -389,12 +371,12 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
       </main>
 
       {!mobileProspect && (
-        <nav aria-label="Mobile workspace navigation" className="desk-mobilebar fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <nav aria-label="Mobile workspace navigation" className="ws-mobilebar">
           {mobileItems.map((item) => {
             const active = route === item.key || (item.key === "campaigns" && (route === "campaign" || route === "new"));
             return (
               <button key={item.key} type="button" onClick={() => navigate(item.target)} aria-current={active ? "page" : undefined}
-                className="desk-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" data-active={active ? "true" : "false"}>
+                className="ws-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" data-active={active ? "true" : "false"}>
                 <span>{item.icon}</span>
                 {item.label}
               </button>
@@ -402,11 +384,11 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           })}
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger asChild>
-              <button type="button" className="desk-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+              <button type="button" className="ws-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
                 <span><Ellipsis className="size-5" aria-hidden="true" /></span> More
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="meridian-app w-[min(18rem,100vw)] overflow-y-auto border-[rgba(255,255,255,0.08)] bg-[var(--desk-ink)] p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+            <SheetContent side="left" className="w-[min(18rem,100vw)] overflow-y-auto border-line bg-white p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
               <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
               {sidebar}
             </SheetContent>
@@ -421,19 +403,6 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
         onLogout={onLogout}
       />
     </div>
-  );
-}
-
-function UsageStat({ label, limit }: { label: string; used?: number; limit: number }) {
-  const [used, setUsed] = useState<number | null>(null);
-  useEffect(() => {
-    api
-      .getStats()
-      .then((r) => setUsed(r.stats.campaigns))
-      .catch(() => setUsed(0));
-  }, []);
-  return (
-    <UsageBar label={label} used={used ?? 0} limit={limit >= 999 ? 999 : limit} />
   );
 }
 
