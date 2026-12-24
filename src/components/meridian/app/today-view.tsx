@@ -1,14 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ChevronRight, ListChecks, Plus, Sparkles, Target, TrendingUp } from "lucide-react";
+import {
+  ArrowUpRight,
+  BarChart3,
+  Brain,
+  BrainCircuit,
+  ChevronRight,
+  Flame,
+  ListChecks,
+  NotebookPen,
+  Plus,
+  Sparkles,
+  Target,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
 import { WeeklyActivity } from "./weekly-activity";
 import { TodayCalls } from "./today-calls";
 import ResearchHandoffCard from "./research-handoff-card";
-import { api, type CampaignSummaryDto, type PlanDto, type ProspectDto, type StatsDto, type UserDto } from "@/lib/client-api";
+import { api, type CampaignSummaryDto, type PlanDto, type ProspectDto, type SignalDto, type StatsDto, type UserDto } from "@/lib/client-api";
+import { safePublicUrl, hostOf } from "@/lib/prospect-view";
 import { cn } from "@/lib/utils";
 
 type CallRow = Pick<
@@ -18,6 +32,8 @@ type CallRow = Pick<
 
 type BriefsUsage = { briefsUsed: number; briefLimit: number; plan: string; active?: boolean } | null;
 
+/** Navigate target shared by the intelligence rail. */
+type Navigate = (hash: string) => void;
 
 /** Ghosted preview of what the workspace looks like once there is data. */
 export function GhostPreview({ variant }: { variant: "brief" | "chart" }) {
@@ -58,7 +74,8 @@ export function GhostPreview({ variant }: { variant: "brief" | "chart" }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Today — the home route: ranked call list + two actions + brief meter */
+/* Home — call list first: ranked queue, live research, new signals,   */
+/* campaign health, and an intelligence rail.                          */
 /* ------------------------------------------------------------------ */
 
 export function TodayView({
@@ -68,29 +85,54 @@ export function TodayView({
   onUsageChanged,
 }: {
   user: UserDto;
-  navigate: (hash: string) => void;
+  navigate: Navigate;
   accountUsage: BriefsUsage;
   onUsageChanged?: () => void;
 }) {
   const [campaigns, setCampaigns] = useState<CampaignSummaryDto[] | null>(null);
   const [rows, setRows] = useState<CallRow[] | null>(null);
+  const [stats, setStats] = useState<StatsDto | null>(null);
+  const [signals, setSignals] = useState<SignalDto[] | null>(null);
   const [busy, setBusy] = useState<"sample" | null>(null);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    const [campaignResult, prospectResult] = await Promise.all([
+    const [campaignResult, prospectResult, statsResult] = await Promise.all([
       api.listCampaigns().catch(() => ({ campaigns: [] as CampaignSummaryDto[] })),
       fetch("/api/prospects/workspace?filter=all&page=1", { cache: "no-store" })
         .then(async (response) => (response.ok ? response.json() : { prospects: [], total: 0 }))
         .catch(() => ({ prospects: [], total: 0 })),
+      api.getStats().catch(() => null),
     ]);
     setCampaigns(campaignResult.campaigns);
     setRows(prospectResult.prospects ?? []);
+    if (statsResult) setStats(statsResult.stats);
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  /* New buying signals: read-only merge from the first few open campaigns.
+     Refresh is never triggered from Home — it consumes provider credits. */
+  useEffect(() => {
+    if (!campaigns) return;
+    const targets = campaigns.filter((campaign) => campaign.status !== "archived").slice(0, 3);
+    let alive = true;
+    Promise.all(targets.map((campaign) => api.getSignals(campaign.id).catch(() => null)))
+      .then((results) => {
+        if (!alive) return;
+        const merged = results.flatMap((result) => result?.signals ?? []);
+        merged.sort((a, b) => (b.detectedAt || "").localeCompare(a.detectedAt || ""));
+        setSignals(merged.slice(0, 6));
+      })
+      .catch(() => {
+        if (alive) setSignals([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [campaigns]);
 
   async function toggleSample(action: "add" | "remove") {
     if (busy) return;
@@ -121,117 +163,368 @@ export function TodayView({
   const sampleCampaign = campaigns?.find((campaign) => campaign.isSample);
   const hasRealCampaign = Boolean(campaigns?.some((campaign) => !campaign.isSample));
   const activeCampaigns = (campaigns ?? []).filter((campaign) => campaign.status !== "archived");
+  const researching = (rows ?? []).filter((row) => row.briefPending).length;
+  const researched = stats?.researched ?? activeCampaigns.reduce((acc, campaign) => acc + campaign.researched, 0);
+  const hot = stats?.hot ?? activeCampaigns.reduce((acc, campaign) => acc + campaign.hot, 0);
+
+  const summaryParts: string[] = [];
+  if (hot > 0) summaryParts.push(`${hot} hot lead${hot === 1 ? "" : "s"}`);
+  if (researching > 0) summaryParts.push(`${researching} brief${researching === 1 ? "" : "s"} being researched`);
+  else if (researched > 0) summaryParts.push(`${researched} researched lead${researched === 1 ? "" : "s"}`);
+  const summaryLine = summaryParts.length
+    ? `You have ${summaryParts.join(" and ")} in the workspace.`
+    : "Create a campaign or load the sample workspace to see Meridian work.";
+
   return (
-    <div className="desk-page">
-      <header className="desk-page-header">
-        <div className="min-w-0">
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-inkfaint">
-            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
-          </p>
-          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-3xl">
-            Today
-          </h1>
-          <p className="mt-1.5 text-sm text-inkmuted">
-            {greeting}, <span className="desk-voice text-[15px] text-ink">{firstName}</span>.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
-            <Plus className="h-4 w-4" /> New campaign
-          </Button>
-          <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
-            <ListChecks className="h-4 w-4" /> Work the call list
-          </Button>
-        </div>
-      </header>
+    <div className="ws-page">
+      <div className="ws-page-inner">
+        <header className="ws-hero">
+          <div className="min-w-0">
+            <p className="ws-hero-kicker">
+              {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
+            </p>
+            <h1 className="ws-hero-title">
+              {greeting}, <span className="desk-voice">{firstName}</span>.
+            </h1>
+            <p className="ws-hero-sub">{summaryLine}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
+              <Plus className="h-4 w-4" /> New campaign
+            </Button>
+            <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
+              <ListChecks className="h-4 w-4" /> Work the call list
+            </Button>
+          </div>
+        </header>
 
-      {notice && (
-        <p role="status" className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-inkmuted">
-          {notice}
-        </p>
-      )}
+        {notice && (
+          <p role="status" className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-inkmuted">
+            {notice}
+          </p>
+        )}
 
-      <div className="mt-4 empty:hidden"><ResearchHandoffCard navigate={navigate} /></div>
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner className="text-gold" />
-        </div>
-      ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
-        <section className="mt-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
-          <div className="flex items-start gap-3">
-            <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold tracking-tight text-ink">Get to your first brief</h2>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-inkmuted">
-                Describe what you sell and who buys it. Meridian creates a campaign, sources prospects and
-                researches your first brief — your trial includes {accountUsage?.plan === "unlimited" ? "unlimited" : accountUsage?.briefLimit ?? 20} briefs.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button onClick={() => navigate("#/app/new")}>
-                  <Plus className="h-4 w-4" /> Create your first campaign
-                </Button>
-                <Button variant="outline" className="bg-panel" disabled={busy === "sample"} onClick={() => void toggleSample("add")}>
-                  {busy === "sample" ? "Adding sample…" : "Try a sample workspace"}
+        <div className="mt-4 empty:hidden"><ResearchHandoffCard navigate={navigate} /></div>
+
+        {loading ? (
+          <div className="flex justify-center py-16">
+            <Spinner className="text-gold" />
+          </div>
+        ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
+          <WelcomeRail
+            navigate={navigate}
+            busy={busy === "sample"}
+            onAddSample={() => void toggleSample("add")}
+            briefLimit={accountUsage?.plan === "unlimited" ? undefined : accountUsage?.briefLimit ?? 20}
+          />
+        ) : (
+          <>
+            {sampleCampaign && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm">
+                <span className="text-inkmuted">Sample workspace is loaded — fictional leads with full briefs.</span>
+                <Button variant="ghost" size="sm" disabled={busy === "sample"} onClick={() => void toggleSample("remove")}>
+                  {busy === "sample" ? "Removing…" : "Remove sample workspace"}
                 </Button>
               </div>
+            )}
+
+            <div className="ws-home-grid">
+              <div className="min-w-0 space-y-5">
+                <TodayCalls navigate={navigate} prospects={rows} />
+                <ResearchStrip campaigns={activeCampaigns} researching={researching} navigate={navigate} />
+                <SignalsCard signals={signals} navigate={navigate} />
+                <CampaignHealth campaigns={activeCampaigns} navigate={navigate} />
+              </div>
+
+              <aside className="min-w-0 space-y-4" aria-label="Plan, tools and overview">
+                {accountUsage && (
+                  <section className="ws-card p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="ws-section-title">Plan</h2>
+                      <span className="ws-plan-chip capitalize">{accountUsage.plan}</span>
+                    </div>
+                    <div className="mt-3">
+                      {accountUsage.plan === "unlimited" ? (
+                        <p className="text-sm text-inkmuted">{accountUsage.briefsUsed} briefs used this month · Unlimited</p>
+                      ) : (
+                        <UsageBar label="Briefs" used={accountUsage.briefsUsed} limit={accountUsage.briefLimit} countLabel="briefs used this month" />
+                      )}
+                    </div>
+                    {!accountUsage.active && (
+                      <p className="mt-2 text-[11px] text-warning">Plan expired — existing data is still available.</p>
+                    )}
+                    {!user.accountRole?.startsWith("MEMBER") && (
+                      <Button variant="ghost" size="sm" className="mt-2 -ml-2 text-inkmuted" onClick={() => navigate("#/pricing")}>
+                        View plans <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </section>
+                )}
+
+                <section className="ws-card p-3">
+                  <h2 className="ws-section-title px-2 pt-1.5 pb-1">Intelligence &amp; tools</h2>
+                  <nav aria-label="Intelligence and tools" className="mt-1 space-y-0.5">
+                    <RailLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-4 w-4" />} label="Command Center" hint="Next best action" />
+                    <RailLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-4 w-4" />} label="Insights" hint="Pipeline & usage" />
+                    <RailLink navigate={navigate} target="#/app/playbooks" icon={<NotebookPen className="h-4 w-4" />} label="Playbooks" hint="GTM plays" />
+                    <RailLink navigate={navigate} target="#/app/crm" icon={<BarChart3 className="h-4 w-4" />} label="CRM & Analytics" hint="Sync & funnel" />
+                    <RailLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-4 w-4" />} label="Sales Memory" hint="What worked" />
+                  </nav>
+                </section>
+              </aside>
             </div>
-          </div>
-        </section>
-      ) : (
-        <>
-          {sampleCampaign && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm">
-              <span className="text-inkmuted">
-                Sample workspace is loaded — fictional leads with full briefs.
-              </span>
-              <Button variant="ghost" size="sm" disabled={busy === "sample"} onClick={() => void toggleSample("remove")}>
-                {busy === "sample" ? "Removing…" : "Remove sample workspace"}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* First-run welcome — three steps, sample workspace emphasized        */
+/* ------------------------------------------------------------------ */
+
+function WelcomeRail({
+  navigate,
+  busy,
+  onAddSample,
+  briefLimit,
+}: {
+  navigate: Navigate;
+  busy: boolean;
+  onAddSample: () => void;
+  briefLimit?: number;
+}) {
+  return (
+    <section className="ws-welcome mt-6" aria-labelledby="welcome-heading">
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
+          <Sparkles className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="welcome-heading" className="text-lg font-semibold tracking-tight text-ink">
+            Get to your first brief
+          </h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-inkmuted">
+            Meridian finds named decision-makers and researches each one for you — with sources you can check before
+            you send anything. Three steps, about two minutes.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-2 divide-y divide-line">
+        <div className="ws-welcome-step">
+          <span className="ws-welcome-dot bg-goldsoft text-gold2">1</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">See it working</p>
+            <p className="mt-0.5 text-sm text-inkmuted">
+              Load a sample workspace with fictional leads and full research briefs — no briefs charged.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={onAddSample}>
+                {busy ? "Adding sample…" : "Try the sample workspace"}
+              </Button>
+              <Button variant="outline" className="bg-panel" onClick={() => navigate("#/app/new")}>
+                <Plus className="h-4 w-4" /> Create your first campaign
               </Button>
             </div>
-          )}
-
-          <div className="desk-day-grid mt-4">
-            <TodayCalls navigate={navigate} prospects={rows} />
-            <aside className="min-w-0 space-y-4" aria-label="Campaign and research overview">
-              <section className="overflow-hidden rounded-xl border border-line bg-panel">
-                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
-                  <h2 className="inline-flex items-center gap-2 text-sm font-semibold"><Target className="size-4 text-gold" aria-hidden="true" /> Campaigns</h2>
-                  <Button variant="ghost" size="sm" className="min-h-10" onClick={() => navigate("#/app/campaigns")}>View all</Button>
-                </header>
-                {activeCampaigns.length ? (
-                  <ul className="divide-y divide-line">
-                    {activeCampaigns.slice(0, 5).map((campaign) => (
-                      <li key={campaign.id}>
-                        <button type="button" className="flex min-h-14 w-full min-w-0 items-center gap-2 px-4 py-2.5 text-left hover:bg-bg2 focus-visible:outline-2 focus-visible:-outline-offset-2"
-                          onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold">{campaign.name}</span>
-                            <span className="mt-1 block text-xs text-inkmuted">{campaign.researched} of {campaign.prospectCount} leads researched</span>
-                          </span>
-                          <ChevronRight className="size-4 shrink-0 text-inkmuted" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="px-4 py-3 text-sm text-inkmuted">No open campaigns.</p>}
-              </section>
-              {accountUsage && (
-                <section className="rounded-xl border border-line bg-panel p-4">
-                  <h2 className="text-sm font-semibold">Research usage</h2>
-                  <div className="mt-3">
-                    {accountUsage.plan === "unlimited" ? (
-                      <p className="text-sm text-inkmuted">{accountUsage.briefsUsed} briefs used this month · Unlimited plan</p>
-                    ) : <UsageBar label="Briefs" used={accountUsage.briefsUsed} limit={accountUsage.briefLimit} countLabel="briefs used this month" />}
-                  </div>
-                </section>
-              )}
-            </aside>
           </div>
-        </>
+        </div>
+        <div className="ws-welcome-step">
+          <span className="ws-welcome-dot" data-pending="true">2</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">Describe your buyer</p>
+            <p className="mt-0.5 text-sm text-inkmuted">
+              Roles, industries, regions — the campaign wizard turns this into a sourcing plan.
+            </p>
+          </div>
+        </div>
+        <div className="ws-welcome-step">
+          <span className="ws-welcome-dot" data-pending="true">3</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">Your first brief arrives</p>
+            <p className="mt-0.5 text-sm text-inkmuted">
+              Research runs in the background; the call list fills with ranked, evidence-backed leads.
+              {briefLimit !== undefined ? ` Your trial includes ${briefLimit} briefs.` : ""}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Research strip — live + queued research across campaigns            */
+/* ------------------------------------------------------------------ */
+
+function ResearchStrip({
+  campaigns,
+  researching,
+  navigate,
+}: {
+  campaigns: CampaignSummaryDto[];
+  researching: number;
+  navigate: Navigate;
+}) {
+  const withGap = campaigns.filter((campaign) => campaign.researched < campaign.prospectCount).slice(0, 4);
+  if (researching === 0 && withGap.length === 0) return null;
+  return (
+    <section className="ws-card" aria-labelledby="research-strip-heading">
+      <header className="ws-card-head">
+        <h2 id="research-strip-heading" className="inline-flex items-center gap-2 ws-section-title">
+          <Sparkles className="size-4 text-gold" aria-hidden="true" /> Research
+        </h2>
+        <Button variant="ghost" size="sm" className="min-h-9" onClick={() => navigate("#/app/campaigns")}>
+          View campaigns
+        </Button>
+      </header>
+      {researching > 0 && (
+        <div className="ws-research-item border-t border-line first:border-t-0">
+          <Spinner className="size-4 flex-none text-gold" />
+          <span className="min-w-0 flex-1 font-medium text-ink">
+            {researching} brief{researching === 1 ? "" : "s"} being researched now
+          </span>
+        </div>
       )}
-    </div>
+      {withGap.map((campaign) => {
+        const pct = campaign.prospectCount > 0 ? Math.round((campaign.researched / campaign.prospectCount) * 100) : 0;
+        return (
+          <button
+            key={campaign.id}
+            type="button"
+            onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}
+            className="ws-research-item w-full border-t border-line text-left hover:bg-bg2 focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            <span className="ws-mini-progress" aria-hidden="true"><span style={{ width: `${Math.max(pct, 4)}%` }} /></span>
+            <span className="min-w-0 flex-1 truncate text-inkmuted">
+              <span className="font-medium text-ink">{campaign.name}</span> · {campaign.researched} of {campaign.prospectCount} researched
+            </span>
+            <ChevronRight className="size-4 flex-none text-inkfaint" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* New signals — latest buying signals across open campaigns           */
+/* ------------------------------------------------------------------ */
+
+function SignalsCard({ signals, navigate }: { signals: SignalDto[] | null; navigate: Navigate }) {
+  if (signals !== null && signals.length === 0) return null;
+  return (
+    <section className="ws-card" aria-labelledby="signals-heading">
+      <header className="ws-card-head">
+        <h2 id="signals-heading" className="inline-flex items-center gap-2 ws-section-title">
+          <Flame className="size-4 text-gold" aria-hidden="true" /> New signals
+        </h2>
+        <Button variant="ghost" size="sm" className="min-h-9" onClick={() => navigate("#/app/prospects")}>
+          View prospects
+        </Button>
+      </header>
+      {signals === null ? (
+        <p role="status" className="px-4 py-4 text-sm text-inkmuted">Loading signals…</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {signals.map((signal) => {
+            const url = safePublicUrl(signal.sourceUrl);
+            return (
+              <li key={signal.id}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`#/app/prospects?open=${encodeURIComponent(signal.prospectId)}&from=today`)}
+                  className="ws-row focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span className="ws-signal-type" data-severity={signal.severity === "high" ? "high" : undefined}>
+                    {signal.type || "signal"}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="ws-row-title">{signal.headline}</span>
+                    <span className="ws-row-meta">
+                      {[signal.prospect.name, signal.prospect.company].filter(Boolean).join(" · ") || "Prospect"}
+                    </span>
+                    {url && <span className="ws-row-signal">{hostOf(url)}</span>}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-inkmuted" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Campaign health — compact one-line rows                             */
+/* ------------------------------------------------------------------ */
+
+function CampaignHealth({ campaigns, navigate }: { campaigns: CampaignSummaryDto[]; navigate: Navigate }) {
+  if (campaigns.length === 0) return null;
+  return (
+    <section className="ws-card" aria-labelledby="campaigns-home-heading">
+      <header className="ws-card-head">
+        <h2 id="campaigns-home-heading" className="inline-flex items-center gap-2 ws-section-title">
+          <Target className="size-4 text-gold" aria-hidden="true" /> Campaigns
+        </h2>
+        <Button variant="ghost" size="sm" className="min-h-9" onClick={() => navigate("#/app/campaigns")}>
+          View all
+        </Button>
+      </header>
+      <ul className="divide-y divide-line">
+        {campaigns.slice(0, 5).map((campaign) => (
+          <li key={campaign.id}>
+            <button
+              type="button"
+              onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}
+              className="ws-row focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="ws-row-title">{campaign.name}</span>
+                <span className="ws-row-meta">
+                  {campaign.researched} of {campaign.prospectCount} researched
+                  {campaign.hot > 0 ? ` · ${campaign.hot} hot` : ""}
+                </span>
+              </span>
+              {campaign.hot > 0 && <Flame className="size-4 flex-none text-[var(--heat)]" aria-hidden="true" />}
+              <ChevronRight className="size-4 shrink-0 text-inkmuted" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RailLink({
+  navigate,
+  target,
+  icon,
+  label,
+  hint,
+}: {
+  navigate: Navigate;
+  target: string;
+  icon: React.ReactNode;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => navigate(target)}
+      className="ws-rail-link focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span className="ws-nav-icon">{icon}</span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block truncate">{label}</span>
+        <span className="block truncate text-[10.5px] font-normal text-inkfaint">{hint}</span>
+      </span>
+      <ChevronRight className="size-3.5 flex-none text-inkfaint" aria-hidden="true" />
+    </button>
   );
 }
 
@@ -268,8 +561,8 @@ export function InsightsView({ navigate }: { navigate: (hash: string) => void })
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Pipeline and usage</h1>
           <p className="mt-1 text-sm text-inkmuted">Your funnel, priority spread, weekly activity and brief usage.</p>
         </div>
-        <Button variant="outline" className="bg-panel" onClick={() => navigate("#/app/today")}>
-          Back to Today
+        <Button variant="outline" className="bg-panel" onClick={() => navigate("#/app")}>
+          Back to Home
         </Button>
       </header>
 

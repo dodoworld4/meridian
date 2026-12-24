@@ -11,6 +11,10 @@ type DueCall = Call & Pick<ProspectDto, "followUpAt">;
 type RankedCall = Call & Pick<ProspectDto, "status" | "briefPending" | "recentSignal" | "outcome">;
 type Queue = { due: DueCall[]; ready: Call[]; pending: number };
 
+/**
+ * The Home call list: follow-ups due first, then ranked ready briefs.
+ * Row click opens the prospect drawer (brief, evidence, drafts).
+ */
 export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) => void; prospects: RankedCall[] }) {
   const [queue, setQueue] = useState<Queue | null>(null);
   const [error, setError] = useState("");
@@ -41,62 +45,74 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
     { title: "Follow-ups due", rows: due },
     { title: "Ready to contact", rows: Array.from(ready.values()).filter((row) => !alreadyDue.has(row.id)).slice(0, 6) },
   ];
+  const totalRows = due.length + sections[1].rows.length;
 
   return (
     <section aria-labelledby="today-queue-heading">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="today-queue-heading" className="text-xl font-semibold tracking-tight text-ink">Your outreach queue</h2>
+          <h2 id="today-queue-heading" className="ws-section-title text-lg">Call list</h2>
           <p className="mt-1 text-sm text-inkmuted">Follow up on commitments, then work your ready briefs.</p>
         </div>
         <button type="button" aria-label="Refresh outreach queue" onClick={() => { setError(""); setVersion((value) => value + 1); }}
-          className="grid size-11 place-items-center rounded-xl border border-line bg-panel text-inkmuted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
+          className="grid size-10 place-items-center rounded-lg border border-line bg-panel text-inkmuted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
           <RefreshCw className="size-4" aria-hidden="true" />
         </button>
       </header>
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       {!queue && !error && <p role="status" className="mt-3 text-sm text-inkmuted">Loading follow-ups…</p>}
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-panel">
-        {sections.map(({ title, rows }) => (
-          <section key={title} aria-label={title} className="border-t border-line first:border-t-0">
-            <h3 className="border-b border-line bg-bg2 px-4 py-3 text-sm font-semibold text-ink sm:px-5">{title}</h3>
-            {rows.length === 0 ? (
-              <p className="px-4 py-4 text-sm text-inkmuted sm:px-5">
-                {title === "Follow-ups due" ? (queue ? "No follow-ups due today." : "Scheduled follow-ups are unavailable.") : "No researched prospects are ready yet."}
-              </p>
-            ) : (
+
+      <div className="ws-card mt-4">
+        {queue && totalRows === 0 ? (
+          <div className="px-5 py-8 text-center">
+            <p className="text-sm font-medium text-ink">Nothing to call right now.</p>
+            <p className="mt-1 text-sm text-inkmuted">Researched leads appear here the moment their briefs are ready.</p>
+            <button type="button" onClick={() => navigate("#/app/prospects")}
+              className="mt-3 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+              {queue.pending ? `${queue.pending} lead${queue.pending === 1 ? "" : "s"} need research · View prospects` : "View all prospects"}
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          sections.map(({ title, rows }) => rows.length === 0 ? null : (
+            <section key={title} aria-label={title} className="border-t border-line first:border-t-0">
+              <h3 className="border-b border-line bg-bg2 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-inkmuted sm:px-5">{title}</h3>
               <ul className="divide-y divide-line">
-                {rows.map((row) => {
+                {rows.map((row, index) => {
                   const signal = ranked.get(row.id)?.recentSignal;
                   const source = safePublicUrl(signal?.url);
                   const scheduled = "followUpAt" in row && typeof row.followUpAt === "string" ? new Date(row.followUpAt) : null;
+                  const hot = row.score >= 85;
                   return (
                     <li key={row.id}>
                       <button type="button" onClick={() => navigate(`#/app/prospects?open=${encodeURIComponent(row.id)}&from=today`)}
-                        className="group flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg2/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5">
+                        className="ws-row group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+                        <span className="ws-rank" data-hot={hot ? "true" : "false"}>{index + 1}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block break-words text-sm font-semibold text-ink">{row.name}</span>
-                          <span className="block break-words text-sm text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
-                          <span className="mt-1 block break-words text-xs text-inkmuted">
+                          <span className="ws-row-title">{row.name}</span>
+                          <span className="ws-row-meta">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
+                          <span className="ws-row-signal">
                             {scheduled ? `Follow up ${scheduled.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` :
                               signal?.headline ? `${signal.headline}${source ? ` · ${hostOf(source)}` : ""}` : "Brief ready to review"}
                           </span>
                         </span>
                         <ScoreChip score={row.score} />
-                        <ChevronRight className="size-4 shrink-0 text-gold2" aria-hidden="true" />
+                        <ChevronRight className="size-4 shrink-0 text-inkfaint transition-colors group-hover:text-ink" aria-hidden="true" />
                       </button>
                     </li>
                   );
                 })}
               </ul>
-            )}
-          </section>
-        ))}
+            </section>
+          ))
+        )}
       </div>
-      <button type="button" onClick={() => navigate("#/app/prospects")} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
-        {queue?.pending ? `${queue.pending} need research · View prospects` : "View all prospects"}
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </button>
+      {totalRows > 0 && (
+        <button type="button" onClick={() => navigate("#/app/prospects")} className="mt-2 inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+          {queue?.pending ? `${queue.pending} need research · View prospects` : "View all prospects"}
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+      )}
     </section>
   );
 }
