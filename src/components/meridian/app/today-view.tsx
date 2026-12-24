@@ -80,8 +80,9 @@ export function TodayView({
   const [rows, setRows] = useState<CallRow[] | null>(null);
   const [queue, setQueue] = useState<CallQueue | null>(null);
   const [queueError, setQueueError] = useState("");
-  const [recommendation, setRecommendation] = useState<{ headline: string; body: string } | null>(null);
-  const [recLoading, setRecLoading] = useState(true);
+  /* { loading: true } until the recommendation request settles; updated only
+     in async callbacks so refreshes never flip state synchronously. */
+  const [rec, setRec] = useState<{ loading: boolean; value: { headline: string; body: string } | null }>({ loading: true, value: null });
   const [leadsSinceYesterday, setLeadsSinceYesterday] = useState<number | null>(null);
   const [busy, setBusy] = useState<"sample" | null>(null);
   const [notice, setNotice] = useState("");
@@ -120,18 +121,15 @@ export function TodayView({
      separately and fail soft so the strip renders immediately without it. */
   useEffect(() => {
     let alive = true;
-    setRecLoading(true);
     api
       .getCommandRecommendation()
       .then(({ recommendation: next }) => {
         if (!alive) return;
-        setRecommendation(next ?? null);
-        setRecLoading(false);
+        setRec({ loading: false, value: next ?? null });
       })
       .catch(() => {
         if (!alive) return;
-        setRecommendation(null);
-        setRecLoading(false);
+        setRec({ loading: false, value: null });
       });
     return () => {
       alive = false;
@@ -193,6 +191,7 @@ export function TodayView({
   const yesterdayISO = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const freshSignals = rows ? rows.filter((row) => row.recentSignal && row.recentSignal.date >= yesterdayISO).length : null;
 
+  const followUpsDue = queue?.due.length ?? null;
   const briefsLeft = accountUsage && accountUsage.plan !== "unlimited" ? Math.max(0, accountUsage.briefLimit - accountUsage.briefsUsed) : null;
   const trialDaysLeft = (() => {
     if (!accountUsage?.trialEndsAt || accountUsage.plan !== "trial") return null;
@@ -336,16 +335,16 @@ export function TodayView({
                 </div>
               ))}
             </dl>
-            {recLoading ? (
+            {rec.loading ? (
               <p role="status" className="border-t border-line px-4 py-3 text-sm text-inkfaint sm:px-5">
                 Reading your desk…
               </p>
-            ) : recommendation ? (
+            ) : rec.value ? (
               <div className="flex items-start gap-2.5 border-t border-line bg-bg2/60 px-4 py-3 sm:px-5">
                 <Sparkles className="mt-1 size-4 flex-none text-gold" aria-hidden="true" />
                 <div className="min-w-0">
-                  <p className="desk-voice text-[16px] leading-snug text-ink">{recommendation.headline}</p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-inkmuted">{recommendation.body}</p>
+                  <p className="desk-voice text-[16px] leading-snug text-ink">{rec.value.headline}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-inkmuted">{rec.value.body}</p>
                 </div>
               </div>
             ) : null}

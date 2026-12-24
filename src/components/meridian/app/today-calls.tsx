@@ -131,7 +131,6 @@ export function TodayCalls({
       </div>
       <button type="button" onClick={() => navigate("#/app/prospects")} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
         {queue?.pending ? `${queue.pending} need research · View prospects` : "View all prospects"}
-        <PencilLine className="hidden" aria-hidden="true" />
         <span aria-hidden="true" className="text-base leading-none">→</span>
       </button>
     </section>
