@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ChevronRight, ListChecks, Plus, Sparkles, Target, TrendingUp } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ArrowUpRight, CheckCircle2, ChevronRight, Circle, ListChecks, Plus, Sparkles, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
 import { WorkspaceMetrics } from "./workspace-metrics";
@@ -58,7 +58,103 @@ export function GhostPreview({ variant }: { variant: "brief" | "chart" }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Today — the home route: ranked call list + two actions + brief meter */
+/* Onboarding rail + next-best-action                                  */
+/* ------------------------------------------------------------------ */
+
+type OnboardingStep = {
+  key: string;
+  title: string;
+  desc: string;
+  done: boolean;
+  href: string;
+};
+
+type NextAction = {
+  icon: ReactNode;
+  title: string;
+  detail: string;
+  label: string;
+  onClick: () => void;
+};
+
+/** The four-step product loop as a live checklist; hides once every step is done. */
+function OnboardingRail({
+  steps,
+  navigate,
+  className,
+}: {
+  steps: OnboardingStep[];
+  navigate: (hash: string) => void;
+  className?: string;
+}) {
+  const current = steps.findIndex((step) => !step.done);
+  return (
+    <ol className={cn("grid gap-2 sm:grid-cols-2 xl:grid-cols-4", className)} aria-label="Getting started path">
+      {steps.map((step, index) => {
+        const isCurrent = index === current;
+        return (
+          <li key={step.key}>
+            <button
+              type="button"
+              onClick={() => navigate(step.href)}
+              aria-current={isCurrent ? "step" : undefined}
+              className={cn(
+                "h-full w-full rounded-xl border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                step.done
+                  ? "border-line bg-bg2/60"
+                  : isCurrent
+                    ? "border-goldline bg-goldsoft"
+                    : "border-line bg-panel hover:border-line2",
+              )}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="mono-label">Step {index + 1}</span>
+                {step.done ? (
+                  <CheckCircle2 className="size-4 flex-none text-gold" aria-label="Done" />
+                ) : isCurrent ? (
+                  <span className="rounded-full bg-gold px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.08em] text-white">
+                    Up next
+                  </span>
+                ) : (
+                  <Circle className="size-4 flex-none text-inkfaint" aria-hidden="true" />
+                )}
+              </span>
+              <span className={cn("mt-2 block text-sm font-semibold tracking-tight", step.done ? "text-inkmuted" : "text-ink")}>
+                {step.title}
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-inkfaint">{step.desc}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Contextual next-best-action strip, derived from real workspace state. */
+function NextActionCard({ action }: { action: NextAction }) {
+  return (
+    <section
+      role="note"
+      aria-label="Suggested next step"
+      className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-goldline bg-goldsoft px-4 py-3"
+    >
+      <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
+        {action.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold tracking-tight text-ink">{action.title}</p>
+        <p className="mt-0.5 text-xs text-inkmuted">{action.detail}</p>
+      </div>
+      <Button size="sm" className="min-h-10" onClick={action.onClick}>
+        {action.label} <ChevronRight className="size-3.5" aria-hidden="true" />
+      </Button>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Today — the home route: next action, onboarding path, outreach queue */
 /* ------------------------------------------------------------------ */
 
 export function TodayView({
@@ -74,18 +170,21 @@ export function TodayView({
 }) {
   const [campaigns, setCampaigns] = useState<CampaignSummaryDto[] | null>(null);
   const [rows, setRows] = useState<CallRow[] | null>(null);
+  const [stats, setStats] = useState<StatsDto | null>(null);
   const [busy, setBusy] = useState<"sample" | null>(null);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    const [campaignResult, prospectResult] = await Promise.all([
+    const [campaignResult, prospectResult, statsResult] = await Promise.all([
       api.listCampaigns().catch(() => ({ campaigns: [] as CampaignSummaryDto[] })),
       fetch("/api/prospects/workspace?filter=all&page=1", { cache: "no-store" })
         .then(async (response) => (response.ok ? response.json() : { prospects: [], total: 0 }))
         .catch(() => ({ prospects: [], total: 0 })),
+      api.getStats().catch(() => null),
     ]);
     setCampaigns(campaignResult.campaigns);
     setRows(prospectResult.prospects ?? []);
+    setStats(statsResult?.stats ?? null);
   }, []);
 
   useEffect(() => {
@@ -121,6 +220,95 @@ export function TodayView({
   const sampleCampaign = campaigns?.find((campaign) => campaign.isSample);
   const hasRealCampaign = Boolean(campaigns?.some((campaign) => !campaign.isSample));
   const activeCampaigns = (campaigns ?? []).filter((campaign) => campaign.status !== "archived");
+  const openCampaigns = (campaigns ?? []).filter((campaign) => !campaign.isSample && campaign.status !== "archived");
+
+  /* Next-best-action inputs, derived from real workspace state. */
+  const readyRows = (rows ?? []).filter(
+    (row) => !row.briefPending && row.outcome !== "not_a_fit" && ["researched", "contacted", "qualified"].includes(row.status),
+  );
+  const briefsRemaining = accountUsage
+    ? accountUsage.plan === "unlimited"
+      ? Number.POSITIVE_INFINITY
+      : Math.max(0, accountUsage.briefLimit - accountUsage.briefsUsed)
+    : null;
+  const campaignsAwaitingResearch = openCampaigns
+    .filter((campaign) => campaign.prospectCount > campaign.researched)
+    .sort((a, b) => (b.prospectCount - b.researched) - (a.prospectCount - a.researched));
+
+  const isEmptyAccount = !hasRealCampaign && !sampleCampaign && (rows ?? []).length === 0;
+
+  /* The product loop (define buyer → source → review evidence → act) as a live checklist. */
+  const steps: OnboardingStep[] = [
+    {
+      key: "define",
+      title: "Define your buyer",
+      desc: "Create a campaign with the roles, industries and regions you target.",
+      done: openCampaigns.length > 0,
+      href: "#/app/new",
+    },
+    {
+      key: "source",
+      title: "Bring in prospects",
+      desc: "Find people on the open web, import a spreadsheet, or connect Apollo or Lusha.",
+      done: (stats?.prospects ?? 0) > 0,
+      href: openCampaigns[0] ? `#/app/campaigns/${openCampaigns[0].id}` : "#/app/new",
+    },
+    {
+      key: "review",
+      title: "Review the evidence",
+      desc: "Open each brief to see fit, buying signals and the sources behind them.",
+      done: (stats?.researched ?? 0) > 0,
+      href: "#/app/prospects",
+    },
+    {
+      key: "act",
+      title: "Act on your list",
+      desc: "Prioritize, save to your watchlist, draft messages and update CRM status.",
+      done: (stats?.contacted ?? 0) > 0,
+      href: "#/app/prospects",
+    },
+  ];
+  const onboardingDone = steps.every((step) => step.done);
+
+  /* One suggested next step at a time, in priority order. */
+  const nextAction: NextAction | null = (() => {
+    if (loading) return null;
+    if (isEmptyAccount) return null; // the onboarding panel owns the first action
+    if (readyRows.length > 0) {
+      return {
+        icon: <ListChecks className="size-4" aria-hidden="true" />,
+        title: `${readyRows.length} prospect${readyRows.length === 1 ? " is" : "s are"} ready to contact`,
+        detail: "Briefs are researched with buying signals and sources — start with the highest score.",
+        label: "Work the call list",
+        onClick: () => navigate("#/app/prospects"),
+      };
+    }
+    const target = campaignsAwaitingResearch[0];
+    if (target) {
+      const waiting = target.prospectCount - target.researched;
+      return {
+        icon: <Sparkles className="size-4" aria-hidden="true" />,
+        title: `“${target.name}” has ${waiting} lead${waiting === 1 ? "" : "s"} waiting on research`,
+        detail:
+          briefsRemaining === null || briefsRemaining === Number.POSITIVE_INFINITY
+            ? "Run a research round to generate briefs for the next leads in the queue."
+            : `${briefsRemaining} brief${briefsRemaining === 1 ? "" : "s"} left this month — run research to fill the queue.`,
+        label: "Open campaign",
+        onClick: () => navigate(`#/app/campaigns/${target.id}`),
+      };
+    }
+    if (briefsRemaining === 0) {
+      return {
+        icon: <TrendingUp className="size-4" aria-hidden="true" />,
+        title: "Briefs used up — new research is paused",
+        detail: "Campaigns, saved briefs and exports stay available. Pick a plan to resume research.",
+        label: "Manage plan",
+        onClick: () => navigate("#/pricing"),
+      };
+    }
+    return null;
+  })();
+
   return (
     <div className="desk-page">
       <header className="desk-page-header">
@@ -156,9 +344,9 @@ export function TodayView({
         <div className="flex justify-center py-16">
           <Spinner className="text-gold" />
         </div>
-      ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
-        <section className="mt-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
-          <div className="flex items-start gap-3">
+      ) : isEmptyAccount ? (
+        <section className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
+          <div className="flex items-start gap-3 p-4 sm:p-5">
             <span className="grid size-9 flex-none place-items-center rounded-full border border-goldline bg-panel text-gold">
               <Sparkles className="h-4 w-4" />
             </span>
@@ -178,6 +366,13 @@ export function TodayView({
               </div>
             </div>
           </div>
+          <div className="border-t border-line px-4 pb-4 pt-3 sm:px-5">
+            <OnboardingRail steps={steps} navigate={navigate} />
+          </div>
+          <div className="border-t border-line bg-bg2/60 px-4 pb-5 sm:px-5">
+            <p className="mono-label pt-3">What a brief looks like</p>
+            <GhostPreview variant="brief" />
+          </div>
         </section>
       ) : (
         <>
@@ -190,6 +385,19 @@ export function TodayView({
                 {busy === "sample" ? "Removing…" : "Remove sample workspace"}
               </Button>
             </div>
+          )}
+
+          {nextAction && <NextActionCard action={nextAction} />}
+
+          {!onboardingDone && (
+            <section className="mt-4 rounded-xl border border-line bg-panel p-3.5 sm:p-4" aria-label="How Meridian works">
+              <p className="mono-label mb-3">How Meridian works</p>
+              <OnboardingRail steps={steps} navigate={navigate} />
+            </section>
+          )}
+
+          {(stats?.researched ?? 0) > 0 && (
+            <WorkspaceMetrics stats={stats} campaignLimit={stats?.campaignLimit} />
           )}
 
           <div className="desk-day-grid mt-4">
