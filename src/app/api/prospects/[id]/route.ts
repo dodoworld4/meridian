@@ -5,7 +5,7 @@ import { prospectUpdateSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
 import { accountForUser } from "@/lib/account";
-import { outcomeLabels } from "@/lib/campaign-intelligence";
+import { outcomeLabels, confirmedBuyer } from "@/lib/campaign-intelligence";
 import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ async function getOwnedProspect(req: NextRequest, id: string) {
 }
 
 /** Prospect detail + pipeline timeline (activity events). */
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id }> }) {
   const { id } = await params;
   const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
@@ -43,10 +43,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     take: 30,
     select: { id: true, type: true, message: true, createdAt: true },
   });
-  return NextResponse.json({ prospect, activity, canEdit: membership.role === "ADMIN" || prospect.ownerId === user.id });
+
+  /* Likely pain points come from the campaign's confirmed ICP — hypotheses to
+     confirm on the call, never presented as observed company facts. */
+  let painPoints: string[] = [];
+  try {
+    const icp = prospect.campaign.icpJson ? confirmedBuyer(JSON.parse(prospect.campaign.icpJson)) : null;
+    painPoints = (icp?.painPoints ?? []).slice(0, 4);
+  } catch {
+    painPoints = [];
+  }
+  return NextResponse.json({ prospect, activity, canEdit: membership.role === "ADMIN" || prospect.ownerId === user.id, painPoints });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id }> }) {
   const { id } = await params;
   const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
@@ -74,6 +84,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.phone !== undefined) data.phone = body.phone || null;
     if (body.notes !== undefined) data.notes = body.notes;
     if (body.followUpAt !== undefined) data.followUpAt = body.followUpAt ? new Date(body.followUpAt) : null;
+    if (body.callResult !== undefined) data.lastCallResult = body.callResult || null;
     if (body.callResult === "connected" && !["qualified", "archived"].includes(prospect.status)) { data.status = "contacted"; data.contactedAt = new Date(); }
     if (body.watched !== undefined) data.watchedAt = body.watched ? new Date() : null;
     if (body.outcome !== undefined) {
@@ -109,7 +120,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id }> }) {
   const { id } = await params;
   const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;

@@ -145,7 +145,7 @@ model ResearchProviderSlot {
 }
 
 model WebSearchCache {
-  key        String    @id
+  key        String   @id
   resultJson String
   expiresAt  DateTime
 
@@ -153,7 +153,7 @@ model WebSearchCache {
 }
 
 model WebsiteIcpCache {
-  url       String    @id
+  url       String   @id
   result    Json
   expiresAt DateTime
 }
@@ -233,3 +233,472 @@ model Outreach {
   replyText    String?
   replyIntent  String?
   createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign     Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect     Prospect  @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, status])
+  @@index([userId])
+}
+
+/* Meeting intelligence: transcript + AI summary for a logged sales meeting */
+model MeetingNote {
+  id          String   @id @default(cuid())
+  userId      String
+  campaignId  String
+  prospectId  String
+  transcript  String
+  summaryJson String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect    Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+}
+
+/* Sales Memory: durable learnings extracted from replies + meetings */
+model MemoryEntry {
+  id         String    @id @default(cuid())
+  userId     String
+  campaignId String?
+  /* objection | opener | pattern | insight */
+  kind       String
+  title      String
+  body       String
+  /* meeting | reply | manual */
+  source     String    @default("manual")
+  confidence Int       @default(60)
+  timesUsed  Int       @default(0)
+  archived   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, kind])
+}
+
+/* Buying signals: hiring / funding / expansion / tech triggers per prospect */
+model Signal {
+  sourceUrl String?
+  publishedAt DateTime?
+  id         String   @id @default(cuid())
+  userId     String
+  campaignId String
+  prospectId String
+  /* hiring | funding | expansion | tech | leadership | risk */
+  type       String
+  headline   String
+  detail     String
+  /* high | medium | low */
+  severity   String   @default("medium")
+  detectedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, detectedAt])
+  @@index([prospectId])
+}
+
+/* Prospect-facing booking made through the public Meeting Link page */
+model MeetingBooking {
+  id          String   @id @default(cuid())
+  userId      String
+  campaignId  String
+  prospectId  String?
+  name        String
+  email       String
+  /* ISO timestamp of the chosen slot */
+  slot        DateTime
+  durationMin Int      @default(30)
+  notes       String?
+  /* scheduled | completed | cancelled */
+  status      String   @default("scheduled")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect Prospect? @relation(fields: [prospectId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, slot])
+  @@index([userId, status])
+}
+
+/* Team workspace: seats + invited members */
+model TeamInvite {
+  id        String   @id @default(cuid())
+  ownerId   String
+  email     String
+  name      String?
+  /* owner | admin | member */
+  role      String   @default("member")
+  /* pending | accepted | revoked */
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId, status])
+}
+
+/* Developer platform: API key + inbound webhook config */
+model DeveloperSetting {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  apiKeyPrefix    String?
+  apiKeyHash      String?
+  keyCreatedAt    DateTime?
+  webhookUrl      String?
+  webhookSecret   String?
+  lastTestAt      DateTime?
+  lastTestStatus  String?
+  deliveriesJson  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+/* CRM sync state per provider (HubSpot / Salesforce / Pipedrive) */
+model CrmSync {
+  id          String    @id @default(cuid())
+  userId      String
+  provider    String
+  connected   Boolean   @default(false)
+  autoSync    Boolean   @default(false)
+  syncedCount Int       @default(0)
+  lastSyncAt  DateTime?
+  logJson     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, provider])
+}
+
+/* Email deliverability: sending domain + authentication checks */
+model Deliverability {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  domain         String?
+  spfVerified    Boolean   @default(false)
+  dkimVerified   Boolean   @default(false)
+  dmarcVerified  Boolean   @default(false)
+  warmupStartedAt DateTime?
+  checkJson      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+/* Public landing-page waitlist + private admin inbox */
+model WaitlistLead {
+  id             String   @id @default(cuid())
+  firstName      String
+  lastName       String
+  email          String
+  company        String
+  jobTitle       String
+  website        String
+  salesTeamSize  String?
+  pipelineSource String?
+  aiPriority     String?
+  meetingsTarget String?
+  notes          String?
+  timeSinks      String?
+  verifyHp       String?
+  utm            String?
+  /* new | contacted | archived */
+  status         String   @default("new")
+  createdAt      DateTime @default(now())
+
+  @@index([status, createdAt])
+}
+
+
+/* Connector task queue: dashboard-created work items that connected assistants can complete. */
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  campaignId  String?
+  title       String
+  description String?
+  status      String    @default("open")
+  summary     String?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+  @@index([campaignId])
+}
+
+model ChatGptGrant {
+  id                String   @id
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenVersion      Int
+  clientId          String
+  redirectUri       String
+  resource          String
+  scope             String
+  codeHash          String?  @unique
+  codeChallenge     String?
+  accessHash        String?  @unique
+  accessExpiresAt   DateTime?
+  refreshHash       String?  @unique
+  expiresAt         DateTime
+
+  @@index([userId, expiresAt])
+}
+
+model GtmPlaybook {
+  id        String     @id @default(cuid())
+  userId    String
+  name      String
+  brief     String
+  query     String
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matches   GtmMatch[]
+
+  @@index([userId, createdAt])
+}
+
+model GtmMatch {
+  id          String      @id @default(cuid())
+  playbookId  String
+  accountKey  String
+  company     String
+  fit         String
+  opener      String
+  evidence    String
+  sourceUrl   String
+  sourceTitle String
+  sourceDate  String
+  status      String      @default("pending")
+  reason      String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  playbook    GtmPlaybook @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+
+  @@unique([playbookId, accountKey])
+  @@index([playbookId, createdAt])
+}
+
+model ManagedResearchOrder {
+  id               String    @id
+  email            String
+  company          String
+  offer            String
+  product          String
+  audience         String
+  createdAt        DateTime  @default(now())
+  reviewedAt       DateTime?
+  campaignId       String?
+  paymentReference String?
+  reportCsv        String?
+
+  @@index([createdAt])
+}
+
+model WorkspaceUsage {
+  userId      String
+  month       DateTime @db.Date
+  webSourced  Int      @default(0)
+  research    Int      @default(0)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, month])
+}
+
+model PublicResearchBudget {
+  day    DateTime @db.Date
+  bucket String
+  used   Int      @default(0)
+
+  @@id([day, bucket])
+}
+
+model Account {
+  id String @id @default(cuid())
+  plan String @default("trial")
+  trialEndsAt DateTime
+  planExpiresAt DateTime?
+  enterpriseBriefLimit Int?
+  enterpriseCampaignLimit Int?
+  enterpriseSeatLimit Int?
+  /* Pilot results are only shown to accounts explicitly enrolled in a pilot */
+  pilot Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users User[]
+  campaigns Campaign[]
+  usage AccountUsage[]
+  invites AccountInvite[]
+  briefCosts BriefCost[]
+  planRequests PlanRequest[]
+}
+
+model AccountInvite {
+  id String @id @default(cuid())
+  accountId String
+  email String
+  tokenHash String @unique
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime @default(now())
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId, email])
+}
+
+model AccountUsage {
+  accountId String
+  month DateTime @db.Date
+  briefs Int @default(0)
+  /* Rolled-up provider + model cost of the briefs in this month, in USD micros (1e-6) */
+  costMicros Int @default(0)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@id([accountId, month])
+}
+
+/* Per-brief provider and model cost, written when a brief is generated */
+model BriefCost {
+  id           String   @id @default(cuid())
+  accountId    String
+  campaignId   String?
+  prospectId   String?
+  plan         String
+  provider     String
+  model        String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  searchCalls  Int      @default(0)
+  /* Total estimated cost in USD micros (1e-6) */
+  costMicros   Int      @default(0)
+  createdAt    DateTime @default(now())
+  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([createdAt])
+}
+
+/* Interim paid-plan requests while self-serve checkout is switched off */
+model PlanRequest {
+  id        String    @id @default(cuid())
+  userId    String
+  accountId String?
+  email     String
+  plan      String
+  cycle     String    @default("monthly")
+  /* pending | activated | declined */
+  status    String    @default("pending")
+  note      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  account   Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([accountId])
+}
+
+/* Product funnel events emitted by the app */
+model FunnelEvent {
+  id         String   @id @default(cuid())
+  name       String
+  userId     String?
+  accountId  String?
+  campaignId String?
+  prospectId String?
+  plan       String?
+  meta       String?
+  createdAt  DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([accountId, createdAt])
+}
+
+model CampaignShare {
+  campaignId String
+  userId String
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([campaignId, userId])
+}
+
+model SalesRequest {
+  id String @id @default(cuid())
+  name String
+  email String
+  company String
+  teamSize Int
+  message String
+  createdAt DateTime @default(now())
+}
+
+// One durable run per campaign lane. A new run replaces the last terminal row.
+model CampaignJob {
+  id            String   @id @default(cuid())
+  campaignId    String
+  campaign      Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId        String
+  lane          String
+  phase         String
+  status        String   @default("queued")
+  requested     Int      @default(0)
+  found         Int      @default(0)
+  round         Int      @default(0)
+  emptyRounds   Int      @default(0)
+  researchAfter Boolean  @default(false)
+  force         Boolean  @default(false)
+  prospectIds   String[]
+  items         Json     @default("[]")
+  nextRunAt     DateTime?
+  targetUrl     String?
+  targetRunId   String?
+  total         Int      @default(0)
+  cursor        Int      @default(0)
+  saved         Int      @default(0)
+  preliminary   Int      @default(0)
+  failed        Int      @default(0)
+  warning       String?
+  token         String?
+  leaseUntil    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([campaignId, lane])
+  @@index([status, updatedAt])
+}
+
+/* Durable rate-limit counters shared across serverless instances (auth endpoints) */
+model RateLimitCounter {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime
+
+  @@index([windowStart])
+}
+
+model ProviderHealth {
+  id           String @id
+  provider     String
+  consecutive  Int @default(0)
+  accessErrors Int @default(0)
+  blockedUntil DateTime?
+  lastSuccess  DateTime?
+  lastFailure  DateTime?
+  lastError    String?
+  lastStatus   Int?
+  remaining    Float?
+  allowance    Float?
+  balanceAt    DateTime?
+  unit         String?
+}
+
+model ProviderUsage {
+  id       String
+  provider String
+  day      String
+  calls    Int @default(0)
+  failures Int @default(0)
+
+  @@id([id, day])
+  @@index([day, provider])
+}

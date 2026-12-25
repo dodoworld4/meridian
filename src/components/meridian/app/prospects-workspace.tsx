@@ -192,7 +192,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     event.preventDefault();
     const currentId = detailId;
     const currentIndex = rows.findIndex((row) => row.id === currentId);
-    const next = event.key === "ArrowDown"
+    const nextIndex = event.key === "ArrowDown"
       ? (currentIndex < 0 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
       : (currentIndex < 0 ? rows.length - 1 : Math.max(0, currentIndex - 1));
     const next = rows[nextIndex];
