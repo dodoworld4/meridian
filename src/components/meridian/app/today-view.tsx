@@ -237,15 +237,17 @@ export function TodayView({
           <div className="flex justify-center py-16">
             <Spinner className="text-gold" />
           </div>
-        ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
-          <WelcomeRail
-            navigate={navigate}
-            busy={busy === "sample"}
-            onAddSample={() => void toggleSample("add")}
-            briefLimit={accountUsage?.plan === "unlimited" ? undefined : accountUsage?.briefLimit ?? 20}
-          />
         ) : (
           <>
+            {!hasRealCampaign && !sampleCampaign && rows.length === 0 && (
+              <WelcomeRail
+                navigate={navigate}
+                busy={busy === "sample"}
+                onAddSample={() => void toggleSample("add")}
+                briefLimit={accountUsage?.plan === "unlimited" ? undefined : accountUsage?.briefLimit ?? 20}
+              />
+            )}
+
             {sampleCampaign && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm">
                 <span className="text-inkmuted">Sample workspace is loaded — fictional leads with full briefs.</span>
@@ -255,19 +257,17 @@ export function TodayView({
               </div>
             )}
 
-            {/* KPI strip — the workspace at a glance */}
+            {/* KPI strip — the workspace at a glance (renders even when empty) */}
             <KpiStrip
               stats={stats}
               fallback={{ prospects: rows.length, researched, contacted: contactedFallback, hot }}
             />
 
-            {/* Conversion funnel + campaign performance table */}
-            {(stats || activeCampaigns.length > 0) && (
-              <div className="ws-dash-band">
-                <FunnelCard stats={stats} />
-                <CampaignTable campaigns={activeCampaigns} navigate={navigate} />
-              </div>
-            )}
+            {/* Conversion funnel + campaign performance table (always visible) */}
+            <div className="ws-dash-band">
+              <FunnelCard stats={stats} />
+              <CampaignTable campaigns={activeCampaigns} navigate={navigate} />
+            </div>
 
             <div className="ws-home-grid">
               <div className="min-w-0 space-y-5">
@@ -445,7 +445,21 @@ function FunnelCard({ stats }: { stats: StatsDto | null }) {
 /* ------------------------------------------------------------------ */
 
 function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[]; navigate: Navigate }) {
-  if (campaigns.length === 0) return null;
+  if (campaigns.length === 0) {
+    return (
+      <section className="ws-card flex flex-col items-start justify-center gap-2 p-6" aria-labelledby="perf-heading">
+        <h2 id="perf-heading" className="inline-flex items-center gap-2 ws-section-title">
+          <BarChart3 className="size-4 text-gold" aria-hidden="true" /> Performance by campaign
+        </h2>
+        <p className="text-sm text-inkmuted">
+          No campaigns yet — research and contact rates fill in here as soon as you source your first prospects.
+        </p>
+        <Button size="sm" className="mt-1" onClick={() => navigate("#/app/new")}>
+          <Plus className="h-3.5 w-3.5" /> Create your first campaign
+        </Button>
+      </section>
+    );
+  }
   const rows = [...campaigns].sort((a, b) => b.prospectCount - a.prospectCount).slice(0, 6);
   const total = rows.reduce(
     (acc, campaign) => ({
