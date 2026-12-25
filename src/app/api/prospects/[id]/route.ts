@@ -32,7 +32,7 @@ async function getOwnedProspect(req: NextRequest, id: string) {
 }
 
 /** Prospect detail + pipeline timeline (activity events). */
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id }
   return NextResponse.json({ prospect, activity, canEdit: membership.role === "ADMIN" || prospect.ownerId === user.id, painPoints });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id }> }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
@@ -120,7 +120,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id }> }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { prospect, user, membership, error } = await getOwnedProspect(req, id);
   if (error) return error;
