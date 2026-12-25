@@ -40,6 +40,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<ProspectResults | null>(null);
   const [selected, setSelected] = useState<ProspectDto | null>(null);
+  const [painPoints, setPainPoints] = useState<string[]>([]);
   const [editable, setEditable] = useState(false);
   const [failedId, setFailedId] = useState<string | null>(null);
   const [retryDetail, setRetryDetail] = useState(0);
@@ -60,6 +61,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     api.getProspect(detailId).then((result) => {
       if (!active) return;
       setSelected(result.prospect);
+      setPainPoints(result.painPoints ?? []);
       setEditable(result.canEdit);
       setFailedId(null);
     }).catch(() => { if (active) setFailedId(detailId); });
@@ -163,8 +165,9 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
           break;
         }
       }
-      const { prospect } = await api.getProspect(id);
-      setSelected((current) => (current?.id === prospect.id ? prospect : current));
+      const result = await api.getProspect(id);
+      setSelected(result.prospect);
+      setPainPoints(result.painPoints ?? []);
       setRefresh((n) => n + 1);
     } catch (err) {
       setReviewError(err instanceof Error ? err.message : "Could not research this prospect.");
@@ -189,7 +192,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     event.preventDefault();
     const currentId = detailId;
     const currentIndex = rows.findIndex((row) => row.id === currentId);
-    const nextIndex = event.key === "ArrowDown"
+    const next = event.key === "ArrowDown"
       ? (currentIndex < 0 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
       : (currentIndex < 0 ? rows.length - 1 : Math.max(0, currentIndex - 1));
     const next = rows[nextIndex];
@@ -217,6 +220,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
       saving={saving}
       canEdit={editable}
       error={reviewError}
+      painPoints={painPoints}
       onUpdate={update}
       onResearch={researchSelected}
       onWatch={watchSelected}
