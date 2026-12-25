@@ -35,6 +35,7 @@ type Props = {
   saving: boolean;
   canEdit: boolean;
   error: string;
+  painPoints: string[];
   onUpdate: (patch: ProspectPatch) => Promise<void>;
   onResearch: () => void;
   onWatch: () => void;
@@ -69,6 +70,7 @@ export default function ProspectDetail({
   saving,
   canEdit,
   error,
+  painPoints,
   onUpdate,
   onResearch,
   onWatch,
@@ -258,7 +260,10 @@ export default function ProspectDetail({
             loading={loading}
             researching={researching}
             canEdit={canEdit}
+            saving={saving}
+            painPoints={painPoints}
             onResearch={onResearch}
+            onUpdate={onUpdate}
           />
         ) : (
           <ProspectActionsPane

@@ -106,6 +106,7 @@ model Prospect {
   recentSignal Json?
   outcome     String?
   outcomeReason String?
+  lastCallResult String?
   notes       String?
   followUpAt DateTime?
   contactedAt DateTime?
