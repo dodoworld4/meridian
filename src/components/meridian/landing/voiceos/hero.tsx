@@ -49,8 +49,8 @@ export default function Hero({
         <Reveal delay={0.16}>
           <p className="mx-auto mt-6 max-w-2xl text-[18px] leading-relaxed text-[#d4dfdd] sm:text-[20px]">
             Meridian takes your lead list, researches every prospect across
-            public sources, and writes a one-page brief — every claim linked to
-            where it came from — plus a draft first email that explains why
+            public sources, and writes a one-page brief with every claim linked to
+            where it came from, plus a draft first email that explains why
             you&rsquo;re reaching out.
           </p>
         </Reveal>
@@ -85,7 +85,7 @@ export default function Hero({
         <Reveal delay={0.34} className="mt-14 w-full">
           <DeferredHeroDemo />
           <p className="mt-3 text-center text-[11px] italic text-[#667085]">
-            A sample research run, played live — select leads, run the agent,
+            A sample research run, played live: select leads, run the agent,
             review the brief. This is the workspace you log into.
           </p>
         </Reveal>
