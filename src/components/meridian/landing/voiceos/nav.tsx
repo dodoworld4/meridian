@@ -7,7 +7,7 @@ import { MeridianMenuBar } from "./menu-bar";
 export default function Nav({
   signedIn,
   onNavigate,
-  tone = "dark",
+  tone = "light",
 }: {
   signedIn: boolean;
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;

@@ -1,0 +1,128 @@
+.hero { position: relative; overflow: hidden; padding: 150px 0 76px; color: #10233e; background: radial-gradient(ellipse at 85% 18%, #c8dcff 0%, transparent 39%), linear-gradient(135deg, #f8fbff 15%, #eaf2ff 70%, #f5f8ff); }
+.heroGrid { position: absolute; inset: 0; pointer-events: none; opacity: .42; background-image: linear-gradient(#a9c5eb55 1px, transparent 1px), linear-gradient(90deg, #a9c5eb55 1px, transparent 1px); background-size: 44px 44px; mask-image: linear-gradient(90deg, transparent, #000 65%); }
+.heroInner, .container { position: relative; width: min(100% - 48px, 1320px); margin: 0 auto; }
+.heroInner { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); align-items: center; gap: clamp(30px, 5vw, 88px); }
+.heroCopy { animation: rise .65s both; }
+.eyebrow, .sectionKicker { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #2359ae; }
+.eyebrow { letter-spacing: .055em; }
+.eyebrow span { width: 9px; height: 9px; border-radius: 50%; background: #2868ef; box-shadow: 0 0 0 5px #2868ef20; }
+.heroCopy h1 { margin: 22px 0 0; font-size: clamp(42px, 4.5vw, 74px); font-weight: 730; line-height: 1.02; letter-spacing: -.06em; color: #10233e; }
+.heroCopy h1 em { font-style: normal; color: #245bd6; }
+.heroDescription { max-width: 470px; margin: 22px 0 0; font-size: clamp(17px, 1.5vw, 22px); line-height: 1.48; color: #394e68; }
+.heroActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.heroSearchLink { display: inline-flex; align-items: center; gap: 6px; margin-top: 17px; color: #2459bd; font-size: 14px; font-weight: 700; }
+.heroSearchLink:hover { text-decoration: underline; }
+:global(.vos-menubar .vos-mb-cta:not(.vos-mb-ghost)) { background: #245de0; color: white; }
+:global(.vos-menubar .vos-mb-cta:not(.vos-mb-ghost):hover) { background: #184cc6; }
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 21px; border-radius: 10px; font-weight: 700; font-size: 15px; transition: transform .2s, box-shadow .2s, background .2s; }
+.primary { background: #245de0; color: white; box-shadow: 0 5px 14px #245de033; cursor: pointer; }
+.secondary { border: 1px solid #b7c9e4; background: #ffffffb8; color: #173451; }
+.primary:hover, .secondary:hover { transform: translateY(-2px); box-shadow: 0 8px 18px #17345124; }
+.primary:focus-visible, .secondary:focus-visible, .stageControls button:focus-visible, .workflowTabs button:focus-visible { outline: 3px solid #245de0; outline-offset: 3px; }
+.heroVisual { min-width: 0; animation: rise .8s .12s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+.stage { min-width: 0; overflow: hidden; border: 1px solid #c4d5ec; border-radius: 18px; background: #fff; color: #142844; box-shadow: 0 24px 60px #24457124, 0 4px 12px #24457112; }
+.stageChrome { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; background: #f8fbff; border-bottom: 1px solid #dce6f3; }
+.stageChrome > div, .stageChrome > div span { display: flex; align-items: center; gap: 8px; }
+.stageChrome strong { font-size: 15px; letter-spacing: -.035em; }
+.stageChrome > div span { padding-left: 10px; border-left: 1px solid #d4dfec; color: #576b82; font-size: 12px; }
+.chromeDots { color: #879ab3; letter-spacing: 3px; }
+.stageWindow { display: grid; grid-template-columns: 115px minmax(0, 1fr); min-height: 365px; background: #f6f9fd; }
+.stageSidebar { padding: 13px 7px; border-right: 1px solid #dce6f3; background: #edf3fb; }
+.stageSidebar span { display: flex; align-items: center; gap: 7px; padding: 9px 7px; font-size: 11px; font-weight: 600; color: #4a5c73; border-radius: 7px; }
+.stageSidebar .sidebarActive { background: #dce9ff; color: #2158bb; }
+.stageMain { min-width: 0; padding: 15px; }
+.stageCrumb { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 650; color: #536780; margin-bottom: 12px; }
+.sceneEnter { animation: sceneIn .32s ease both; }
+@keyframes sceneIn { from { opacity: .2; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.stageContent { display: grid; gap: 9px; }
+.stageHeading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.stageHeading small, .stageCard > small { display: block; font-size: 9px; letter-spacing: .12em; font-weight: 750; color: #516b8d; }
+.stageHeading h3 { margin: 2px 0 0; font-size: clamp(19px, 2vw, 27px); font-weight: 720; letter-spacing: -.045em; line-height: 1.15; }
+.stagePill, .sourceLabel { border-radius: 100px; background: #e5f5ec; color: #176443; padding: 4px 8px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.personCard, .leadRow { display: flex; align-items: center; gap: 10px; padding: 9px; border: 1px solid #dce6f1; border-radius: 10px; background: #fff; }
+.avatar { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 9px; color: #2253af; background: #dfebff; font-size: 11px; font-weight: 750; }
+.personCard strong, .leadRow strong, .stageCard strong { display: block; font-size: 13px; color: #182d48; }
+.personCard small, .leadRow small { display: block; margin-top: 2px; font-size: 11px; color: #536780; }
+.stageCard { padding: 10px 12px; border: 1px solid #dce6f1; border-radius: 10px; background: #fff; }
+.stageCard p { margin: 5px 0 0; font-size: 12px; line-height: 1.45; color: #354960; }
+.signalLabel, .sourceLabel { display: inline-flex; align-items: center; gap: 4px; }
+.signalLabel { color: #245bb4; font-size: 11px; font-weight: 750; }
+.sourceLabel { margin-top: 6px; padding: 3px 6px; }
+.leadRows { display: grid; gap: 7px; }
+.leadRow b { margin-left: auto; color: #245bb4; font-size: 13px; font-variant-numeric: tabular-nums; }
+.stageControls { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 10px 12px 5px; border-top: 1px solid #dce6f3; }
+.stageControls > div { display: flex; flex-wrap: wrap; gap: 3px; }
+.stageControls button { display: inline-flex; align-items: center; gap: 4px; border-radius: 7px; padding: 6px 7px; color: #415671; font-size: 11px; font-weight: 650; cursor: pointer; }
+.stageControls button[aria-pressed=true] { color: #1c50bd; background: #e5eeff; }
+.stageControls .playControl { background: #edf3fb; color: #244b85; }
+.stageCaption { margin: 0; padding: 0 15px 9px; color: #66778c; font-size: 10px; }
+.section, .solutionSection, .searchSection { padding: clamp(58px, 7vw, 112px) 0; }
+.section { background: #fff; }
+.sectionTitle { margin: 12px 0 0; max-width: 850px; color: #10233e; font-size: clamp(34px, 4vw, 62px); font-weight: 720; line-height: 1.08; letter-spacing: -.055em; }
+.sectionDescription { margin: 12px 0 0; color: #43566d; font-size: 18px; }
+.workflowTabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 16px; }
+.workflowTabs button { display: inline-flex; align-items: center; gap: 8px; padding: 11px 17px; border: 1px solid #d8e2ef; border-radius: 9px; color: #394e68; font-weight: 650; cursor: pointer; }
+.workflowTabs button[aria-pressed=true] { border-color: #245de0; background: #245de0; color: #fff; }
+.workflowPanel { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; gap: clamp(24px, 5vw, 75px); padding: clamp(20px, 4vw, 58px); border: 1px solid #dce6f3; border-radius: 22px; background: linear-gradient(135deg, #f8fbff, #eaf2ff); }
+.workflowCopy h3 { margin: 13px 0; color: #10233e; font-size: clamp(27px, 3vw, 45px); line-height: 1.12; letter-spacing: -.045em; font-weight: 720; }
+.workflowCopy > p:not(.sectionKicker), .solutionCard p { color: #43566d; line-height: 1.6; font-size: 17px; }
+.textLink, .solutionCard span { display: inline-flex; align-items: center; gap: 6px; margin-top: 15px; color: #2059c5; font-weight: 700; }
+.searchSection { background: #edf4ff; border-block: 1px solid #dce6f3; }
+.searchLayout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 24px; align-items: start; }
+.searchForm { color: #142844; min-width: 0; }
+.searchForm form { margin: 0; background: white; border-color: #d4e0ef; box-shadow: 0 8px 22px #24457112; }
+.searchForm textarea, .searchForm input, .searchForm select { color: #142844; background: #f8fbff; border-color: #c9d8eb; }
+.searchForm button[type=submit] { background: #245de0; color: white; }
+.solutionSection { background: #fff; }
+.solutionGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 26px; }
+.solutionCard { padding: 25px; border: 1px solid #dce6f3; border-radius: 16px; background: #f8fbff; transition: transform .2s, box-shadow .2s; }
+.solutionCard:hover { transform: translateY(-3px); box-shadow: 0 12px 25px #24457118; }
+.solutionCard > svg { color: #245de0; }
+.solutionCard h3 { margin: 14px 0 5px; font-size: 23px; font-weight: 720; letter-spacing: -.035em; color: #10233e; }
+.solutionCard p { font-size: 15px; }
+.finalBand { padding: 38px 0; background: #142d57; }
+.finalBand .container { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.finalBand .sectionKicker { color: #b5d0ff; }
+.finalBand h2 { margin-top: 6px; font-size: clamp(25px, 3vw, 43px); font-weight: 700; color: white; letter-spacing: -.04em; }
+.detailHero { padding: 150px 0 65px; background: linear-gradient(135deg, #f8fbff, #e4eeff); }
+.detailGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; }
+.detailHero h1 { margin-top: 13px; font-size: clamp(40px, 5.5vw, 78px); line-height: 1.04; letter-spacing: -.06em; font-weight: 730; color: #10233e; }
+.detailHero p:not(.sectionKicker) { margin: 16px 0 0; font-size: 19px; line-height: 1.55; color: #394e68; }
+.detailPoints { display: grid; gap: 12px; margin-top: 25px; }
+.detailPoint { display: flex; gap: 12px; align-items: center; padding: 18px; border: 1px solid #dce6f3; border-radius: 12px; color: #203650; background: #f8fbff; font-weight: 600; }
+.detailPoint svg { color: #245de0; flex-shrink: 0; }
+.pageIntro { padding: 150px 0 58px; background: linear-gradient(125deg, #f8fbff, #e8f1ff); border-bottom: 1px solid #dce6f3; }
+.pageIntro h1 { margin-top: 12px; max-width: 900px; color: #10233e; font-size: clamp(39px, 5vw, 74px); line-height: 1.05; font-weight: 730; letter-spacing: -.055em; }
+.pageIntro p:not(.sectionKicker) { max-width: 680px; margin-top: 15px; color: #394e68; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.55; }
+.footer { padding: 56px 0 22px; background: #f3f7fd; border-top: 1px solid #dce6f3; }
+.footerGrid { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 24px; }
+.footerBrand { display: flex; align-items: center; gap: 9px; color: #10233e; font-size: 21px; font-weight: 750; letter-spacing: -.045em; }
+.footerGrid h3 { margin-bottom: 12px; color: #10233e; font-size: 14px; font-weight: 750; }
+.footerGrid ul { display: grid; gap: 9px; }
+.footerGrid li, .footerGrid p { color: #43566d; font-size: 14px; line-height: 1.5; }
+.footerGrid a:hover { color: #245de0; text-decoration: underline; }
+.footerBottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 34px; padding-top: 17px; border-top: 1px solid #d5e0ee; color: #536780; font-size: 12px; }
+@media (max-width: 850px) {
+  .hero { padding: 112px 0 48px; }
+  .heroInner, .workflowPanel, .searchLayout, .detailGrid { grid-template-columns: 1fr; }
+  .heroInner { gap: 30px; }
+  .heroCopy h1 { font-size: clamp(42px, 8vw, 68px); }
+  .solutionGrid { grid-template-columns: 1fr; }
+  .detailHero { padding: 112px 0 45px; }
+  .pageIntro { padding: 112px 0 40px; }
+  .footerGrid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .heroInner, .container { width: min(100% - 32px, 1320px); }
+  .stageWindow { grid-template-columns: 1fr; }
+  .stageSidebar { display: none; }
+  .stageMain { padding: 12px; }
+  .stageControls button { padding: 6px 5px; }
+  .stageControls button svg { display: none; }
+  .heroActions > * { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy, .heroVisual, .sceneEnter { animation: none; }
+  .primary, .secondary, .solutionCard { transition: none; }
+}

@@ -5,6 +5,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MeridianMark, MeridianWordmark } from "../logo";
 import { useCompactNav } from "./use-compact-nav";
+import { marketingProducts, marketingSolutions } from "@/lib/marketing-catalog";
 
 /*
  * Top menubar modelled on bondapp.io: a transparent bar over the hero
@@ -16,15 +17,15 @@ import { useCompactNav } from "./use-compact-nav";
 type NavView = "pricing" | "login" | "signup" | "app";
 
 type MenuItem = { label: string; href: string; description: string };
-type MenuGroup = { id: "product" | "resources"; label: string; items: MenuItem[] };
+type MenuGroup = { id: "platform" | "products" | "solutions" | "resources"; label: string; items: MenuItem[] };
 
 const menuGroups: MenuGroup[] = [
   {
-    id: "product",
-    label: "Product",
+    id: "platform",
+    label: "Platform",
     items: [
       {
-        label: "Overview",
+        label: "Platform overview",
         href: "/research/product",
         description: "Decide who to contact next",
       },
@@ -33,17 +34,21 @@ const menuGroups: MenuGroup[] = [
         href: "/research/method",
         description: "From a buyer brief to a contact list",
       },
-      {
-        label: "Managed research",
-        href: "/research/managed",
-        description: "Named prospects researched for you",
-      },
     ],
+  },
+  {
+    id: "products", label: "Products",
+    items: marketingProducts.map(item => ({ label: item.title, href: `/products/${item.slug}`, description: item.short })),
+  },
+  {
+    id: "solutions", label: "Solutions",
+    items: marketingSolutions.map(item => ({ label: item.title, href: `/solutions/${item.slug}`, description: item.short })),
   },
   {
     id: "resources",
     label: "Resources",
     items: [
+      { label: "Managed research", href: "/research/managed", description: "Request a reviewed prospect sample" },
       {
         label: "FAQ",
         href: "/research/faq",
