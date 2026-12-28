@@ -11,7 +11,7 @@ import { ManagedForm } from "@/components/meridian/landing/voiceos/managed-form"
 import HashScroll from "@/components/meridian/landing/voiceos/hash-scroll";
 import { PricingTable } from "@/components/meridian/landing/voiceos/pricing-table";
 
-/* Each page carries its own accent color — set as --page-accent on the
+/* Each page carries its own accent color, set as --page-accent on the
    page wrapper and picked up by the chrome, CTAs and section highlights. */
 const pages = {
   product: {
@@ -19,13 +19,13 @@ const pages = {
     title: "Decide who to contact next",
     description: "Build a prospect list, inspect the evidence behind each recommendation, and work your next actions in Meridian.",
     sections: [
-      ["Define the people you want to reach", "Create a campaign with the roles, seniority, industries, regions and company characteristics that matter. Import a CSV or Excel list, bring prospects from connected providers, or use web discovery. Set your ICP once and Meridian ranks your best-fit companies and contacts on your Home page — scored by fit and buying signals."],
+      ["Define the people you want to reach", "Create a campaign with the roles, seniority, industries, regions and company characteristics that matter. Import a CSV or Excel list, bring prospects from connected providers, or use web discovery. Set your ICP once and Meridian ranks your best-fit companies and contacts on your Home page, scored by fit and buying signals."],
       ["Work from a shared prospect list", "Search people by name, role or company across campaigns. Open a research brief, inspect its sources, add people to your watchlist and update pipeline status. Team members see the same list and split the queue by assignment."],
       ["Prepare the first conversation", "Use campaign research to understand fit and timing, then review the suggested conversation starters before reaching out. Every claim in the brief links to the public source it came from, and a draft first email explains why you are reaching out. Follow progress in the CRM."],
     ],
     capabilities: [
       ["ICP ranking on Home", "Best-fit companies and contacts, ordered by fit score and live buying signals."],
-      ["Research briefs", "One page per prospect: fit, timing, conversation starters — each claim source-linked."],
+      ["Research briefs", "One page per prospect: fit, timing, conversation starters, each claim source-linked."],
       ["Draft first email", "A personal opener written from the brief. You review and send it; nothing is auto-sent."],
       ["Shared workspace", "Campaigns, lead assignment and pipeline status for the whole pod on Team plans."],
     ],
@@ -41,8 +41,8 @@ const pages = {
       ["How delivery works", "Send a brief below. For an automatic sample of up to three people, use the homepage. This form requests manual review. Meridian reviews the results and sends the CSV by email."],
     ],
     details: [
-      ["What is in the delivered CSV", ["Named person and current role", "Company and industry", "Public contact route — work email when publicly verified", "Fit explanation with source links", "Buying signals marked observed or inferred", "Suggested opener with assumptions flagged"]],
-      ["What we never do", ["Never use scraped private data — public sources only", "Never send emails on your behalf — you make contact", "Never pad a list with unverified names", "Never deliver without a human review pass"]],
+      ["What is in the delivered CSV", ["Named person and current role", "Company and industry", "Public contact route, work email when publicly verified", "Fit explanation with source links", "Buying signals marked observed or inferred", "Suggested opener with assumptions flagged"]],
+      ["What we never do", ["Use scraped private data", "Send emails on your behalf", "Pad a list with unverified names", "Deliver without a human review pass"]],
     ],
   },
   method: {
@@ -55,8 +55,8 @@ const pages = {
       ["Review fit, timing and outreach", "Treat a factor such as a new job opening or expansion as evidence. Explain what it might mean for the sales conversation and flag inferences. Review the brief before updating the CRM or delivering the CSV."],
     ],
     details: [
-      ["Verified before a name ships", ["Current role and employer, checked against the source", "A public contact route — profile or contact page", "Every claim carries the link it came from", "Signals labeled observed fact vs. inference"]],
-      ["Where signals come from", ["Hiring activity and open roles", "Funding announcements and expansions", "Leadership changes — new leaders buy earliest", "Public commitments: content, launches, hiring plans"]],
+      ["Verified before a name ships", ["Current role and employer, checked against the source", "A public contact route, profile or contact page", "Every claim carries the link it came from", "Signals labeled observed fact vs. inference"]],
+      ["Where signals come from", ["Hiring activity and open roles", "Funding announcements and expansions", "Leadership changes, new leaders buy earliest", "Public commitments: content, launches, hiring plans"]],
     ],
   },
   pricing: {
@@ -82,9 +82,9 @@ const pages = {
       ["Does every prospect have an email address?", "Every reviewed row includes a public contact route. A work email is included when publicly verified."],
       ["How do I receive my sample?", "Submit your brief. Meridian reviews it and follows up using the email address on your request."],
       ["Can I research my own list?", "Yes. Create an account, start a campaign and import your list. Use the Prospects workspace to inspect people across campaigns, review their research and track pipeline progress."],
-      ["Do you send emails for me?", "No. Meridian drafts the first email from the brief, but nothing is ever sent automatically — you review every draft and send it yourself."],
+      ["Do you send emails for me?", "Meridian drafts the first email from the brief. You review every draft and send it yourself."],
       ["Where does the data come from?", "Public sources only: company pages, professional profiles, job postings, filings and news. Every claim in a brief links to the source it came from."],
-      ["What is a buying signal?", "An observed public event that suggests timing — hiring sprees, funding, expansion, a new leader in seat. Signals are marked separately from verified facts, each with its source."],
+      ["What is a buying signal?", "An observed public event that suggests timing, hiring sprees, funding, expansion, a new leader in seat. Signals are marked separately from verified facts, each with its source."],
       ["What happens when my plan expires?", "Your campaigns stay viewable. Activating a plan again restores full research and workspace features."],
     ],
   },
