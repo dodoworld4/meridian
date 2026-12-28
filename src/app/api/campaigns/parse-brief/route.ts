@@ -13,7 +13,7 @@ const briefParseSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(10, "Write at least a few words about what you sell — plain language is fine.")
+    .min(10, "Write at least a few words about what you sell. Plain language is fine.")
     .max(8000, "Description is too long (max 8000 characters)."),
 });
 

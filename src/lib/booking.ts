@@ -27,7 +27,7 @@ export const DEFAULT_BOOKING_SETTINGS: BookingSettings = {
   endHour: 17,
   days: [1, 2, 3, 4, 5],
   horizonDays: 14,
-  intro: "Pick a slot that works for you — I'll bring the research and a clear agenda.",
+  intro: "Pick a slot that works for you. I'll bring the research and a clear agenda.",
 };
 
 export function parseBookingSettings(json: string | null | undefined): BookingSettings {

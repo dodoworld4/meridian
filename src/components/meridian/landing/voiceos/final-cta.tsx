@@ -61,7 +61,7 @@ export function SectionFinalCta({
               <ArrowRight size={17} className="opacity-90" />
             </button>
             <p className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] text-[#8a94a3]">
-              <span>Free to start — no credit card</span>
+              <span>Free to start, no credit card</span>
               <span className="h-1 w-1 rounded-full bg-[#d3d8de]" />
               <span>Every claim linked to its source</span>
             </p>

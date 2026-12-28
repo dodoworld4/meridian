@@ -16,7 +16,7 @@ export function SectionPricing({ onSelectPlan }: { onSelectPlan?: (plan: PlanTie
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-[17px] leading-relaxed text-[#4b5563]">
             Every plan includes source-linked briefs, ICP ranking and the draft
-            first email. Start with the free trial — upgrade when it proves out.
+            first email. Start with the free trial, and upgrade when it proves out.
           </p>
         </Reveal>
 

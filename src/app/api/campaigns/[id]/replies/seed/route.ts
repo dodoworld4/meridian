@@ -12,14 +12,14 @@ export const maxDuration = 60;
 
 /* Curated demo reply pool — realistic short B2B replies per intent family */
 const REPLY_POOL: { text: string; family: ReplyIntent }[] = [
-  { text: "This is timely — we're rethinking outbound this quarter. Send over a couple of times.", family: "high_intent" },
+  { text: "This is timely. We're rethinking outbound this quarter. Send over a couple of times.", family: "high_intent" },
   { text: "Happy to chat. Thursday afternoon works for me if you can send an invite.", family: "high_intent" },
   { text: "Interesting. We're actually rebuilding our outbound motion right now, so the timing works. What does onboarding look like?", family: "high_intent" },
   { text: "Could you send more detail? Specifically how your sourcing works and whether you cover our vertical.", family: "info" },
   { text: "What does pricing look like for a team of three, and do you have a case study from a company our size?", family: "info" },
-  { text: "Appreciate the note. Timing isn't great — we're mid-renewal. Circle back next quarter and I'll have budget clarity.", family: "not_now" },
+  { text: "Appreciate the note. Timing isn't great, we're mid-renewal. Circle back next quarter and I'll have budget clarity.", family: "not_now" },
   { text: "Not the right time, we just rolled out new tooling in January. Happy to revisit later this year.", family: "not_now" },
-  { text: "I'm out of office until Monday with limited email access — forwarding to my teammate Deshawn, who covers vendor evaluations.", family: "ooo" },
+  { text: "I'm out of office until Monday with limited email access, so forwarding to my teammate Deshawn, who covers vendor evaluations.", family: "ooo" },
   { text: "Away on annual leave for two weeks. If this is urgent please reach out to the team alias.", family: "ooo" },
   { text: "We already use a research tool and are happy with it. Not interested in switching right now.", family: "negative" },
 ];
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         where: { id: row.id },
         data: { status: "replied", replyText: pick.text, replyIntent: intent },
       });
-      await logActivity(row.prospectId, id, user.id, "reply", `Reply received — classified as ${intent.replace("_", " ")}`);
+      await logActivity(row.prospectId, id, user.id, "reply", `Reply received, classified as ${intent.replace("_", " ")}`);
       created.push({ id: row.id, prospectName: row.prospect.name, replyText: pick.text, replyIntent: intent });
     }
 

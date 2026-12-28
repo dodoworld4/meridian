@@ -23,7 +23,7 @@ export function SectionDataTrust() {
 
   const facts = [
     { value: "100%", label: "of claims in a brief link to their source" },
-    { value: "0", label: "emails sent automatically — ever" },
+    { value: "0", label: "emails sent automatically, ever" },
     { value: "1", label: "human check before outreach: you" },
   ];
 

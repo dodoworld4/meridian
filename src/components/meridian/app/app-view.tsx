@@ -3,7 +3,8 @@
 import dynamicImport from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import {
-  LayoutDashboard,
+  Home,
+  Building2,
   Target,
   Plug,
   Settings,
@@ -28,6 +29,7 @@ import {
   BrainCircuit,
   Users,
   Brain,
+  BookOpen,
   BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -90,16 +92,40 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; isNew?: boolean }[] = [
-    { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, target: "#/app" },
-    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects" },
-    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", isNew: true },
-    { key: "playbooks", label: "Playbooks", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/playbooks" },
-    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true },
-    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns" },
-    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", isNew: true },
-    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations" },
-    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings" },
+  type NavItem = { key: AppRoute; label: string; icon: React.ReactNode; target: string };
+  /* Grouped by intent, daily work first and configuration last. See
+     docs/workspace-navigation.md for the rationale behind the ordering. */
+  const navGroups: { label: string; items: NavItem[] }[] = [
+    {
+      label: "Daily work",
+      items: [
+        { key: "overview", label: "Home", icon: <Home className="h-4 w-4" />, target: "#/app" },
+        { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns" },
+        { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects" },
+        { key: "accounts", label: "Accounts", icon: <Building2 className="h-4 w-4" />, target: "#/app/accounts" },
+      ],
+    },
+    {
+      label: "Intelligence",
+      items: [
+        { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command" },
+        { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory" },
+        { key: "playbooks", label: "Playbooks", icon: <BookOpen className="h-4 w-4" />, target: "#/app/playbooks" },
+      ],
+    },
+    {
+      label: "Reporting",
+      items: [
+        { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm" },
+      ],
+    },
+    {
+      label: "Workspace",
+      items: [
+        { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations" },
+        { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings" },
+      ],
+    },
   ];
 
   const plan = user.plan === "unlimited" ? { name: "Unlimited", campaigns: 999 } : getEntitlement(user.plan);
@@ -116,7 +142,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             setMobileNavOpen(false);
           }}
           className="focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label="Go to overview"
+          aria-label="Go to Home"
         >
           <MeridianLogo />
         </button>
@@ -131,39 +157,50 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           Search
           <kbd className="ml-auto rounded-md border border-everline bg-[rgba(235,228,244,0.06)] px-1.5 py-0.5 font-mono text-[9px] text-evermuted">⌘K</kbd>
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            navigate("#/app/new");
+            setMobileNavOpen(false);
+          }}
+          className="btn-lime mt-2 flex w-full items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-limeink focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Plus className="h-4 w-4" /> New campaign
+        </button>
         <div className="h-2" aria-hidden />
-        {navItems.map((item) => {
-          const active =
-            (route === "overview" && item.key === "overview") ||
-            ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns") ||
-            route === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => {
-                navigate(item.target);
-                setMobileNavOpen(false);
-              }}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                active
-                  ? "bg-lime font-semibold text-limeink shadow-[0_8px_24px_-10px_rgba(95,47,180,0.6)]"
-                  : "text-evermuted hover:bg-[rgba(235,228,244,0.07)] hover:text-everink"
-              )}
-              aria-current={active ? "page" : undefined}
-            >
-              {item.icon}
-              {item.label}
-              {item.isNew && (
-                <Badge variant="outline" className="ml-auto rounded-full border-transparent bg-lime/25 px-1.5 py-0 font-mono text-[9px] uppercase tracking-widest text-gold">
-                  new
-                </Badge>
-              )}
-              {item.key === "campaigns" && route === "new" && <Badge className="ml-auto rounded-full bg-everbg text-[10px] text-gold">NEW</Badge>}
-            </button>
-          );
-        })}
+        {navGroups.map((group) => (
+          <div key={group.label} className="pt-3">
+            <p className="mono-label px-3 pb-1 text-[9px] text-evermuted!" aria-hidden="true">
+              {group.label}
+            </p>
+            {group.items.map((item) => {
+              const active =
+                (route === "overview" && item.key === "overview") ||
+                ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns") ||
+                route === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    navigate(item.target);
+                    setMobileNavOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    active
+                      ? "bg-lime font-semibold text-limeink shadow-[0_8px_24px_-10px_rgba(95,47,180,0.6)]"
+                      : "text-evermuted hover:bg-[rgba(235,228,244,0.07)] hover:text-everink"
+                  )}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {item.icon}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        ))}
         {canSeeOwnerDashboard(user) && (
           <a href="/owner" className="flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-everink hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ring">
             <ShieldCheck className="h-4 w-4" aria-hidden /> Owner Dashboard
@@ -366,7 +403,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
     <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
       <header className="workspace-banner workspace-enter rounded-2xl border border-line p-5 sm:p-7">
       <div className="workspace-rings" aria-hidden="true"><i /><i /><i /></div>
-      <p className="mono-label">OVERVIEW</p>
+      <p className="mono-label">HOME</p>
       <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">
         {greeting}, {firstName}.
       </h1>
@@ -387,7 +424,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
         >
           <Sparkles className="h-4 w-4 text-gold" />
           <p className="mt-2.5 font-medium tracking-tight">New campaign</p>
-          <p className="mt-1 text-xs text-inkmuted">Describe your ICP — AI does the rest</p>
+          <p className="mt-1 text-xs text-inkmuted">Describe your ICP and AI does the rest</p>
           <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-gold transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </button>
         <button
@@ -455,7 +492,7 @@ function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) 
             <EmptyState
               icon={<Target className="h-5 w-5" />}
               title="No campaigns yet"
-              description="Create your first campaign — describe what you sell and let AI build your researched call list."
+              description="Create your first campaign: describe what you sell and let AI build your researched call list."
               action={
                 <Button onClick={() => navigate("#/app/new")}>
                   <Plus className="h-4 w-4" /> New campaign
@@ -651,7 +688,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
           <EmptyState
             icon={<Target className="h-5 w-5" />}
             title="No campaigns yet"
-            description="A campaign is one ICP + one call list. Pick your targeting filters — industries, seniority, personas, geographies — and Meridian takes it from there."
+            description="A campaign is one ICP + one call list. Pick your targeting filters (industries, seniority, personas, geographies) and Meridian takes it from there."
             action={
               <Button onClick={() => navigate("#/app/new")}>
                 <Plus className="h-4 w-4" /> Create your first campaign
@@ -709,7 +746,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                 <ListStat label="Warm" value={c.warm} />
                 <ListStat label="Researched" value={c.researched} />
                 <ListStat label="Contacted" value={c.contacted} />
-                <ListStat label="Avg score" value={c.avgScore || "—"} />
+                <ListStat label="Avg score" value={c.avgScore || "-"} />
               </div>
             </div>
           ))
@@ -848,7 +885,7 @@ function SettingsView({
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
         <TabsList className="h-auto max-w-full flex-wrap justify-start bg-ink/5">
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="plan">Plan &amp; billing</TabsTrigger>
+          <TabsTrigger value="plan">Plan & billing</TabsTrigger>
           <TabsTrigger value="team" className="gap-1.5">
             <Users className="h-3.5 w-3.5" /> Team
           </TabsTrigger>
@@ -947,14 +984,14 @@ function ProfileTab({ user, onUserUpdated }: { user: UserDto; onUserUpdated: (u:
 }
 
 const SECURITY_POSTURE: { label: string; detail: string }[] = [
-  { label: "Password hashing (scrypt)", detail: "Random per-user salt, constant-time comparison — passwords are never stored or logged in plain text." },
+  { label: "Password hashing (scrypt)", detail: "Random per-user salt, constant-time comparison. Passwords are never stored or logged in plain text." },
   { label: "Signed HTTP-only sessions", detail: "HMAC-SHA256 signed session cookies; JavaScript can never read them." },
   { label: "Session revocation", detail: "Changing your password or signing out remotely invalidates every issued session instantly." },
   { label: "Brute-force & rate limiting", detail: "Sliding-window limits on sign-in, sign-up, AI sourcing, imports and exports; per-account lockout after repeated failures." },
   { label: "CSRF origin checks", detail: "Every state-changing request is verified against the request origin." },
   { label: "Security headers", detail: "Content-Security-Policy, frame-deny, nosniff and referrer hardening applied to every response." },
   { label: "Strict input validation", detail: "Every API payload is schema-validated; row counts, lengths and enum values are capped server-side." },
-  { label: "Per-user data isolation", detail: "Campaigns, leads and briefs are scoped to your account on every query — cross-account access is impossible by construction." },
+  { label: "Per-user data isolation", detail: "Campaigns, leads and briefs are scoped to your account on every query, so cross-account access is impossible by construction." },
   { label: "Audit trail", detail: "Security-relevant events are recorded below so you always know what happened, when, and from where." },
 ];
 
@@ -1081,7 +1118,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
               {changing ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               Update password
             </Button>
-            {pwSaved && <span className="text-xs text-gold">Password updated — other devices signed out.</span>}
+            {pwSaved && <span className="text-xs text-gold">Password updated. Other devices signed out.</span>}
           </div>
           {pwError && (
             <p role="alert" className="sm:col-span-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
@@ -1102,7 +1139,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4">
           <div>
             <p className="text-sm font-medium tracking-tight">Sign out of all devices</p>
-            <p className="mt-1 text-xs text-inkmuted">Lost a laptop? Revokes every active session immediately — including this one.</p>
+            <p className="mt-1 text-xs text-inkmuted">Lost a laptop? Revokes every active session immediately, including this one.</p>
           </div>
           <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" disabled={revoking} onClick={() => void revokeAll()}>
             {revoking ? <Loader2 className="h-4 w-4 animate-spin" /> : <MonitorSmartphone className="h-4 w-4" />}

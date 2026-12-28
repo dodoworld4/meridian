@@ -12,7 +12,7 @@ export function canSelfServeCheckout(): boolean {
 }
 
 export const REQUEST_ACCESS_MESSAGE =
-  "Online checkout is not open yet. Your request is with Meridian — we activate paid plans after confirming payment.";
+  "Online checkout is not open yet. Your request is with Meridian. We activate paid plans after confirming payment.";
 
 export async function createPlanRequest(input: {
   userId: string;

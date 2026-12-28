@@ -6,7 +6,7 @@ import { isOwner } from "@/lib/owner";
 import { healthRows } from "@/lib/provider-health";
 
 export const dynamic = "force-dynamic";
-const date = (value?: string | null) => value?.replace("T", " ").slice(0, 19) || "—";
+const date = (value?: string | null) => value?.replace("T", " ").slice(0, 19) || "-";
 
 export default async function HealthPage() {
   const request = new NextRequest("https://localhost/owner/health", { headers: await headers() });
@@ -25,7 +25,7 @@ export default async function HealthPage() {
         <tbody>{rows.map(row => <tr key={row.name} className="border-t border-line">
           <th className="p-3">{row.name}{row.blocked && <div className="text-xs">Paused for 10 minutes</div>}</th>
           <td className="p-3">{row.key}</td><td className="p-3">{row.calls}{row.limit && " / " + row.limit}</td>
-          <td className="p-3">{row.calls ? (100 * row.errors / row.calls).toFixed(1) + "%" : "—"}</td>
+          <td className="p-3">{row.calls ? (100 * row.errors / row.calls).toFixed(1) + "%" : "-"}</td>
           <td className="p-3">{date(row.lastSuccess)}</td><td className="p-3">{row.lastError}<br/>{date(row.lastFailure)}</td>
           <td className="p-3">{row.remaining || "Not reported"}{row.balanceAt && <div className="text-xs">{date(row.balanceAt)}</div>}</td>
         </tr>)}</tbody>

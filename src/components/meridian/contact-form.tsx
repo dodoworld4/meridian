@@ -41,7 +41,7 @@ export function ContactForm() {
       <div role="status" className="vos-shadow-soft rounded-3xl bg-white p-8 text-center">
         <h3 className="text-[22px] font-semibold tracking-tight text-[#0a0a0a]">Message received</h3>
         <p className="mt-3 text-[15px] text-[#4b5563]">
-          Thank you — Meridian will reply to the email address you provided.
+          Thank you. Meridian will reply to the email address you provided.
         </p>
       </div>
     );

@@ -10,13 +10,13 @@ export function ResearchValue() {
         <Reveal className="text-center">
           <Eyebrow>What is Meridian?</Eyebrow>
           <h2 className="mt-4 text-[clamp(36px,5vw,60px)] font-semibold leading-tight tracking-tight text-[#101318]">
-            A researched brief for every lead —
+            A researched brief for every lead,
             <br className="hidden sm:block" /> not just a list of names.
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[#374151]">
             Meridian is an AI research agent for outbound sales. It reads public
             sources about each prospect, connects the evidence to what you sell,
-            and hands you a brief you can verify yourself — so a rep opens the
+            and hands you a brief you can verify yourself, so a rep opens the
             first call already knowing the context.
           </p>
         </Reveal>
