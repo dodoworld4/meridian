@@ -17,7 +17,7 @@ export function ScoreChip({ score, className }: { score: number; className?: str
   const researched = score > 0;
   const style = researched
     ? score >= 85
-      ? "border-goldline bg-goldsoft text-gold"
+      ? "border-[var(--heat-line)] bg-[var(--heat-soft)] text-[var(--heat)]"
       : score >= 65
         ? "border-lime/40 bg-limesoft text-gold"
         : "border-line2 bg-ink/5 text-inkmuted"
@@ -26,7 +26,7 @@ export function ScoreChip({ score, className }: { score: number; className?: str
     <span
       title={researched ? `Fit score ${score}/100` : "Not researched yet"}
       className={cn(
-        "inline-flex h-6 min-w-[34px] items-center justify-center gap-1 rounded-full border px-1.5 font-mono text-[11px] font-medium tabular-nums",
+        "inline-flex h-5 min-w-[30px] items-center justify-center gap-1 rounded-md border px-1.5 text-[11px] font-medium tabular-nums",
         style,
         className
       )}
@@ -122,13 +122,13 @@ export function StatCard({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="glass rounded-2xl p-4 transition-colors hover:border-line2">
+    <div className="glass rounded-xl p-3.5">
       <div className="flex items-center justify-between">
-        <span className="mono-label text-[9.5px]">{label}</span>
+        <span className="mono-label">{label}</span>
         {icon}
       </div>
-      <div className={cn("mt-2 font-semibold tracking-tight text-2xl tabular-nums", accent && "text-gold")}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-inkfaint">{sub}</div>}
+      <div className={cn("mt-1.5 font-semibold tracking-tight text-xl tabular-nums", accent && "text-[var(--heat)]")}>{value}</div>
+      {sub && <div className="mt-0.5 text-[11.5px] text-inkfaint">{sub}</div>}
     </div>
   );
 }
@@ -140,23 +140,20 @@ export function UsageBar({ used, limit, label, countLabel }: { used: number; lim
   const pct = Math.min((used / Math.max(limit, 1)) * 100, 100);
   return (
     <div>
-      <div className="flex items-center justify-between gap-2 text-xs">
+      <div className="flex items-center justify-between text-xs">
         <span className="text-inkmuted">{label}</span>
-        <span className="font-mono text-inkfaint tabular-nums">
-          {used} / {unlimited ? "∞" : limit}
+        <span className="text-inkfaint tabular-nums">
+          {countLabel
+            ? `${used} of ${unlimited ? "unlimited" : limit} ${countLabel}`
+            : `${used} / ${unlimited ? "∞" : limit}`}
         </span>
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/10">
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/[0.07]">
         <div
           className={cn("h-full rounded-full transition-all", pct > 90 ? "bg-destructive" : "bg-gold")}
           style={{ width: `${Math.max(pct, used > 0 ? 4 : 0)}%` }}
         />
       </div>
-      {countLabel && (
-        <p className="mt-1 text-[10.5px] text-inkfaint">
-          {unlimited ? `Unlimited ${countLabel}` : countLabel}
-        </p>
-      )}
     </div>
   );
 }
@@ -248,7 +245,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line2 px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line2 px-6 py-14 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-full border border-line2 bg-ink/5 text-gold">{icon}</div>
       <h3 className="mt-4 font-semibold tracking-tight">{title}</h3>
       <p className="mt-1.5 max-w-sm text-sm text-inkmuted">{description}</p>
