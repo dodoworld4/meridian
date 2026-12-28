@@ -15,42 +15,25 @@ export default function PricingPage({ onNavigate, onSelectPlan, currentPlan, sig
   signedIn: boolean;
 }) {
   return (
-    <div className="vos min-h-screen bg-[#f7f7f8] text-[#111318]">
+    <div className="vos min-h-screen bg-white text-[#101318]">
       <Nav tone="light" signedIn={signedIn} onNavigate={view => {
         if (view === "pricing") window.scrollTo({ top: 0, behavior: "auto" });
         else onNavigate(view);
       }} />
-      <main>
-        <section className="border-b border-[#e5e7eb] bg-[#f7f7f8] px-5 py-14 sm:px-6 sm:py-16">
-          <div className="mx-auto max-w-6xl">
-            <button
-              type="button"
-              onClick={() => onNavigate("home")}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-[#4b5563] transition-colors hover:text-[#111318]"
-            >
-              <ArrowLeft size={14} /> Meridian home
-            </button>
-            <div className="mx-auto mt-6 max-w-2xl text-center">
-              <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#1d4ed8]">Pricing</p>
-              <h1 className="mt-2.5 text-[clamp(32px,5vw,52px)] font-semibold leading-[1.06] tracking-[-0.03em] text-[#111318]">
-                Simple plans for outbound research.
-              </h1>
-              <p className="mt-4 text-[16px] leading-relaxed text-[#4b5563]">
-                Start with a {TRIAL_DAYS}-day free trial, then pick the brief allowance your workspace needs. {PRICING_FOOTNOTES.afterTrial}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-white px-5 py-14 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <PricingTable onSelectPlan={onSelectPlan} currentPlan={currentPlan} surface="pricing" />
-          </div>
-        </section>
+      <main className="mx-auto max-w-[1280px] px-5 pb-12 pt-32 sm:px-8 sm:pt-36">
+        <button onClick={() => onNavigate("home")} className="inline-flex items-center gap-2 text-sm font-medium text-[#175bb8]"><ArrowLeft size={16} /> Meridian home</button>
+        <div className="mx-auto mt-8 max-w-3xl text-center">
+          <p className="text-sm font-semibold text-[#175bb8]">Pricing</p>
+          <h1 className="mt-3 text-[clamp(44px,6vw,80px)] font-bold leading-[1.04] tracking-[-0.04em]">Plans for your sales workflow.</h1>
+          <p className="mt-5 text-lg leading-relaxed text-[#435164]">
+            Start with a {TRIAL_DAYS}-day trial, then choose a plan for your workspace. {PRICING_FOOTNOTES.afterTrial}
+          </p>
+        </div>
+        <div className="mt-10">
+          <PricingTable onSelectPlan={onSelectPlan} currentPlan={currentPlan} surface="pricing" />
+        </div>
       </main>
-      <div className="border-t border-[#e5e7eb] bg-[#f7f7f8]">
-        <SectionFaq />
-      </div>
+      <SectionFaq />
       <Footer onNavigate={view => onNavigate(view === "pricing" ? "home" : view)} />
     </div>
   );

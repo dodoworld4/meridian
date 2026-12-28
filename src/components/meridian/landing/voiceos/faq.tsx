@@ -89,21 +89,18 @@ function Row({ q, a, open, onClick }: { q: string; a: string; open: boolean; onC
 export function SectionFaq() {
   const [open, setOpen] = useState(0);
   return (
-    <section id="pricing-faq" className="px-5 py-16 sm:px-6 sm:py-20">
-      <Reveal className="mx-auto max-w-2xl text-center">
-        <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#1d4ed8]">
-          FAQ
-        </p>
-        <h2 className="mt-2.5 text-[clamp(26px,4vw,38px)] font-semibold leading-[1.1] tracking-[-0.025em] text-[#111318]">
-          Frequently asked questions
+    <section id="pricing-faq" className="px-4 py-20">
+      <Reveal className="text-center">
+        <h2 className="text-[clamp(52px,7.5vw,96px)] font-bold leading-[1.02] tracking-[-0.03em] text-[#101318]">
+          Questions?
         </h2>
-        <p className="mt-2.5 text-[14px] text-[#6b7280]">
-          Clear answers on how Meridian researches, scores, and protects your workflow.
+        <p className="mt-4 font-mono text-[11.5px] uppercase tracking-[0.14em] text-[#9aa0a6]">
+          Answers reviewed December 2026
         </p>
       </Reveal>
 
-      <Reveal delay={0.08} className="mx-auto mt-10 max-w-3xl">
-        <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
+      <Reveal delay={0.12} className="mx-auto mt-12 max-w-3xl">
+        <div className="overflow-hidden rounded-[26px] border border-[#dbe4f0] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.03),0_24px_70px_-28px_rgba(15,23,42,0.22)]">
           {faqs.map((f, i) => (
             <Row
               key={f.q}
