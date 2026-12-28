@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
         where: { id: row.id },
         data: { warmupStartedAt: new Date() },
       });
-      await logAudit(user.id, "deliverability.warmup", "IP warmup started — 14-day sending-volume ramp", req);
+      await logAudit(user.id, "deliverability.warmup", "IP warmup started: 14-day sending-volume ramp", req);
       return NextResponse.json({ deliverability: toDto(updated) });
     }
 
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
     if (parsed.check !== undefined) {
       const check = parsed.check;
       if (check !== "spf" && check !== "dkim" && check !== "dmarc") {
-        return NextResponse.json({ error: "Unknown check — use spf, dkim or dmarc." }, { status: 400 });
+        return NextResponse.json({ error: "Unknown check. Use spf, dkim or dmarc." }, { status: 400 });
       }
       if (!row.domain) {
         return NextResponse.json({ error: "Add a sending domain first." }, { status: 400 });
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ deliverability: toDto(updated) });
     }
 
-    return NextResponse.json({ error: "Nothing to do — provide a check type (spf/dkim/dmarc) or action." }, { status: 400 });
+    return NextResponse.json({ error: "Nothing to do. Provide a check type (spf/dkim/dmarc) or action." }, { status: 400 });
   } catch (err) {
     console.error("deliverability post error", err);
     return NextResponse.json({ error: "Deliverability action failed. Please try again." }, { status: 500 });

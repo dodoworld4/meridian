@@ -1,7 +1,7 @@
 import "server-only";
 import type { ResearchBrief } from "@/lib/types";
 
-const SAMPLE_NOTE = "Sample lead — a fictional person and company for exploring the workspace. Nothing here was researched or charged.";
+const SAMPLE_NOTE = "Sample lead: a fictional person and company for exploring the workspace. Nothing here was researched or charged.";
 
 function sampleBrief(input: {
   score: number;
@@ -23,19 +23,19 @@ function sampleBrief(input: {
     whyCallNow: input.whyNow,
     urgency: input.urgency,
     callOpeners: [
-      { type: "Signal", text: `I saw the sample signal — ${input.signalHeadline.toLowerCase()}. How is that changing your priorities this quarter?` },
+      { type: "Signal", text: `I saw the sample signal, ${input.signalHeadline.toLowerCase()}. How is that changing your priorities this quarter?` },
       { type: "Role", text: `Most ${input.title.toLowerCase()}s we speak with are reworking their pipeline right now. What is the biggest bottleneck on your side?` },
     ],
     pitchAngle: `Lead with the workflow the sample signal points to, then confirm whether ${input.company} feels the same pressure.`,
     icebreakers: ["Ask what prompted the recent change.", "Ask how the team measures success this quarter."],
     triggerEvents: [input.trigger],
     accountFacts: [`${input.company} is a fictional example account used in the sample workspace.`],
-    objections: [{ objection: "We already have a process for this.", response: "Understood — the brief is meant to be a starting point for the conversation, not a verdict." }],
+    objections: [{ objection: "We already have a process for this.", response: "Understood. The brief is meant to be a starting point for the conversation, not a verdict." }],
     emailDraft: {
       subject: `Quick question for ${input.name}`,
-      body: `Hi ${input.name.split(" ")[0]},\n\nI noticed ${input.signalHeadline.toLowerCase()} at ${input.company}. ${input.whyNow}\n\nWorth a short conversation this week?\n\n— Sample draft`,
+      body: `Hi ${input.name.split(" ")[0]},\n\nI noticed ${input.signalHeadline.toLowerCase()} at ${input.company}. ${input.whyNow}\n\nWorth a short conversation this week?\n\nBest,\nSample draft`,
     },
-    linkedinDraft: `Hi ${input.name.split(" ")[0]} — saw ${input.signalHeadline.toLowerCase()} at ${input.company}. Would love to compare notes on how your team is approaching it.`,
+    linkedinDraft: `Hi ${input.name.split(" ")[0]}, saw ${input.signalHeadline.toLowerCase()} at ${input.company}. Would love to compare notes on how your team is approaching it.`,
     bestTimeToCall: "Weekday mornings, local time",
     questionsToAsk: ["What changed recently on your team?", "How are you handling this today?", "What would make this a priority this quarter?"],
     nextSteps: ["Confirm the signal is still current.", "Open with the question, not the pitch."],
@@ -48,7 +48,7 @@ function sampleBrief(input: {
 export const SAMPLE_CAMPAIGN = {
   name: "Sample workspace",
   brief:
-    "Sample campaign — we sell usage-based billing software to finance and revenue leaders at B2B SaaS companies (50–500 employees) that recently changed pricing. This workspace is fictional and can be removed in one click.",
+    "Sample campaign: we sell usage-based billing software to finance and revenue leaders at B2B SaaS companies (50-500 employees) that recently changed pricing. This workspace is fictional and can be removed in one click.",
 };
 
 export function sampleProspects() {
@@ -107,7 +107,7 @@ export function sampleProspects() {
       companySize: "320",
       score: 54,
       reasoning: "Senior finance buyer at the right company size, but no recent sample trigger to prioritise the call.",
-      whyNow: "No strong timing signal in the sample data — call after the higher-ranked leads.",
+      whyNow: "No strong timing signal in the sample data. Call after the higher-ranked leads.",
       urgency: "low" as const,
       trigger: "Sample signal: completed a funding round",
       signalHeadline: "Sample signal: completed a funding round",

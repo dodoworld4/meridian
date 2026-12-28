@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cam
     select: { slot: true },
   });
   if (!slotIsOpen(settings, taken.map((t) => t.slot.toISOString()), slot)) {
-    return NextResponse.json({ error: "That slot was just taken — please pick another time." }, { status: 409 });
+    return NextResponse.json({ error: "That slot was just taken. Please pick another time." }, { status: 409 });
   }
 
   const slotDate = new Date(slot);
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cam
     });
   } catch (err) {
     if (err instanceof SlotTakenError) {
-      return NextResponse.json({ error: "That slot was just taken — please pick another time." }, { status: 409 });
+      return NextResponse.json({ error: "That slot was just taken. Please pick another time." }, { status: 409 });
     }
     console.error("public booking error", err);
     return NextResponse.json({ error: "Could not confirm the booking. Please try again." }, { status: 500 });

@@ -92,7 +92,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     if (candidates.length === 0) {
       return NextResponse.json(
-        { error: "No eligible prospects — every researched lead already has an active sequence. Research more leads first." },
+        { error: "No eligible prospects. Every researched lead already has an active sequence. Research more leads first." },
         { status: 409 }
       );
     }
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           status: "pending",
         },
       });
-      await logActivity(p.id, id, user.id, "outreach", `Intent-based draft generated (${draft.framework} angle) — awaiting approval`);
+      await logActivity(p.id, id, user.id, "outreach", `Intent-based draft generated (${draft.framework} angle). Awaiting approval`);
       created.push({ id: row.id, prospectId: p.id, subject: row.subject });
     }
 
