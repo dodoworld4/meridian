@@ -56,6 +56,7 @@ import BookingTab from "@/components/meridian/app/booking-tab";
 import { api, parseLeadFile, parseLeadText, rowsToImport, type ParsedFile, type ProspectPatch, type ProspectDto, type CampaignDto, type CampaignJobDto, type UserDto, type OutreachDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
+const SHOW_LEGACY_OUTREACH = false;
 const CSV_FIELD_LABELS: Record<string, string> = {
   name: "Prospect name",
   company: "Company name",
@@ -499,30 +500,38 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
               </>
             )}
           </TabsTrigger>
+          {SHOW_LEGACY_OUTREACH && (
           <TabsTrigger value="outreach" className="gap-1.5">
             <Send className="h-3.5 w-3.5" /> Email drafts
             {tabCounts.pendingApproval > 0 && (
               <span className="rounded-full bg-goldsoft px-1.5 font-mono text-[10px] text-gold">{tabCounts.pendingApproval}</span>
             )}
           </TabsTrigger>
+          )}
+          {SHOW_LEGACY_OUTREACH && (
           <TabsTrigger value="replies" className="gap-1.5">
             <MessageSquare className="h-3.5 w-3.5" /> Replies
             {tabCounts.replies > 0 && (
               <span className="rounded-full bg-goldsoft px-1.5 font-mono text-[10px] text-gold">{tabCounts.replies}</span>
             )}
           </TabsTrigger>
+          )}
+          {SHOW_LEGACY_OUTREACH && (
           <TabsTrigger value="meetings" className="gap-1.5">
             <CalendarDays className="h-3.5 w-3.5" /> Meetings
             {tabCounts.meetings > 0 && (
               <span className="rounded-full bg-goldsoft px-1.5 font-mono text-[10px] text-gold">{tabCounts.meetings}</span>
             )}
           </TabsTrigger>
+          )}
+          {SHOW_LEGACY_OUTREACH && (
           <TabsTrigger value="meeting-link" className="gap-1.5">
             <Link2 className="h-3.5 w-3.5" /> Meeting Link
             {bookingCount > 0 && (
               <span className="rounded-full bg-gold px-1.5 font-mono text-[10px] text-[var(--on-gold)]">{bookingCount}</span>
             )}
           </TabsTrigger>
+          )}
           <TabsTrigger value="signals" className="gap-1.5">
             <Radar className="h-3.5 w-3.5" /> Signals
           </TabsTrigger>

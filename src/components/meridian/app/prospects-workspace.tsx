@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 const FILTERS: [string, string][] = [
   ["all", "Call list"],
   ["hot", "Hot leads"],
-  ["watchlist", "Watchlist"],
   ["needs-research", "Needs research"],
   ["not-a-fit", "Not a fit"],
 ];

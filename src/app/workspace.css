@@ -711,3 +711,74 @@
   transition: background-color 0.12s ease;
 }
 .ws-rail-row:hover { background: #f7f8fa; }
+
+/* Workspace layout */
+.meridian-app.meridian-workspace {
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius: 6px;
+  --bgbg: #fff;
+  --bg2: #f5f6f8;
+  --panel: #fff;
+  --line: #e1e4ea;
+  --line2: #c9ced8;
+  --ink: #171a21;
+  --inkmuted: #5c6372;
+  --inkfaint: #5c6372;
+  --gold: #2647d9;
+  --gold2: #2647d9;
+  --goldsoft: #edf0ff;
+  --goldline: #cbd3fa;
+  --lime: #2647d9;
+  --limeink: #fff;
+  --everbg: #f5f6f8;
+  --ring: #2647d9;
+  font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  color: #171a21;
+}
+.mw-shell { display:flex; min-height:100dvh; background:#fff; }
+.mw-sidebar { position:sticky; top:0; width:220px; flex:0 0 220px; height:100dvh; background:#f5f6f8; border-right:1px solid #e1e4ea; }
+.mw-nav-inner { padding:22px 12px; }
+.mw-brand { display:block; margin:0 8px 30px; color:#171a21; }
+.mw-nav { display:grid; gap:3px; }
+.mw-nav-link { display:flex; align-items:center; gap:12px; padding:10px 12px; width:100%; border-radius:6px; text-align:left; color:#5c6372; font-weight:500; }
+.mw-nav-link:hover,.mw-nav-link[aria-current="page"] { background:#e7ebfa; color:#2647d9; }
+.mw-nav-link[aria-current="page"] { font-weight:600; }
+.mw-main,.mw-content { min-width:0; }
+.mw-main { flex:1; }
+.mw-topbar { position:sticky; top:0; z-index:20; min-height:62px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 24px; background:#fff; border-bottom:1px solid #e1e4ea; }
+.mw-search { display:flex; align-items:center; gap:9px; min-width:240px; padding:8px 10px; border:1px solid #d6dae2; border-radius:6px; color:#5c6372; text-align:left; }
+.mw-search kbd { margin-left:auto; font-size:11px; }
+.mw-top-actions,.mw-account { display:flex; align-items:center; gap:10px; }
+.mw-usage { color:#5c6372; font-size:13px; font-variant-numeric:tabular-nums; }
+.mw-avatar { display:grid; place-items:center; width:32px; height:32px; border-radius:6px; color:#2647d9; background:#edf0ff; font-weight:600; }
+.mw-mobile-menu { display:none; }
+.mw-sheet { width:240px!important; padding:0!important; background:#f5f6f8!important; color:#171a21; }
+.mw-dialog { background:#fff!important; color:#171a21!important; border:1px solid #e1e4ea; border-radius:6px!important; }
+.mw-input { width:100%; border:1px solid #c9ced8; border-radius:6px; padding:10px; }
+.mw-results { display:grid; gap:3px; color:#5c6372; max-height:45vh; overflow:auto; }
+.mw-results button,.mw-results a { display:flex; align-items:center; gap:8px; padding:9px; border-radius:6px; text-align:left; color:#171a21; }
+.mw-results button:hover,.mw-results a:hover,.mw-account-group button:hover { background:#f5f6f8; }
+.mw-results span,.mw-account-group span { color:#5c6372; }
+.mw-page { padding:26px; max-width:1100px; margin:auto; }
+.mw-page h1 { font-size:28px; font-weight:600; }
+.mw-page>p { margin:6px 0 18px; color:#5c6372; }
+.mw-tabs,.mw-pagination { display:flex; gap:12px; align-items:center; margin:16px 0; }
+.mw-tabs button,.mw-pagination button { padding:7px 11px; border:1px solid #d6dae2; border-radius:6px; }
+.mw-tabs button[aria-pressed="true"] { color:#2647d9; background:#edf0ff; border-color:#cbd3fa; }
+.mw-pagination button:disabled { opacity:.45; }
+.mw-account-group { border-top:1px solid #e1e4ea; padding:12px 0; }
+.mw-account-group h2 { display:flex; align-items:center; gap:8px; font-weight:600; margin-bottom:6px; }
+.mw-account-group button { display:flex; justify-content:space-between; gap:12px; width:100%; padding:8px; text-align:left; border-radius:6px; }
+@media(max-width:1023px) {
+  .mw-sidebar { display:none; }
+  .mw-mobile-menu { display:grid; place-items:center; padding:7px; }
+  .mw-topbar { padding:10px 14px; }
+  .mw-search { min-width:0; flex:1; }
+  .mw-search kbd { display:none; }
+}
+@media(max-width:520px) {
+  .mw-usage { font-size:11px; max-width:65px; line-height:1.2; }
+  .mw-top-actions { gap:6px; }
+  .mw-page { padding:18px 14px; }
+}
