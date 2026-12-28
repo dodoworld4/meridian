@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Field \"used\" must be a boolean." }, { status: 400 });
   }
   if (archived === undefined && used === undefined) {
-    return NextResponse.json({ error: "Nothing to update — provide \"archived\" or \"used\"." }, { status: 400 });
+    return NextResponse.json({ error: "Nothing to update. Provide \"archived\" or \"used\"." }, { status: 400 });
   }
 
   try {
