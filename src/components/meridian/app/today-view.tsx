@@ -208,69 +208,81 @@ export function TodayView({
   return (
     <div className="ws-page">
       <div className="ws-page-inner">
-        <header className="ws-hero">
-          <div className="min-w-0">
-            <p className="ws-hero-kicker">
-              <span className="ws-live-dot" aria-hidden="true" />
-              {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
-              {activeCampaigns.length > 0 && (
-                <>
-                  <span aria-hidden="true" className="opacity-40">·</span>
-                  <span>{activeCampaigns.length} active campaign{activeCampaigns.length === 1 ? "" : "s"}</span>
-                </>
-              )}
-            </p>
+        {/* Nooks-style editorial hero card with dot-matrix wash */}
+        <header className="nk-hero">
+          <div aria-hidden="true" className="nk-hero-pattern nk-dot-matrix" />
+          <div className="relative z-10 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="ws-hero-kicker">
+                <span className="text-[var(--orchid-deep)]">/</span>
+                Workspace
+                <span aria-hidden="true" className="opacity-40">·</span>
+                {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
+              </p>
+              <span className="nk-chip" data-tone="mint">
+                <span className="nk-live-dot !h-1.5 !w-1.5" aria-hidden="true" />
+                Live
+              </span>
+            </div>
             <h1 className="ws-hero-title">
-              {greeting}, <span className="desk-voice">{firstName}</span>.
+              {greeting}, {firstName}<span className="nk-accent-dot">.</span>
             </h1>
-            <p className="ws-hero-sub">
+            <div className="ws-hero-sub">
               {summaryParts.length ? (
                 <>
-                  <span>You have</span>
                   {hot > 0 && (
                     <button
                       type="button"
                       onClick={() => navigate("#/app/prospects")}
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--heat-line)] bg-[var(--heat-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--heat)] transition-colors hover:border-[#f59e0b]"
+                      className="nk-chip transition-transform hover:-translate-y-0.5"
+                      data-tone="orchid"
                     >
                       <Flame className="size-3" aria-hidden="true" />
-                      {hot} hot lead{hot === 1 ? "" : "s"}
+                      {hot} hot lead{hot === 1 ? "" : "s"} · HVC
                     </button>
                   )}
                   {researching > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-goldline bg-goldsoft px-2 py-0.5 text-xs font-semibold text-gold2">
-                      <Spinner className="size-3 text-gold" />
+                    <span className="nk-chip" data-tone="lavender">
+                      <Spinner className="size-3 text-[var(--violet)]" />
                       {researching} brief{researching === 1 ? "" : "s"} researching
                     </span>
                   ) : researched > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-inkmuted">
+                    <span className="nk-chip" data-tone="mint">
                       {researched} researched
                     </span>
                   ) : null}
-                  <span>ready in your workspace.</span>
+                  {activeCampaigns.length > 0 && (
+                    <span className="nk-chip" data-tone="neutral">
+                      {activeCampaigns.length} active campaign{activeCampaigns.length === 1 ? "" : "s"}
+                    </span>
+                  )}
                 </>
               ) : (
                 <span>{summaryLine}</span>
               )}
-            </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" className="h-10 rounded-lg border-line2 bg-panel px-3.5 text-[13px] font-semibold text-ink hover:bg-bgbg" onClick={() => navigate("#/app/prospects")}>
-              <ListChecks className="h-4 w-4 text-inkmuted" /> Work the call list
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="outline"
+              className="h-10 rounded-full border-line2 bg-white px-4 text-[13px] font-semibold text-ink shadow-xs hover:bg-bgbg"
+              onClick={() => navigate("#/app/prospects")}
+            >
+              <ListChecks className="h-4 w-4 text-[var(--violet)]" /> Start call queue
             </Button>
-            <Button className="h-10 rounded-lg px-4 text-[13px] font-semibold shadow-sm" onClick={() => navigate("#/app/new")}>
+            <Button className="h-10 rounded-full px-5 text-[13px] font-semibold" onClick={() => navigate("#/app/new")}>
               <Plus className="h-4 w-4" /> New campaign
             </Button>
           </div>
         </header>
 
         {notice && (
-          <p role="status" className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-inkmuted">
+          <p role="status" className="mt-3 rounded-2xl border border-line bg-panel px-4 py-3 text-sm text-inkmuted shadow-xs">
             {notice}
           </p>
         )}
 
-        <div className="mt-4 empty:hidden"><ResearchHandoffCard navigate={navigate} /></div>
+        <div className="mt-3 empty:hidden"><ResearchHandoffCard navigate={navigate} /></div>
 
         {loading ? (
           <div className="flex justify-center py-16">
@@ -288,49 +300,97 @@ export function TodayView({
             )}
 
             {sampleCampaign && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-goldline bg-goldsoft/60 px-4 py-2.5 text-sm">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-goldline bg-goldsoft/70 px-4 py-2.5 text-sm">
                 <span className="text-inkmuted">Sample workspace is loaded — fictional leads with full briefs.</span>
-                <Button variant="ghost" size="sm" disabled={busy === "sample"} onClick={() => void toggleSample("remove")}>
+                <Button variant="ghost" size="sm" className="rounded-full" disabled={busy === "sample"} onClick={() => void toggleSample("remove")}>
                   {busy === "sample" ? "Removing…" : "Remove sample workspace"}
                 </Button>
               </div>
             )}
 
-            {/* KPI strip — clickable drill-down cards */}
+            {/* Nooks-style Deal/Queue Action Banner */}
+            {(hot > 0 || researching > 0) && (
+              <div className="nk-alert-banner" data-tone={hot > 0 ? undefined : "orchid"} role="region" aria-label="Priority action">
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  <span className="nk-chip" data-tone={hot > 0 ? "coral" : "orchid"}>
+                    <span className={cn("size-1.5 rounded-full", hot > 0 ? "bg-[#ed7474]" : "bg-[#e93ff7]")} aria-hidden="true" />
+                    {hot > 0 ? "Priority queue ready" : "Agent running"}
+                  </span>
+                  <p className="text-[13px] font-medium text-ink">
+                    {hot > 0
+                      ? `${hot} high-value lead${hot === 1 ? "" : "s"} scored 85+ and ready for outreach${researching > 0 ? ` · ${researching} brief${researching === 1 ? "" : "s"} researching live.` : "."}`
+                      : `${researching} AI research brief${researching === 1 ? "" : "s"} currently generating in the background.`}
+                  </p>
+                </div>
+                <div className="flex flex-none items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate("#/app/prospects")}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0e0f14] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1e212e] focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    Open call queue <ChevronRight className="size-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("#/app/command")}
+                    className="inline-flex h-8 items-center rounded-full border border-line2 bg-white px-3 text-xs font-semibold text-ink transition-colors hover:bg-bgbg focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    Command Center
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Bento KPI strip — oversized tabular numerals + Nooks capsule tags */}
             <KpiStrip
               stats={stats}
               fallback={{ prospects: rows.length, researched, contacted: contactedFallback, hot }}
               navigate={navigate}
             />
 
-            {/* Conversion funnel + campaign performance table (container-responsive, zero clipping) */}
+            {/* Dual Analytics Studio Band: Funnel/Trend toggle + Campaign table */}
             <div className="ws-dash-band">
               <FunnelCard stats={stats} />
               <CampaignTable campaigns={activeCampaigns} navigate={navigate} />
             </div>
 
             <div className="ws-home-grid">
-              <div className="min-w-0 space-y-5">
+              <div className="min-w-0 space-y-4">
                 <TodayCalls navigate={navigate} prospects={rows} />
                 <ResearchStrip campaigns={activeCampaigns} researching={researching} navigate={navigate} />
                 <SignalsCard signals={signals} navigate={navigate} />
               </div>
 
-              <aside className="min-w-0 space-y-4" aria-label="Activity, campaigns and tools">
+              <aside className="min-w-0 space-y-4" aria-label="Agent intelligence, activity and campaigns">
+                {/* Nooks-style Obsidian AI Agent Hub */}
+                <section className="nk-obsidian-card" aria-labelledby="ai-hub-heading">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#f5b6fd]">
+                      <span className="size-1.5 rounded-full bg-[#e93ff7] shadow-[0_0_8px_#e93ff7]" aria-hidden="true" />
+                      Meridian Agent
+                    </span>
+                    <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white/80">
+                      AI OS
+                    </span>
+                  </div>
+                  <h2 id="ai-hub-heading" className="mt-2 px-1 text-[16px] font-semibold tracking-tight text-white">
+                    Intelligence &amp; tools
+                  </h2>
+                  <p className="mt-0.5 px-1 text-[11.5px] text-[#9da4b8]">
+                    Run autonomous plays and inspect pipeline lift.
+                  </p>
+                  <nav aria-label="Intelligence and tools" className="mt-3 space-y-1.5">
+                    <ObsLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-3.5 w-3.5" />} label="Command Center" hint="Next best action" />
+                    <ObsLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-3.5 w-3.5" />} label="Insights" hint="Pipeline & usage" />
+                    <ObsLink navigate={navigate} target="#/app/playbooks" icon={<NotebookPen className="h-3.5 w-3.5" />} label="Playbooks" hint="GTM plays" />
+                    <ObsLink navigate={navigate} target="#/app/crm" icon={<BarChart3 className="h-3.5 w-3.5" />} label="CRM & Analytics" hint="Sync & funnel" />
+                    <ObsLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-3.5 w-3.5" />} label="Sales Memory" hint="What worked" />
+                  </nav>
+                </section>
+
                 {stats && <WeeklyActivity days={stats.weekly} />}
 
                 <CampaignHealth campaigns={activeCampaigns} navigate={navigate} />
-
-                <section className="ws-card p-2.5">
-                  <h2 className="ws-section-title px-2 pt-1.5 pb-1">Intelligence tools</h2>
-                  <nav aria-label="Intelligence and tools" className="mt-1 space-y-0.5">
-                    <RailLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-4 w-4" />} label="Command Center" hint="Next best action" />
-                    <RailLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-4 w-4" />} label="Insights" hint="Pipeline & usage" />
-                    <RailLink navigate={navigate} target="#/app/playbooks" icon={<NotebookPen className="h-4 w-4" />} label="Playbooks" hint="GTM plays" />
-                    <RailLink navigate={navigate} target="#/app/crm" icon={<BarChart3 className="h-4 w-4" />} label="CRM & Analytics" hint="Sync & funnel" />
-                    <RailLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-4 w-4" />} label="Sales Memory" hint="What worked" />
-                  </nav>
-                </section>
               </aside>
             </div>
           </>
@@ -341,7 +401,7 @@ export function TodayView({
 }
 
 /* ------------------------------------------------------------------ */
-/* KPI strip — icon well, big tabular number, rate chip, drill-down    */
+/* KPI strip — oversized tabular numerals + Nooks capsule pills        */
 /* ------------------------------------------------------------------ */
 
 function KpiStrip({
@@ -366,41 +426,45 @@ function KpiStrip({
       <Kpi
         label="Prospects"
         value={prospects}
-        sub="sourced in workspace"
+        badgeText="Sourced"
+        badgeTone="neutral"
         icon={<Users className="size-3.5" aria-hidden="true" />}
         onClick={() => navigate("#/app/prospects")}
       />
       <Kpi
         label="Researched"
         value={researched}
-        sub="AI briefs generated"
         rate={researchRate}
-        tone="cobalt"
+        badgeText="AI briefs"
+        badgeTone="violet"
+        tone="violet"
         icon={<Sparkles className="size-3.5" aria-hidden="true" />}
         onClick={() => navigate("#/app/prospects")}
       />
       <Kpi
         label="Hot leads"
         value={hot}
-        accent
-        tone="heat"
-        sub="score 85+ · call first"
+        featured
+        badgeText="HVC · 85+ call first"
         icon={<Flame className="size-3.5" aria-hidden="true" />}
         onClick={() => navigate("#/app/prospects")}
       />
       <Kpi
         label="Contacted"
         value={contacted}
-        sub="of researched briefs"
         rate={contactRate}
+        badgeText="Of researched"
+        badgeTone="orchid"
+        tone="orchid"
         icon={<PhoneCall className="size-3.5" aria-hidden="true" />}
         onClick={() => navigate("#/app/crm")}
       />
       <Kpi
         label="Meetings"
         value={meetings}
+        badgeText="Booked"
+        badgeTone="mint"
         tone="pos"
-        sub="booked from qualified"
         icon={<CalendarCheck className="size-3.5" aria-hidden="true" />}
         onClick={() => navigate("#/app/insights")}
       />
@@ -411,19 +475,21 @@ function KpiStrip({
 function Kpi({
   label,
   value,
-  sub,
-  accent,
+  badgeText,
+  badgeTone = "neutral",
   rate,
   tone,
+  featured,
   icon,
   onClick,
 }: {
   label: string;
   value: number;
-  sub: string;
-  accent?: boolean;
+  badgeText: string;
+  badgeTone?: "mint" | "amber" | "orchid" | "lavender" | "coral" | "neutral" | "violet";
   rate?: Rate;
-  tone?: "cobalt" | "heat" | "pos";
+  tone?: "orchid" | "violet" | "pos";
+  featured?: boolean;
   icon: React.ReactNode;
   onClick: () => void;
 }) {
@@ -434,96 +500,198 @@ function Kpi({
       onClick={onClick}
       className="ws-kpi focus-visible:outline-2 focus-visible:outline-ring"
       data-tone={tone}
+      data-featured={featured ? "true" : undefined}
     >
       <div className="ws-kpi-top">
         <span className="ws-kpi-label">{label}</span>
         <span className="ws-kpi-icon">{icon}</span>
       </div>
       <div className="ws-kpi-value-row">
-        <span className="ws-kpi-value" data-accent={accent ? "true" : undefined}>
-          {value.toLocaleString()}
-        </span>
-        {rate && <RateChip rate={rate} />}
+        <span className="ws-kpi-value">{value.toLocaleString()}</span>
+        {rate && !featured && <RateChip rate={rate} />}
       </div>
-      <span className="ws-kpi-sub">{sub}</span>
+      <div className="ws-kpi-sub">
+        {featured ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.07em] text-white backdrop-blur-sm">
+            {badgeText}
+          </span>
+        ) : (
+          <span className="nk-chip !py-[2px] !px-2 !text-[9px]" data-tone={badgeTone === "violet" ? "lavender" : badgeTone}>
+            {badgeText}
+          </span>
+        )}
+      </div>
     </button>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Conversion funnel — clean stepped cobalt→emerald bars               */
+/* Conversion & Trend Studio (Nooks 05 Coaching & Performance style)   */
 /* ------------------------------------------------------------------ */
 
 function FunnelCard({ stats }: { stats: StatsDto | null }) {
+  const [mode, setMode] = useState<"funnel" | "trend">("funnel");
   const funnel = stats?.funnel ?? [];
   const base = funnel[0]?.value || 0;
+  const maxVal = Math.max(1, ...funnel.map((s) => s.value));
 
   return (
     <section className="ws-card flex flex-col" aria-labelledby="funnel-heading">
       <header className="ws-card-head">
         <div className="min-w-0">
           <h2 id="funnel-heading" className="inline-flex items-center gap-2 ws-section-title">
-            <TrendingUp className="size-4 text-gold" aria-hidden="true" /> Conversion funnel
+            <TrendingUp className="size-4 text-[var(--orchid-deep)]" aria-hidden="true" /> Conversion studio
           </h2>
-          <p className="mt-0.5 text-xs text-inkfaint">Sourcing to booked meetings.</p>
+          <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-inkfaint">
+            / Sourcing to meetings
+          </p>
+        </div>
+        <div className="nk-seg" role="tablist" aria-label="Chart mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "funnel"}
+            data-active={mode === "funnel" ? "true" : "false"}
+            className="nk-seg-btn"
+            onClick={() => setMode("funnel")}
+          >
+            Funnel
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "trend"}
+            data-active={mode === "trend" ? "true" : "false"}
+            className="nk-seg-btn"
+            onClick={() => setMode("trend")}
+          >
+            Curve
+          </button>
         </div>
       </header>
-      <div className="ws-funnel-list flex-1 divide-y divide-line/60">
-        {funnel.length === 0
-          ? [0, 1, 2, 3, 4].map((row) => (
-              <div key={row} className="ws-funnel-row" aria-hidden="true">
-                <div className="min-w-0">
-                  <div className="h-3 w-20 rounded bg-ink/10" />
-                  <div className="ws-funnel-barwrap mt-2"><div className="h-full w-1/3 rounded-full bg-ink/10" /></div>
-                </div>
-                <span className="ws-funnel-count text-inkghost">–</span>
-              </div>
-            ))
-          : funnel.map((stage, i) => {
-              const prev = i === 0 ? null : funnel[i - 1].value;
-              const conv = i > 0 && prev !== null && prev > 0 ? Math.round((stage.value / prev) * 100) : null;
-              const width = base > 0 ? (stage.value > 0 ? Math.max(Math.min((stage.value / base) * 100, 100), 3) : 0) : 0;
-              return (
-                <div key={stage.stage} className="ws-funnel-row">
+
+      {mode === "funnel" ? (
+        <div className="ws-funnel-list flex-1 divide-y divide-line/60">
+          {funnel.length === 0
+            ? [0, 1, 2, 3, 4].map((row) => (
+                <div key={row} className="ws-funnel-row" aria-hidden="true">
                   <div className="min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="ws-funnel-stage">{stage.stage}</span>
-                      {conv !== null && (
-                        <span className="ws-conv-chip">
-                          <CornerDownRight className="size-2.5" aria-hidden="true" />
-                          {conv}%
-                        </span>
-                      )}
-                    </div>
-                    <div className="ws-funnel-barwrap mt-2" role="img" aria-label={`${stage.stage}: ${stage.value}`}>
-                      <div className="ws-funnel-bar" data-depth={i} style={{ width: `${width}%` }} />
-                    </div>
+                    <div className="h-3 w-20 rounded-full bg-bg2" />
+                    <div className="ws-funnel-barwrap mt-2"><div className="h-full w-1/3 rounded-full bg-bg2" /></div>
                   </div>
-                  <span className="ws-funnel-count">{stage.value.toLocaleString()}</span>
+                  <span className="ws-funnel-count text-inkghost">–</span>
                 </div>
-              );
-            })}
-      </div>
+              ))
+            : funnel.map((stage, i) => {
+                const prev = i === 0 ? null : funnel[i - 1].value;
+                const conv = i > 0 && prev !== null && prev > 0 ? Math.round((stage.value / prev) * 100) : null;
+                const width = base > 0 ? (stage.value > 0 ? Math.max(Math.min((stage.value / base) * 100, 100), 3) : 0) : 0;
+                return (
+                  <div key={stage.stage} className="ws-funnel-row">
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="ws-funnel-stage">{stage.stage}</span>
+                        {conv !== null && (
+                          <span className="ws-conv-chip">
+                            <CornerDownRight className="size-2.5" aria-hidden="true" />
+                            {conv}%
+                          </span>
+                        )}
+                      </div>
+                      <div className="ws-funnel-barwrap mt-2" role="img" aria-label={`${stage.stage}: ${stage.value}`}>
+                        <div className="ws-funnel-bar" data-depth={i} style={{ width: `${width}%` }} />
+                      </div>
+                    </div>
+                    <span className="ws-funnel-count">{stage.value.toLocaleString()}</span>
+                  </div>
+                );
+              })}
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col justify-between p-5">
+          {funnel.length === 0 ? (
+            <p className="py-12 text-center text-xs text-inkfaint">No conversion data yet.</p>
+          ) : (
+            <>
+              <div className="relative h-44 w-full">
+                <svg viewBox="0 0 320 140" className="h-full w-full overflow-visible" role="img" aria-label="Pipeline drop-off curve">
+                  <defs>
+                    <linearGradient id="nkCurveFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#e93ff7" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {[16, 68, 120].map((y, idx) => (
+                    <g key={y}>
+                      <line x1="28" x2="310" y1={y} y2={y} stroke="#e2e5f1" strokeDasharray="3 4" />
+                      <text x="0" y={y + 3} fontSize="9" fill="#949bb0" fontFamily="monospace">
+                        {idx === 0 ? "100%" : idx === 1 ? "50%" : "0%"}
+                      </text>
+                    </g>
+                  ))}
+                  {(() => {
+                    const pts = funnel.map((s, i) => ({
+                      x: 34 + (i * 268) / Math.max(funnel.length - 1, 1),
+                      y: 120 - (s.value / maxVal) * 104,
+                      stage: s.stage,
+                      value: s.value,
+                    }));
+                    const d = pts.map((p, i) => {
+                      if (i === 0) return `M${p.x} ${p.y}`;
+                      const prev = pts[i - 1];
+                      const mx = (prev.x + p.x) / 2;
+                      return `C${mx} ${prev.y} ${mx} ${p.y} ${p.x} ${p.y}`;
+                    }).join(" ");
+                    const area = `${d} L${pts[pts.length - 1].x} 120 L${pts[0].x} 120 Z`;
+                    const dotColors = ["#e93ff7", "#7c3aed", "#4672ff", "#0ea5e9", "#00c999"];
+                    return (
+                      <>
+                        <path d={area} fill="url(#nkCurveFill)" />
+                        <path d={d} fill="none" stroke="#c026d3" strokeWidth="2.5" strokeLinecap="round" />
+                        {pts.map((p, idx) => (
+                          <g key={p.stage}>
+                            <circle cx={p.x} cy={p.y} r="4.5" fill="#ffffff" stroke={dotColors[idx % dotColors.length]} strokeWidth="2.5" />
+                            <text x={p.x} y={136} textAnchor="middle" fontSize="8.5" fill="#6c7388" fontFamily="monospace">
+                              {p.stage.slice(0, 6).toUpperCase()}
+                            </text>
+                          </g>
+                        ))}
+                      </>
+                    );
+                  })()}
+                </svg>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                {funnel.slice(0, 4).map((s, idx) => (
+                  <span key={s.stage} className="nk-chip !text-[9px]" data-tone={idx === 0 ? "orchid" : idx === 1 ? "lavender" : idx === 2 ? "neutral" : "mint"}>
+                    {s.stage}: {s.value}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Campaign performance table — compact 6-column layout that never     */
-/* clips headers on standard laptop viewports.                         */
+/* Grouped Campaign Performance Table (Nooks 02 Outbound style)        */
 /* ------------------------------------------------------------------ */
 
 function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[]; navigate: Navigate }) {
   if (campaigns.length === 0) {
     return (
       <section className="ws-card flex flex-col items-start justify-center gap-2.5 p-6" aria-labelledby="perf-heading">
-        <h2 id="perf-heading" className="inline-flex items-center gap-2 ws-section-title">
-          <BarChart3 className="size-4 text-gold" aria-hidden="true" /> Performance by campaign
+        <p className="mono-label">Campaign performance</p>
+        <h2 id="perf-heading" className="text-base font-semibold tracking-tight text-ink">
+          Performance by campaign
         </h2>
         <p className="max-w-md text-sm text-inkmuted">
-          No campaigns yet — research and contact rates fill in here as soon as you source your first prospects.
+          No campaigns yet — research and contact rates populate here as soon as you source your first prospects.
         </p>
-        <Button size="sm" className="mt-1" onClick={() => navigate("#/app/new")}>
+        <Button size="sm" className="mt-1 rounded-full px-4" onClick={() => navigate("#/app/new")}>
           <Plus className="h-3.5 w-3.5" /> Create your first campaign
         </Button>
       </section>
@@ -548,13 +716,19 @@ function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[
       <header className="ws-card-head">
         <div className="min-w-0">
           <h2 id="perf-heading" className="inline-flex items-center gap-2 ws-section-title">
-            <BarChart3 className="size-4 text-gold" aria-hidden="true" /> Performance by campaign
+            <BarChart3 className="size-4 text-[var(--violet)]" aria-hidden="true" /> Performance by campaign
           </h2>
-          <p className="mt-0.5 text-xs text-inkfaint">Research &amp; outreach rates across your active campaigns.</p>
+          <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-inkfaint">
+            / Research &amp; outreach progress
+          </p>
         </div>
-        <Button variant="ghost" size="sm" className="h-8 gap-1 px-2.5 text-xs font-semibold text-gold2 hover:bg-goldsoft" onClick={() => navigate("#/app/campaigns")}>
+        <button
+          type="button"
+          onClick={() => navigate("#/app/campaigns")}
+          className="inline-flex h-8 items-center gap-1 rounded-full border border-line bg-bgbg px-3 text-xs font-semibold text-ink transition-colors hover:border-line2 hover:bg-white focus-visible:outline-2 focus-visible:outline-ring"
+        >
           View all <ChevronRight className="size-3.5" aria-hidden="true" />
-        </Button>
+        </button>
       </header>
       <div className="ws-table-scroll flex-1">
         <table className="ws-table">
@@ -569,7 +743,7 @@ function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[
             </tr>
           </thead>
           <tbody>
-            {rows.map((campaign) => {
+            {rows.map((campaign, idx) => {
               const researchRate = rateOf(campaign.researched, campaign.prospectCount, 80, 40);
               const contactRate = rateOf(campaign.contacted, campaign.researched, 25, 10);
               const pct = campaign.prospectCount > 0 ? Math.min(Math.round((campaign.researched / campaign.prospectCount) * 100), 100) : 0;
@@ -582,36 +756,43 @@ function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[
                       className="ws-table-campaign focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                       title={campaign.name}
                     >
-                      <span className="line-clamp-1">{campaign.name}</span>
-                      <span className="ws-table-sub">
-                        <span className="ws-status-dot" data-status={campaign.status} aria-hidden="true" />
-                        <span className="ws-table-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
-                        <span className="font-mono text-[10px]">{pct}%</span>
+                      <span className="nk-camp-icon" data-idx={idx % 6} aria-hidden="true">
+                        {campaign.name.trim().slice(0, 1).toUpperCase() || "M"}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="nk-camp-name line-clamp-1 text-[13px] font-semibold leading-tight text-ink transition-colors">
+                          {campaign.name}
+                        </span>
+                        <span className="ws-table-sub">
+                          <span className="ws-status-dot" data-status={campaign.status} aria-hidden="true" />
+                          <span className="ws-table-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+                          <span className="font-mono text-[9.5px] font-medium">{pct}%</span>
+                        </span>
                       </span>
                     </button>
                   </td>
-                  <td className="font-medium text-ink">{campaign.prospectCount}</td>
+                  <td className="font-semibold text-ink">{campaign.prospectCount}</td>
                   <td>
                     <span className="ws-cell-stack">
-                      <span>{campaign.researched}</span>
+                      <span className="font-medium text-ink">{campaign.researched}</span>
                       <RateChip rate={researchRate} />
                     </span>
                   </td>
                   <td>
                     <span className="ws-cell-stack">
-                      <span>{campaign.contacted}</span>
+                      <span className="font-medium text-ink">{campaign.contacted}</span>
                       <RateChip rate={contactRate} />
                     </span>
                   </td>
-                  <td className={campaign.hot > 0 ? "font-semibold text-[var(--heat)]" : "text-inkghost"}>
+                  <td>
                     {campaign.hot > 0 ? (
-                      <span className="inline-flex items-center justify-end gap-0.5">
-                        <Flame className="size-3" aria-hidden="true" />
+                      <span className="nk-chip !py-[1.5px] !px-2 !text-[9.5px]" data-tone="amber">
+                        <Flame className="size-2.5" aria-hidden="true" />
                         {campaign.hot}
                       </span>
-                    ) : "0"}
+                    ) : <span className="text-inkghost">0</span>}
                   </td>
-                  <td className="font-medium text-ink">{Math.round(campaign.avgScore) || "—"}</td>
+                  <td className="font-semibold text-ink">{Math.round(campaign.avgScore) || "—"}</td>
                 </tr>
               );
             })}
@@ -835,13 +1016,16 @@ function CampaignHealth({ campaigns, navigate }: { campaigns: CampaignSummaryDto
         </Button>
       </header>
       <ul className="divide-y divide-line">
-        {campaigns.slice(0, 5).map((campaign) => (
+        {campaigns.slice(0, 5).map((campaign, idx) => (
           <li key={campaign.id}>
             <button
               type="button"
               onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}
               className="ws-rail-row focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
+              <span className="nk-camp-icon !h-7 !w-7 !rounded-lg !text-[10px]" data-idx={idx % 6} aria-hidden="true">
+                {campaign.name.trim().slice(0, 1).toUpperCase() || "M"}
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12.5px] font-semibold text-ink">{campaign.name}</span>
                 <span className="block truncate text-[11px] text-inkfaint">
@@ -849,8 +1033,12 @@ function CampaignHealth({ campaigns, navigate }: { campaigns: CampaignSummaryDto
                   {campaign.hot > 0 ? ` · ${campaign.hot} hot` : ""}
                 </span>
               </span>
-              {campaign.hot > 0 && <Flame className="size-3.5 flex-none text-[var(--heat)]" aria-hidden="true" />}
-              <ChevronRight className="size-3.5 flex-none text-inkfaint" aria-hidden="true" />
+              {campaign.hot > 0 && (
+                <span className="nk-chip !py-[1.5px] !px-1.5 !text-[9px]" data-tone="amber">
+                  {campaign.hot}
+                </span>
+              )}
+              <ChevronRight className="size-3.5 flex-none text-inkghost" aria-hidden="true" />
             </button>
           </li>
         ))}
@@ -859,7 +1047,7 @@ function CampaignHealth({ campaigns, navigate }: { campaigns: CampaignSummaryDto
   );
 }
 
-function RailLink({
+function ObsLink({
   navigate,
   target,
   icon,
@@ -876,16 +1064,14 @@ function RailLink({
     <button
       type="button"
       onClick={() => navigate(target)}
-      className="ws-rail-link group focus-visible:outline-2 focus-visible:outline-ring"
+      className="nk-obs-link group focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span className="grid size-7 flex-none place-items-center rounded-lg border border-line bg-bgbg text-inkmuted transition-colors group-hover:border-goldline group-hover:bg-goldsoft group-hover:text-gold">
-        {icon}
-      </span>
+      <span className="nk-obs-icon">{icon}</span>
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate">{label}</span>
-        <span className="block truncate text-[10.5px] font-normal text-inkfaint">{hint}</span>
+        <span className="block truncate text-[10.5px] font-normal text-[#9da4b8]">{hint}</span>
       </span>
-      <ChevronRight className="size-3.5 flex-none text-inkghost transition-transform group-hover:translate-x-0.5 group-hover:text-inkmuted" aria-hidden="true" />
+      <ChevronRight className="size-3.5 flex-none text-[#6f768c] transition-transform group-hover:translate-x-0.5 group-hover:text-[#f5b6fd]" aria-hidden="true" />
     </button>
   );
 }

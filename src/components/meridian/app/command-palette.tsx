@@ -78,7 +78,7 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      className="rounded-2xl border-line2 bg-panel shadow-[0_30px_80px_-30px_rgba(20,21,26,0.35)]"
+      className="rounded-3xl border-[#d8dcef] bg-white shadow-[0_32px_90px_-24px_rgba(12,13,18,0.42)]"
     >
       <CommandInput placeholder="Search campaigns, jump to a page…" />
       <CommandList className="max-h-[380px]">

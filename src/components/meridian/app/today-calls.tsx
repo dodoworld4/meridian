@@ -52,17 +52,20 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
       <header className="ws-card-head">
         <div>
           <h2 id="today-queue-heading" className="inline-flex items-center gap-2 ws-section-title">
-            Call list
+            Call queue
             {totalRows > 0 && (
-              <span className="rounded-full border border-line bg-bgbg px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-inkmuted">
-                {totalRows}
+              <span className="nk-chip !py-[2px] !px-2 !text-[9.5px]" data-tone="mint">
+                <span className="nk-live-dot !h-1.5 !w-1.5" aria-hidden="true" />
+                {totalRows} ready
               </span>
             )}
           </h2>
-          <p className="mt-0.5 text-xs text-inkfaint">Follow up on commitments, then work your ready briefs.</p>
+          <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-inkfaint">
+            / Commitments &amp; ranked briefs
+          </p>
         </div>
         <button type="button" aria-label="Refresh outreach queue" onClick={() => { setError(""); setVersion((value) => value + 1); }}
-          className="grid size-8 place-items-center rounded-lg border border-line bg-panel text-inkmuted transition-colors hover:border-line2 hover:bg-bgbg hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
+          className="grid size-8 place-items-center rounded-full border border-line bg-bgbg text-inkmuted transition-colors hover:border-line2 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
           <RefreshCw className="size-3.5" aria-hidden="true" />
         </button>
       </header>
@@ -83,7 +86,7 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
         ) : (
           sections.map(({ title, rows }) => rows.length === 0 ? null : (
             <section key={title} aria-label={title} className="border-t border-line first:border-t-0">
-              <h3 className="border-b border-line bg-[#f8f9fb] px-4 py-2 font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-inkfaint sm:px-5">{title}</h3>
+              <h3 className="border-b border-line bg-[#f6f7fc] px-4 py-2 font-mono text-[9.5px] font-semibold uppercase tracking-[0.12em] text-inkfaint sm:px-5">/ {title}</h3>
               <ul className="divide-y divide-line">
                 {rows.map((row, index) => {
                   const signal = ranked.get(row.id)?.recentSignal;
@@ -122,10 +125,10 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
         )}
       </div>
       {totalRows > 0 && (
-        <footer className="border-t border-line bg-[#f8f9fb] px-4 py-2.5 sm:px-5">
-          <button type="button" onClick={() => navigate("#/app/prospects")} className="inline-flex items-center gap-1 text-xs font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+        <footer className="border-t border-line bg-[#f6f7fc] px-4 py-2.5 sm:px-5">
+          <button type="button" onClick={() => navigate("#/app/prospects")} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink border border-line hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring">
             {queue?.pending ? `${queue.pending} need research · View all prospects` : "View all prospects"}
-            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <ChevronRight className="size-3.5 text-[var(--orchid-deep)]" aria-hidden="true" />
           </button>
         </footer>
       )}

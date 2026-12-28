@@ -29,14 +29,14 @@ function ScoreMark({ score }: { score: number }) {
     <span
       title={researched ? `Fit score ${score} of 100` : "Not researched yet"}
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-lg border font-mono text-[11px] font-semibold tabular-nums",
+        "grid size-8 shrink-0 place-items-center rounded-xl border font-mono text-[11px] font-semibold tabular-nums",
         !researched
-          ? "border-line bg-bg2 text-inkfaint"
+          ? "border-line bg-bgbg text-inkfaint"
           : score >= 85
-            ? "border-[var(--heat-line)] bg-[var(--heat-soft)] text-[var(--heat)]"
+            ? "border-transparent bg-gradient-to-br from-[#e93ff7] to-[#7c3aed] text-white shadow-[0_3px_10px_-3px_rgba(192,38,211,0.5)]"
             : score >= 65
-              ? "border-line2 bg-panel text-ink"
-              : "border-line bg-bg2 text-inkmuted",
+              ? "border-[#d6c8fc] bg-[#f1ecff] text-[#6d28d9]"
+              : "border-line bg-bgbg text-inkmuted",
       )}
     >
       {researched ? score : "—"}

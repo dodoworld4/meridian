@@ -33,7 +33,7 @@ export function WeeklyActivity({ days }: { days: { day: string; count: number }[
             {active ? active.day : "Last 7 days"}
           </p>
         </div>
-        <span className="rounded-full border border-line bg-bgbg px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-ink">
+        <span className="nk-chip" data-tone="orchid">
           {active?.count ?? total}
         </span>
       </div>

@@ -1,79 +1,94 @@
 /* ================================================================
-   MERIDIAN WORKSPACE — v5 "Precision Command Surface"
+   MERIDIAN WORKSPACE — v6 "Nooks Edition"
    ----------------------------------------------------------------
-   Loaded LAST in the cascade (after desk.css) so it owns the
-   entire logged-in workspace look & layout across every route:
-   Home, Prospects, Campaigns, Command Center, Insights, Playbooks,
-   CRM & Analytics, Sales Memory, Integrations, and Settings.
-
-   Design language:
-   · Cool neutral layered ground (#f6f7f9) with crisp white panels.
-   · Subtle multi-layer elevation + crisp 1px hairlines.
-   · Deep slate ink ramp for crisp scannability.
-   · Disciplined cobalt accent (#1d4ed8), emerald healthy (#047857),
-     warm amber heat reserved strictly for 85+ hot leads (#b45309),
-     and coral/red for weak rates (#b91c1c).
-   · Container-query responsive grids so tables & funnel never clip
-     on laptop viewports (1280px–1440px) or ultrawides.
+   Inspired by nooks.ai's high-contrast editorial SaaS aesthetic:
+   · Cool pale lavender-ice canvas (#f2f4fb)
+   · Crisp pure-white elevated cards (18–20px radius, subtle hairlines)
+   · Floating obsidian chrome (#0c0d12 sidebar, primary pills, AI card)
+   · Electric orchid (#d946ef) & violet (#7c3aed) brand highlights
+   · Mint (#00c999), warm amber (#f59e0b), coral (#ed7474) status pills
+   · Technical "/"-prefixed monospace eyebrows & "+" signal bullets
+   · Subtle radial dot-matrix motif inside hero & obsidian agent cards
+   · Container-query responsive grids — zero clipping at 1280px+
    ================================================================ */
 
 /* ---------- 1. Design tokens (scoped to the workspace shell) ---------- */
 
 .meridian-workspace {
-  /* Layered surfaces */
-  --bgbg: #f5f6f8;
-  --bg2: #eef0f4;
+  /* Nooks cool lavender-ice ground & crisp white surfaces */
+  --bgbg: #f2f4fb;
+  --bg2: #e7eaf6;
   --panel: #ffffff;
 
-  /* Ink ramp (crisp slate, high contrast) */
-  --ink: #0f172a;
-  --inkmuted: #475569;
-  --inkfaint: #64748b;
-  --inkghost: #94a3b8;
+  /* Ink ramp (obsidian charcoal + cool slate) */
+  --ink: #0f1117;
+  --inkmuted: #4b5162;
+  --inkfaint: #6c7388;
+  --inkghost: #949bb0;
 
-  /* Hairlines */
-  --line: #e4e7ec;
-  --line2: #cfd4dc;
+  /* Cool structural hairlines */
+  --line: #e2e5f1;
+  --line2: #cdd2e4;
 
-  /* Brand cobalt */
-  --gold: #1d4ed8;
-  --gold2: #1e40af;
-  --goldsoft: #eff4ff;
-  --goldline: #c7d7fe;
-  --lime: #1d4ed8;
+  /* Electric orchid + violet brand accent (maps legacy --gold tokens) */
+  --gold: #c026d3;
+  --gold2: #a21caf;
+  --goldsoft: #fdf2ff;
+  --goldline: #f5c2fc;
+  --lime: #0e0f14;
   --limeink: #ffffff;
-  --limesoft: #eff4ff;
+  --limesoft: #f3eefe;
 
-  /* Semantic: heat (hot leads), positive, negative */
+  /* Obsidian chrome tokens */
+  --obs: #0c0d12;
+  --obs-2: #151720;
+  --obs-3: #1e212e;
+  --obs-line: rgba(255, 255, 255, 0.085);
+  --obs-line-2: rgba(255, 255, 255, 0.14);
+  --obs-text: #f8f9fc;
+  --obs-muted: #9da4b8;
+  --obs-faint: #6f768c;
+
+  /* Electric accent pair */
+  --orchid: #e93ff7;
+  --orchid-deep: #c026d3;
+  --violet: #7c3aed;
+  --violet-soft: #f1ecff;
+  --violet-line: #d6c8fc;
+
+  /* Semantic outcome colors (exact Nooks palette) */
   --heat: #b45309;
-  --heat-soft: #fffbeb;
-  --heat-line: #fde68a;
+  --heat-soft: #fef3c7;
+  --heat-line: #fcd34d;
   --pos: #047857;
-  --pos-soft: #ecfdf5;
-  --pos-line: #a7f3d0;
+  --pos-dot: #00c999;
+  --pos-soft: #dcfce7;
+  --pos-line: #86efac;
   --neg: #b91c1c;
-  --neg-soft: #fef2f2;
-  --neg-line: #fecaca;
+  --neg-dot: #ed7474;
+  --neg-soft: #fee2e2;
+  --neg-line: #fca5a5;
 
-  /* Chrome & elevation */
-  --ws-bg: #f5f6f8;
-  --ws-side: #ffffff;
-  --ws-side-line: #e4e7ec;
+  /* Layout chrome */
+  --ws-bg: #f2f4fb;
   --ws-card: #ffffff;
-  --ws-card-line: #e4e7ec;
-  --ws-card-line-hover: #cfd4dc;
-  --ws-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.01);
-  --ws-shadow-hover: 0 6px 18px -6px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --ws-radius: 14px;
-  --ws-radius-sm: 10px;
+  --ws-card-line: #e2e5f1;
+  --ws-card-line-hover: #c9cfe3;
+  --ws-shadow: 0 1px 2px rgba(15, 17, 23, 0.04), 0 8px 24px -16px rgba(15, 17, 23, 0.08);
+  --ws-shadow-hover: 0 12px 30px -14px rgba(15, 17, 23, 0.14), 0 2px 6px rgba(15, 17, 23, 0.04);
+  --ws-radius: 18px;
+  --ws-radius-sm: 12px;
 
   font-size: 13.5px;
-  background: var(--ws-bg);
+  background:
+    radial-gradient(60rem 30rem at 85% -8%, rgba(233, 63, 247, 0.06), transparent 65%),
+    radial-gradient(50rem 28rem at 12% 0%, rgba(124, 58, 237, 0.05), transparent 60%),
+    var(--ws-bg);
   color: var(--ink);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Cards inherit the crisp elevated surface across every route */
+/* Cards across every route inherit the elevated rounded Nooks card */
 .meridian-workspace .glass {
   background: var(--ws-card);
   border: 1px solid var(--ws-card-line);
@@ -85,34 +100,80 @@
   border-color: var(--ws-card-line-hover);
 }
 
-/* Quiet thin scrollbars across the entire workspace */
-.meridian-workspace ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Signature Nooks "/" prefix on monospace labels */
+.meridian-workspace .mono-label {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
 }
-.meridian-workspace ::-webkit-scrollbar-track {
-  background: transparent;
+.meridian-workspace .mono-label::before {
+  content: "/ ";
+  color: var(--orchid-deep);
+  opacity: 0.85;
 }
+
+/* Override shadcn primary buttons inside workspace to Nooks obsidian pill */
+.meridian-workspace [data-slot="button"].bg-primary {
+  background: var(--obs);
+  color: #ffffff;
+  border-radius: 9999px;
+  box-shadow: 0 2px 6px rgba(12, 13, 18, 0.16);
+}
+.meridian-workspace [data-slot="button"].bg-primary:hover {
+  background: #1c1f29;
+  box-shadow: 0 6px 16px -4px rgba(12, 13, 18, 0.28);
+}
+
+/* Subtle dot-matrix background motif */
+.nk-dot-matrix {
+  background-image: radial-gradient(rgba(233, 63, 247, 0.28) 1.25px, transparent 1.25px);
+  background-size: 14px 14px;
+}
+.nk-dot-matrix-soft {
+  background-image: radial-gradient(rgba(124, 58, 237, 0.16) 1.15px, transparent 1.15px);
+  background-size: 13px 13px;
+}
+
+/* Quiet thin scrollbars */
+.meridian-workspace ::-webkit-scrollbar { width: 6px; height: 6px; }
+.meridian-workspace ::-webkit-scrollbar-track { background: transparent; }
 .meridian-workspace ::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.14);
+  background: rgba(15, 17, 23, 0.14);
   border-radius: 999px;
   border: none;
   background-clip: border-box;
 }
-.meridian-workspace ::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 23, 42, 0.28);
+.meridian-workspace ::-webkit-scrollbar-thumb:hover { background: rgba(15, 17, 23, 0.28); }
+
+/* ---------- 2. Floating Obsidian Sidebar (Nooks chrome) ---------- */
+
+.ws-obsidian-shell {
+  padding: 0.75rem 0 0.75rem 0.75rem;
 }
 
-/* ---------- 2. Sidebar (sticky, clean, zero chunky scrollbar) ---------- */
-
 .ws-side {
-  background: var(--ws-side);
-  color: var(--ink);
+  background:
+    radial-gradient(16rem 16rem at 100% 0%, rgba(233, 63, 247, 0.14), transparent 65%),
+    radial-gradient(18rem 18rem at 0% 100%, rgba(124, 58, 237, 0.12), transparent 68%),
+    var(--obs);
+  color: var(--obs-text);
   display: flex;
   height: 100%;
   flex-direction: column;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(15, 23, 42, 0.12) transparent;
+  border: 1px solid var(--obs-line);
+  border-radius: 20px;
+  box-shadow: 0 20px 50px -24px rgba(12, 13, 18, 0.55);
+  overflow: hidden;
+}
+
+/* Mobile drawer uses flat full-height obsidian */
+[data-slot="sheet-content"] .ws-side {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .ws-side-scroll {
@@ -124,55 +185,58 @@
   scrollbar-color: transparent transparent;
 }
 .ws-side-scroll:hover {
-  scrollbar-color: rgba(15, 23, 42, 0.14) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
-.ws-side-scroll::-webkit-scrollbar {
-  width: 5px;
-}
-.ws-side-scroll::-webkit-scrollbar-thumb {
-  background: transparent;
-}
-.ws-side-scroll:hover::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.14);
-}
+.ws-side-scroll::-webkit-scrollbar { width: 5px; }
+.ws-side-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+.ws-side-scroll:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
 
 .ws-switch {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 0.625rem;
-  border: 1px solid var(--ws-side-line);
-  border-radius: 11px;
-  background: var(--bgbg);
-  padding: 0.5rem 0.625rem;
+  gap: 0.65rem;
+  border: 1px solid var(--obs-line);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  padding: 0.55rem 0.65rem;
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .ws-switch:hover {
-  background: #ffffff;
-  border-color: var(--line2);
-  box-shadow: var(--ws-shadow);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--obs-line-2);
 }
-.ws-switch-mark {
+
+.nk-brand-badge {
+  position: relative;
   display: grid;
-  height: 1.875rem;
-  width: 1.875rem;
+  height: 2rem;
+  width: 2rem;
   flex: none;
   place-items: center;
-  border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e93ff7 0%, #7c3aed 100%);
+  box-shadow: 0 4px 14px -4px rgba(233, 63, 247, 0.65);
+  color: #ffffff;
 }
 
 .ws-nav-group {
-  padding: 0.9rem 0.6rem 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.95rem 0.65rem 0.35rem;
   font-family: var(--font-plex-mono), monospace;
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--inkghost);
+  color: var(--obs-faint);
+}
+.ws-nav-group::before {
+  content: "/";
+  color: var(--orchid);
+  opacity: 0.85;
 }
 
 .ws-nav-item {
@@ -181,123 +245,183 @@
   width: 100%;
   align-items: center;
   gap: 0.6rem;
-  border-radius: 8px;
-  padding: 0.44rem 0.625rem;
+  border-radius: 9999px;
+  padding: 0.48rem 0.72rem;
   font-size: 13px;
   font-weight: 500;
-  color: var(--inkmuted);
-  transition: background-color 0.14s ease, color 0.14s ease;
+  color: var(--obs-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 .ws-nav-item:hover {
-  background: var(--bg2);
-  color: var(--ink);
-}
-.ws-nav-item[data-active="true"]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 18px;
-  border-radius: 0 3px 3px 0;
-  background: var(--gold);
+  background: rgba(255, 255, 255, 0.065);
+  color: #ffffff;
 }
 .ws-nav-item[data-active="true"] {
-  background: var(--goldsoft);
-  color: var(--gold2);
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
   font-weight: 600;
-  padding-left: 0.72rem;
+  box-shadow: inset 0 0 0 1px rgba(233, 63, 247, 0.35);
 }
-.ws-nav-item[data-active="true"] .ws-nav-icon {
-  color: var(--gold);
-}
-.ws-nav-icon {
-  color: var(--inkghost);
+.ws-nav-item[data-active="true"]::after {
+  content: "";
+  margin-left: auto;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: var(--orchid);
+  box-shadow: 0 0 10px rgba(233, 63, 247, 0.9);
   flex: none;
-  transition: color 0.14s ease;
 }
-.ws-nav-item:hover .ws-nav-icon {
-  color: var(--inkmuted);
-}
+.ws-nav-item[data-active="true"] .ws-nav-icon { color: #f5b6fd; }
+.ws-nav-icon { color: #7e859c; flex: none; transition: color 0.14s ease; }
+.ws-nav-item:hover .ws-nav-icon { color: #d6daea; }
 
-/* Override any legacy motion.css light-nav hover conflicts inside sidebar */
+/* Beat legacy motion.css light-surface nav hover rules */
+.meridian-workspace :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.ws-nav-item:hover {
+  background: rgba(255, 255, 255, 0.075);
+  color: #ffffff;
+}
 .meridian-workspace :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.ws-nav-item[data-active="true"]:hover {
-  background: var(--goldsoft);
-  color: var(--gold2);
+  background: rgba(255, 255, 255, 0.13);
+  color: #ffffff;
 }
 
-/* Plan meter card in sidebar */
+/* Plan meter card inside obsidian sidebar */
 .ws-plan {
-  border: 1px solid var(--ws-side-line);
-  border-radius: 11px;
-  background: linear-gradient(180deg, #fafbfc 0%, #f4f6f9 100%);
-  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--obs-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%);
+  padding: 0.8rem 0.85rem;
 }
 .ws-plan-chip {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  border: 1px solid var(--goldline);
-  background: var(--goldsoft);
-  padding: 1px 8px;
+  border: 1px solid rgba(0, 201, 153, 0.35);
+  background: rgba(0, 201, 153, 0.15);
+  padding: 1.5px 8px;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--gold2);
+  color: #7ef7d4;
 }
-.ws-plan .text-inkmuted { color: var(--inkmuted); }
-.ws-plan .text-inkfaint { color: var(--inkfaint); }
+.ws-plan .text-inkmuted { color: var(--obs-muted); }
+.ws-plan .text-ink { color: #ffffff; }
+.ws-plan .text-inkfaint { color: var(--obs-faint); }
+.ws-plan .bg-ink\/\[0\.08\] { background: rgba(255, 255, 255, 0.1); }
+.ws-plan .bg-gold {
+  background: linear-gradient(90deg, #e93ff7 0%, #7c3aed 100%);
+}
 
-/* ---------- 3. Sticky desktop topbar ---------- */
+/* ---------- 3. Floating Pill Topbar with Numbered Workflow Switcher ---------- */
 
 .ws-topbar {
   position: sticky;
   top: 0;
   z-index: 30;
   display: flex;
-  height: 3.5rem;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid var(--ws-side-line);
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem 0.5rem;
+  pointer-events: none;
+}
+.ws-topbar > * {
+  pointer-events: auto;
 }
 @media (max-width: 1023px) {
   .ws-topbar { display: none; }
 }
 
-.ws-topbar-search {
-  display: flex;
-  height: 2.125rem;
-  width: min(22rem, 100%);
+.ws-topbar-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 2px 12px -4px rgba(15, 17, 23, 0.08), inset 0 0 0 1px rgba(205, 210, 228, 0.65);
+  padding: 0.28rem;
+}
+
+.nk-wf-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  padding: 0.34rem 0.72rem 0.34rem 0.36rem;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--inkmuted);
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.nk-wf-tab:hover {
+  color: var(--ink);
   background: var(--bgbg);
-  padding: 0 0.6rem 0 0.7rem;
-  font-size: 12.5px;
+}
+.nk-wf-tab[data-active="true"] {
+  background: var(--obs);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(12, 13, 18, 0.35);
+}
+.nk-wf-num {
+  display: grid;
+  height: 1.3rem;
+  width: 1.3rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--bg2);
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--inkmuted);
+}
+.nk-wf-tab[data-active="true"] .nk-wf-num {
+  background: var(--orchid);
+  color: #ffffff;
+}
+
+.ws-topbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 2px 12px -4px rgba(15, 17, 23, 0.08), inset 0 0 0 1px rgba(205, 210, 228, 0.65);
+  padding: 0.28rem 0.36rem 0.28rem 0.4rem;
+}
+
+.ws-topbar-search {
+  display: inline-flex;
+  height: 2rem;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--bgbg);
+  padding: 0 0.55rem 0 0.7rem;
+  font-size: 12px;
   color: var(--inkfaint);
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .ws-topbar-search:hover {
   background: #ffffff;
   border-color: var(--line2);
-  color: var(--inkmuted);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: var(--ink);
 }
 .ws-topbar-search kbd {
-  margin-left: auto;
   border: 1px solid var(--line2);
-  border-radius: 5px;
+  border-radius: 9999px;
   background: #ffffff;
-  padding: 1px 5px;
+  padding: 1px 6px;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
+  font-size: 9px;
   color: var(--inkfaint);
 }
 
@@ -305,53 +429,85 @@
   display: inline-flex;
   height: 2rem;
   align-items: center;
-  gap: 0.4rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bgbg);
-  padding: 0 0.7rem;
+  gap: 0.38rem;
+  border-radius: 9999px;
+  border: 1px solid var(--pos-line);
+  background: var(--pos-soft);
+  padding: 0 0.72rem;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--inkmuted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--pos);
   white-space: nowrap;
+}
+
+.nk-live-dot {
+  display: inline-block;
+  height: 6.5px;
+  width: 6.5px;
+  border-radius: 9999px;
+  background: var(--pos-dot);
+  box-shadow: 0 0 0 3px rgba(0, 201, 153, 0.22);
+  flex: none;
 }
 
 /* ---------- 4. Page scaffolding (container-query driven) ---------- */
 
 .ws-page {
   container-type: inline-size;
-  padding: 1.5rem 1.25rem 3rem;
+  padding: 0.75rem 1.25rem 3rem;
 }
-@media (min-width: 640px) {
-  .ws-page { padding: 1.85rem 1.75rem 3.25rem; }
+@media (min-width: 1024px) {
+  .ws-page { padding: 0.5rem 1.25rem 3rem; }
 }
 @media (min-width: 1280px) {
-  .ws-page { padding: 2rem 2.25rem 3.5rem; }
+  .ws-page { padding: 0.65rem 1.5rem 3.5rem; }
 }
 .ws-page-inner {
   margin: 0 auto;
-  max-width: 82rem;
+  max-width: 84rem;
 }
 
-/* Unified crisp desk-page header on secondary routes */
 .meridian-workspace .desk-page {
-  max-width: 82rem;
-  padding: 1.5rem clamp(1.25rem, 2.5vw, 2.25rem) 3rem;
+  max-width: 84rem;
+  padding: 0.65rem clamp(1rem, 2.2vw, 1.5rem) 3rem;
 }
 .meridian-workspace .desk-page-header {
-  padding-bottom: 1.15rem;
-  border-bottom: 1px solid var(--line);
+  padding: 1.15rem 1.35rem;
+  border: 1px solid var(--ws-card-line);
+  border-radius: var(--ws-radius);
+  background:
+    radial-gradient(24rem 12rem at 96% 0%, rgba(233, 63, 247, 0.08), transparent 65%),
+    #ffffff;
+  box-shadow: var(--ws-shadow);
+  margin-bottom: 1rem;
 }
 
-.ws-hero {
+/* ---------- 5. Nooks Hero Command Card ---------- */
+
+.nk-hero {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem 1.5rem;
-  padding-bottom: 1.35rem;
-  border-bottom: 1px solid var(--line);
+  gap: 1.25rem 1.75rem;
+  border: 1px solid var(--ws-card-line);
+  border-radius: 22px;
+  background:
+    linear-gradient(115deg, #ffffff 0%, #ffffff 62%, #faf5ff 100%);
+  box-shadow: var(--ws-shadow);
+  padding: 1.5rem 1.6rem;
+}
+.nk-hero-pattern {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(44%, 26rem);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0.9) 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0.9) 100%);
 }
 .ws-hero-kicker {
   display: inline-flex;
@@ -360,64 +516,112 @@
   font-family: var(--font-plex-mono), monospace;
   font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--inkfaint);
 }
 .ws-hero-title {
-  margin-top: 0.35rem;
-  font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.028em;
-  line-height: 1.15;
+  margin-top: 0.45rem;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
   color: var(--ink);
 }
 @media (min-width: 640px) {
-  .ws-hero-title { font-size: 28px; }
+  .ws-hero-title { font-size: 32px; }
+}
+.nk-accent-dot {
+  color: var(--orchid);
 }
 .ws-hero-sub {
-  margin-top: 0.45rem;
+  margin-top: 0.65rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.65rem;
-  font-size: 13.5px;
+  gap: 0.45rem;
+  font-size: 13px;
   color: var(--inkmuted);
 }
 
-.ws-live-dot {
-  display: inline-block;
-  height: 7px;
-  width: 7px;
-  border-radius: 999px;
-  background: var(--pos);
-  box-shadow: 0 0 0 3px var(--pos-soft);
+/* Nooks capsule tags */
+.nk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  padding: 0.22rem 0.65rem;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nk-chip[data-tone="mint"] {
+  background: var(--pos-soft);
+  color: var(--pos);
+  box-shadow: inset 0 0 0 1px var(--pos-line);
+}
+.nk-chip[data-tone="amber"] {
+  background: var(--heat-soft);
+  color: var(--heat);
+  box-shadow: inset 0 0 0 1px var(--heat-line);
+}
+.nk-chip[data-tone="orchid"] {
+  background: var(--goldsoft);
+  color: var(--gold2);
+  box-shadow: inset 0 0 0 1px var(--goldline);
+}
+.nk-chip[data-tone="lavender"] {
+  background: var(--violet-soft);
+  color: var(--violet);
+  box-shadow: inset 0 0 0 1px var(--violet-line);
+}
+.nk-chip[data-tone="coral"] {
+  background: var(--neg-soft);
+  color: var(--neg);
+  box-shadow: inset 0 0 0 1px var(--neg-line);
+}
+.nk-chip[data-tone="neutral"] {
+  background: var(--bgbg);
+  color: var(--inkmuted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Action alert banner (Nooks 03 Deal Management style) */
+.nk-alert-banner {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  border: 1px solid #fbd2d2;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #fff5f5 0%, #fffaf5 55%, #ffffff 100%);
+  padding: 0.78rem 1.15rem;
+  box-shadow: 0 2px 10px -6px rgba(185, 28, 28, 0.14);
+}
+.nk-alert-banner[data-tone="orchid"] {
+  border-color: var(--goldline);
+  background: linear-gradient(90deg, #fdf2ff 0%, #f5f3ff 60%, #ffffff 100%);
+  box-shadow: 0 2px 10px -6px rgba(192, 38, 211, 0.16);
 }
 
 .ws-section-title {
   font-size: 14.5px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-/* Home layout: main column + rail (container responsive) */
-.ws-home-grid {
-  display: grid;
-  gap: 1.25rem;
-  margin-top: 1.25rem;
-  align-items: start;
-}
-@container (min-width: 58rem) {
-  .ws-home-grid { grid-template-columns: minmax(0, 1fr) 20rem; }
-}
-
-/* ---------- 5. KPI strip ---------- */
+/* ---------- 6. Bento KPI Strip (Nooks oversized numerals + capsules) ---------- */
 
 .ws-kpi-strip {
   display: grid;
   gap: 0.85rem;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @container (min-width: 38rem) {
@@ -429,107 +633,128 @@
 
 .ws-kpi {
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   text-align: left;
   width: 100%;
   border: 1px solid var(--ws-card-line);
-  border-radius: var(--ws-radius);
+  border-radius: 18px;
   background: var(--ws-card);
   box-shadow: var(--ws-shadow);
-  padding: 0.95rem 1rem 0.9rem;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  padding: 1rem 1.05rem 0.95rem;
+  transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.16s ease;
 }
 button.ws-kpi:hover {
   border-color: var(--ws-card-line-hover);
   box-shadow: var(--ws-shadow-hover);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
-.ws-kpi[data-tone="heat"] {
-  border-color: var(--heat-line);
-  background: linear-gradient(180deg, #fffdf7 0%, #ffffff 65%);
+
+/* Signature Nooks electric orchid-violet hero KPI card for Hot Leads */
+.ws-kpi[data-featured="true"] {
+  border-color: transparent;
+  background:
+    radial-gradient(12rem 12rem at 92% 10%, rgba(255, 255, 255, 0.28), transparent 62%),
+    linear-gradient(135deg, #d946ef 0%, #9333ea 58%, #6d28d9 100%);
+  box-shadow: 0 12px 28px -12px rgba(192, 38, 211, 0.55);
+  color: #ffffff;
 }
-button.ws-kpi[data-tone="heat"]:hover {
-  border-color: #f59e0b;
+button.ws-kpi[data-featured="true"]:hover {
+  box-shadow: 0 16px 34px -12px rgba(192, 38, 211, 0.68);
+}
+.ws-kpi[data-featured="true"] .ws-kpi-label { color: rgba(255, 255, 255, 0.85); }
+.ws-kpi[data-featured="true"] .ws-kpi-label::before { color: rgba(255, 255, 255, 0.7); }
+.ws-kpi[data-featured="true"] .ws-kpi-value { color: #ffffff; }
+.ws-kpi[data-featured="true"] .ws-kpi-sub { color: rgba(255, 255, 255, 0.88); }
+.ws-kpi[data-featured="true"] .ws-kpi-icon {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
 }
 
 .ws-kpi-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 .ws-kpi-label {
   font-family: var(--font-plex-mono), monospace;
   font-size: 9.5px;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--inkfaint);
 }
+.ws-kpi-label::before {
+  content: "/ ";
+  color: var(--orchid-deep);
+}
 .ws-kpi-icon {
   display: grid;
-  height: 1.7rem;
-  width: 1.7rem;
+  height: 1.75rem;
+  width: 1.75rem;
   flex: none;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bgbg);
   border: 1px solid var(--line);
   color: var(--inkmuted);
 }
-.ws-kpi[data-tone="cobalt"] .ws-kpi-icon {
+.ws-kpi[data-tone="orchid"] .ws-kpi-icon {
   background: var(--goldsoft);
   border-color: var(--goldline);
   color: var(--gold);
-}
-.ws-kpi[data-tone="heat"] .ws-kpi-icon {
-  background: var(--heat-soft);
-  border-color: var(--heat-line);
-  color: var(--heat);
 }
 .ws-kpi[data-tone="pos"] .ws-kpi-icon {
   background: var(--pos-soft);
   border-color: var(--pos-line);
   color: var(--pos);
 }
+.ws-kpi[data-tone="violet"] .ws-kpi-icon {
+  background: var(--violet-soft);
+  border-color: var(--violet-line);
+  color: var(--violet);
+}
 
 .ws-kpi-value-row {
-  margin-top: 0.65rem;
+  margin-top: 0.7rem;
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0.45rem;
 }
 .ws-kpi-value {
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  font-size: 32px;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.ws-kpi-value[data-accent="true"] {
-  color: var(--heat);
-}
 .ws-kpi-sub {
-  margin-top: 0.45rem;
-  font-size: 11.5px;
-  line-height: 1.35;
+  margin-top: 0.55rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11px;
   color: var(--inkfaint);
 }
 
-/* Color-coded rate chip */
+/* Color-coded rate pill */
 .ws-rate {
   display: inline-flex;
   flex: none;
   align-items: center;
-  border-radius: 999px;
-  padding: 1.5px 7px;
+  border-radius: 9999px;
+  padding: 2px 7.5px;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 .ws-rate[data-level="high"] {
   background: var(--pos-soft);
@@ -542,28 +767,36 @@ button.ws-kpi[data-tone="heat"]:hover {
   box-shadow: inset 0 0 0 1px var(--neg-line);
 }
 .ws-rate[data-level="mid"] {
-  background: var(--bg2);
-  color: var(--inkmuted);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--violet-soft);
+  color: var(--violet);
+  box-shadow: inset 0 0 0 1px var(--violet-line);
 }
 
-/* ---------- 6. Analytics band: Funnel + Campaign table ---------- */
+/* ---------- 7. Dual Analytics Studio Band ---------- */
 
 .ws-dash-band {
   display: grid;
-  gap: 1.25rem;
-  margin-top: 1.25rem;
+  gap: 1rem;
+  margin-top: 1rem;
   align-items: stretch;
 }
-/* Container-responsive: side-by-side at >= 60rem content area (fits 1280px+ laptops!)
-   with a compact funnel rail so the campaign table gets ample breathing room and NEVER clips. */
 @container (min-width: 60rem) {
   .ws-dash-band {
-    grid-template-columns: minmax(17.5rem, 21.5rem) minmax(0, 1fr);
+    grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
   }
 }
 
-/* ---------- 7. Cards & rows ---------- */
+.ws-home-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  align-items: start;
+}
+@container (min-width: 58rem) {
+  .ws-home-grid { grid-template-columns: minmax(0, 1fr) 21rem; }
+}
+
+/* ---------- 8. Cards, Segmented Toggles & Rows ---------- */
 
 .ws-card {
   overflow: hidden;
@@ -578,21 +811,281 @@ button.ws-kpi[data-tone="heat"]:hover {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--ws-card-line);
-  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.9rem 1.2rem;
 }
 
+/* Dark Obsidian AI Agent Card (Nooks signature right rail) */
+.nk-obsidian-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--obs-line);
+  border-radius: 20px;
+  background:
+    radial-gradient(15rem 12rem at 95% 5%, rgba(233, 63, 247, 0.22), transparent 65%),
+    radial-gradient(14rem 14rem at 0% 100%, rgba(124, 58, 237, 0.2), transparent 70%),
+    var(--obs);
+  color: #ffffff;
+  box-shadow: 0 18px 40px -22px rgba(12, 13, 18, 0.55);
+  padding: 1.05rem;
+}
+.nk-obs-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.52rem 0.65rem;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: #f3f4f8;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+}
+.nk-obs-link:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(233, 63, 247, 0.42);
+  transform: translateX(2px);
+}
+.nk-obs-icon {
+  display: grid;
+  height: 1.75rem;
+  width: 1.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(233, 63, 247, 0.14);
+  border: 1px solid rgba(233, 63, 247, 0.28);
+  color: #f5b6fd;
+}
+
+/* Segmented pill toggle (Nooks Edit | Test / Funnel | Trend) */
+.nk-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--bgbg);
+  padding: 2px;
+}
+.nk-seg-btn {
+  border-radius: 9999px;
+  padding: 0.26rem 0.68rem;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--inkmuted);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.nk-seg-btn:hover { color: var(--ink); }
+.nk-seg-btn[data-active="true"] {
+  background: var(--obs);
+  color: #ffffff;
+}
+
+/* Funnel rows (Nooks electric gradient progression) */
+.ws-funnel-list { padding: 0.4rem 0; }
+.ws-funnel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1.2rem;
+  transition: background-color 0.12s ease;
+}
+.ws-funnel-row:hover { background: #f8f9fe; }
+.ws-funnel-stage {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--inkmuted);
+}
+.ws-funnel-barwrap {
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--bgbg);
+  overflow: hidden;
+}
+.ws-funnel-bar {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #e93ff7 0%, #c026d3 100%);
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ws-funnel-bar[data-depth="1"] { background: linear-gradient(90deg, #a855f7 0%, #7c3aed 100%); }
+.ws-funnel-bar[data-depth="2"] { background: linear-gradient(90deg, #6366f1 0%, #4672ff 100%); }
+.ws-funnel-bar[data-depth="3"] { background: linear-gradient(90deg, #0ea5e9 0%, #06b6d4 100%); }
+.ws-funnel-bar[data-depth="4"] { background: linear-gradient(90deg, #10b981 0%, #00c999 100%); }
+
+.ws-funnel-count {
+  min-width: 3rem;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.ws-conv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  border-radius: 9999px;
+  background: var(--violet-soft);
+  padding: 1.5px 6.5px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--violet);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grouped Outbound Performance Table (Nooks 02 Outbound style, zero clipping) */
+.ws-table-scroll { overflow-x: auto; scrollbar-width: thin; }
+.ws-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ws-table th {
+  padding: 0.62rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  background: #f6f7fc;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--inkfaint);
+  text-align: right;
+  white-space: nowrap;
+}
+.ws-table th:first-child { text-align: left; padding-left: 1.2rem; }
+.ws-table th:last-child { padding-right: 1.2rem; }
+
+.ws-table td {
+  padding: 0.72rem 0.65rem;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  color: var(--inkmuted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ws-table td:first-child {
+  text-align: left;
+  padding-left: 1.2rem;
+  white-space: normal;
+  min-width: 11rem;
+  max-width: 19rem;
+}
+.ws-table td:last-child { padding-right: 1.2rem; }
+.ws-table tbody tr { transition: background-color 0.12s ease; }
+.ws-table tbody tr:hover { background: #f8f9fe; }
+.ws-table tr.is-total td {
+  background: #f4f5fc;
+  font-weight: 600;
+  color: var(--ink);
+  border-top: 1px solid var(--line2);
+}
+
+.ws-table-campaign {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: left;
+}
+.nk-camp-icon {
+  display: grid;
+  height: 1.9rem;
+  width: 1.9rem;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.nk-camp-icon[data-idx="0"] { background: linear-gradient(135deg, #e93ff7, #a21caf); }
+.nk-camp-icon[data-idx="1"] { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
+.nk-camp-icon[data-idx="2"] { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+.nk-camp-icon[data-idx="3"] { background: linear-gradient(135deg, #10b981, #047857); }
+.nk-camp-icon[data-idx="4"] { background: linear-gradient(135deg, #f59e0b, #b45309); }
+.nk-camp-icon[data-idx="5"] { background: linear-gradient(135deg, #0f1117, #334155); }
+
+.ws-table-campaign:hover .nk-camp-name { color: var(--gold2); }
+.ws-table-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+  font-size: 11px;
+  color: var(--inkfaint);
+}
+.ws-table-bar {
+  display: block;
+  width: 3.5rem;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--bg2);
+  overflow: hidden;
+  flex: none;
+}
+.ws-table-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #e93ff7 0%, #7c3aed 100%);
+}
+.ws-cell-stack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+/* Status dots (Nooks PENDING / SUCCESS / WARNING language) */
+.ws-status-dot {
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+  border-radius: 9999px;
+  background: var(--inkghost);
+  flex: none;
+}
+.ws-status-dot[data-status="active"] {
+  background: var(--pos-dot);
+  box-shadow: 0 0 0 2.5px rgba(0, 201, 153, 0.2);
+}
+.ws-status-dot[data-status="analyzing"] {
+  background: var(--violet);
+  box-shadow: 0 0 0 2.5px rgba(124, 58, 237, 0.2);
+}
+.ws-status-dot[data-status="draft"] {
+  background: #f59e0b;
+  box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.18);
+}
+
+/* Call queue & signal rows */
 .ws-row {
   display: flex;
   width: 100%;
-  min-height: 4rem;
+  min-height: 4.1rem;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.8rem 1.15rem;
+  gap: 0.85rem;
+  padding: 0.82rem 1.2rem;
   text-align: left;
   transition: background-color 0.13s ease;
 }
-.ws-row:hover { background: #f8f9fb; }
+.ws-row:hover { background: #f8f9fe; }
 .ws-row-title {
   display: block;
   overflow-wrap: break-word;
@@ -615,231 +1108,55 @@ button.ws-kpi[data-tone="heat"]:hover {
   font-size: 11.5px;
   color: var(--inkfaint);
 }
+.ws-row-signal::before {
+  content: "+ ";
+  font-family: var(--font-plex-mono), monospace;
+  font-weight: 600;
+  color: var(--orchid-deep);
+}
 
-/* Ranked index dot for the call list */
 .ws-rank {
   display: grid;
-  height: 1.6rem;
-  width: 1.6rem;
+  height: 1.65rem;
+  width: 1.65rem;
   flex: none;
   place-items: center;
-  border-radius: 8px;
-  background: var(--bg2);
+  border-radius: 9999px;
+  background: var(--bgbg);
   border: 1px solid var(--line);
   font-family: var(--font-plex-mono), monospace;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--inkmuted);
 }
 .ws-rank[data-hot="true"] {
-  background: var(--heat-soft);
-  border-color: var(--heat-line);
-  color: var(--heat);
+  background: linear-gradient(135deg, #e93ff7 0%, #7c3aed 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 3px 10px -3px rgba(192, 38, 211, 0.5);
 }
 
-/* Funnel rows — crisp, balanced, zero overlapping borders */
-.ws-funnel-list {
-  padding: 0.35rem 0;
-}
-.ws-funnel-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.72rem 1.15rem;
-  transition: background-color 0.12s ease;
-}
-.ws-funnel-row:hover {
-  background: #f8f9fb;
-}
-.ws-funnel-stage {
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--inkmuted);
-}
-.ws-funnel-barwrap {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--bg2);
-  overflow: hidden;
-}
-.ws-funnel-bar {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%);
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ws-funnel-bar[data-depth="1"] { background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%); }
-.ws-funnel-bar[data-depth="2"] { background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 100%); }
-.ws-funnel-bar[data-depth="3"] { background: linear-gradient(90deg, #059669 0%, #34d399 100%); }
-.ws-funnel-bar[data-depth="4"] { background: linear-gradient(90deg, #047857 0%, #10b981 100%); }
-
-.ws-funnel-count {
-  min-width: 3rem;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.ws-conv-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  border-radius: 999px;
-  background: var(--bg2);
-  padding: 1px 6px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
-  font-weight: 500;
-  color: var(--inkmuted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Performance table — engineered to fit cleanly without clipping */
-.ws-table-scroll {
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.ws-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-.ws-table th {
-  padding: 0.6rem 0.65rem;
-  border-bottom: 1px solid var(--ws-card-line);
-  background: #f8f9fb;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--inkfaint);
-  text-align: right;
-  white-space: nowrap;
-}
-.ws-table th:first-child { text-align: left; padding-left: 1.15rem; }
-.ws-table th:last-child { padding-right: 1.15rem; }
-
-.ws-table td {
-  padding: 0.72rem 0.65rem;
-  border-top: 1px solid var(--line);
-  text-align: right;
-  color: var(--inkmuted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-.ws-table td:first-child {
-  text-align: left;
-  padding-left: 1.15rem;
-  white-space: normal;
-  min-width: 10.5rem;
-  max-width: 18rem;
-}
-.ws-table td:last-child { padding-right: 1.15rem; }
-.ws-table tbody tr {
-  transition: background-color 0.12s ease;
-}
-.ws-table tbody tr:hover {
-  background: #f8f9fb;
-}
-.ws-table tr.is-total td {
-  background: #f4f6f9;
-  font-weight: 650;
-  color: var(--ink);
-  border-top: 1px solid var(--line2);
-  padding-top: 0.68rem;
-  padding-bottom: 0.68rem;
-}
-
-.ws-table-campaign {
-  display: block;
-  max-width: 100%;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink);
-  text-align: left;
-}
-.ws-table-campaign:hover {
-  color: var(--gold2);
-}
-.ws-table-sub {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.28rem;
-  font-size: 11px;
-  color: var(--inkfaint);
-}
-.ws-table-bar {
-  display: block;
-  width: 3.75rem;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--bg2);
-  overflow: hidden;
-  flex: none;
-}
-.ws-table-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--gold);
-}
-.ws-cell-stack {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem;
-}
-
-/* Research strip item */
 .ws-research-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.7rem 1.15rem;
+  padding: 0.72rem 1.2rem;
   font-size: 12.5px;
   transition: background-color 0.12s ease;
 }
 .ws-mini-progress {
   height: 5px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--bg2);
   overflow: hidden;
-  width: 5rem;
+  width: 5.25rem;
   flex: none;
 }
 .ws-mini-progress span {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: var(--gold);
-}
-
-/* Right rail lists */
-.ws-rail-link {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.65rem;
-  border-radius: 9px;
-  padding: 0.5rem 0.6rem;
-  font-size: 12.5px;
-  font-weight: 550;
-  color: var(--ink);
-  transition: background-color 0.13s ease, color 0.13s ease;
-}
-.ws-rail-link:hover {
-  background: var(--bgbg);
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #e93ff7 0%, #7c3aed 100%);
 }
 
 .ws-rail-row {
@@ -847,56 +1164,48 @@ button.ws-kpi[data-tone="heat"]:hover {
   width: 100%;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.65rem 1.15rem;
+  padding: 0.68rem 1.15rem;
   text-align: left;
   transition: background-color 0.12s ease;
 }
-.ws-rail-row:hover { background: #f8f9fb; }
+.ws-rail-row:hover { background: #f8f9fe; }
 
-/* Signal type pill */
 .ws-signal-type {
   display: inline-flex;
   flex: none;
   align-items: center;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: var(--bgbg);
-  padding: 2px 7px;
+  border-radius: 9999px;
+  border: 1px solid var(--violet-line);
+  background: var(--violet-soft);
+  padding: 2px 8px;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--inkmuted);
+  color: var(--violet);
 }
 .ws-signal-type[data-severity="high"] {
-  border-color: var(--heat-line);
-  background: var(--heat-soft);
-  color: var(--heat);
+  border-color: var(--goldline);
+  background: var(--goldsoft);
+  color: var(--gold2);
 }
 
-/* Call-queue right cluster */
-.ws-call-side {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.5rem;
-}
+.ws-call-side { display: flex; flex: none; align-items: center; gap: 0.5rem; }
 .ws-call-when {
   display: inline-flex;
   align-items: center;
-  border-radius: 6px;
-  background: var(--bgbg);
-  border: 1px solid var(--line);
-  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--heat-soft);
+  border: 1px solid var(--heat-line);
+  padding: 2px 8px;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
-  color: var(--inkmuted);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--heat);
   white-space: nowrap;
 }
-@media (max-width: 639px) {
-  .ws-call-when { display: none; }
-}
+@media (max-width: 639px) { .ws-call-when { display: none; } }
 
 /* Weekly activity card refinement */
 .meridian-workspace .weekly-activity {
@@ -904,20 +1213,20 @@ button.ws-kpi[data-tone="heat"]:hover {
   border-radius: var(--ws-radius);
   background: var(--ws-card);
   box-shadow: var(--ws-shadow);
-  padding: 1.05rem 1.15rem;
+  padding: 1.05rem 1.2rem;
+}
+.meridian-workspace .weekly-plot {
+  color: var(--orchid-deep);
 }
 
-/* ---------- 8. First-run welcome ---------- */
+/* ---------- 9. First-run welcome ---------- */
 
 .ws-welcome {
   border: 1px solid var(--goldline);
-  border-radius: var(--ws-radius);
-  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 55%);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #fdf4ff 0%, #f5f3ff 45%, #ffffff 100%);
   box-shadow: var(--ws-shadow);
-  padding: 1.5rem;
-}
-@media (min-width: 640px) {
-  .ws-welcome { padding: 1.75rem; }
+  padding: 1.5rem 1.75rem;
 }
 .ws-welcome-step {
   display: flex;
@@ -931,86 +1240,100 @@ button.ws-kpi[data-tone="heat"]:hover {
   width: 1.75rem;
   flex: none;
   place-items: center;
-  border-radius: 999px;
+  border-radius: 9999px;
   font-family: var(--font-plex-mono), monospace;
   font-size: 11px;
   font-weight: 600;
 }
-.ws-welcome-dot[data-done="true"] { background: var(--goldsoft); color: var(--gold2); }
+.ws-welcome-dot[data-done="true"] { background: var(--obs); color: #ffffff; }
 .ws-welcome-dot[data-pending="true"] { background: var(--bg2); color: var(--inkfaint); }
 
-/* ---------- 9. Campaigns list summary strip ---------- */
+/* ---------- 10. Campaigns summary strip ---------- */
 
 .ws-summary-strip {
   display: grid;
-  gap: 0.75rem;
-  margin-top: 1.15rem;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @container (min-width: 44rem) {
   .ws-summary-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-.ws-status-dot {
-  display: inline-block;
-  height: 6px;
-  width: 6px;
-  border-radius: 999px;
-  background: var(--inkghost);
-  flex: none;
-}
-.ws-status-dot[data-status="active"] { background: var(--pos); }
-.ws-status-dot[data-status="analyzing"] { background: var(--gold); }
-.ws-status-dot[data-status="draft"] { background: var(--inkghost); }
+/* ---------- 11. Prospects Nooks dialer-queue styling ---------- */
 
-/* ---------- 10. Mobile bottom bar ---------- */
+.meridian-workspace .prospect-filters {
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  padding: 3px;
+  box-shadow: 0 1px 2px rgba(15, 17, 23, 0.03);
+}
+.meridian-workspace .prospect-filters button {
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--inkmuted);
+  padding: 5px 12px;
+}
+.meridian-workspace .prospect-filters button[aria-pressed="true"] {
+  background: var(--obs);
+  color: #ffffff;
+  box-shadow: 0 2px 8px -2px rgba(12, 13, 18, 0.3);
+}
+
+/* ---------- 12. Mobile bottom bar (obsidian Nooks dock) ---------- */
 
 .ws-mobilebar {
   position: fixed;
-  inset-inline: 0;
-  bottom: 0;
+  inset-inline: 0.5rem;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
   z-index: 40;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  border-top: 1px solid var(--ws-side-line);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  padding: 0.3rem 0.5rem env(safe-area-inset-bottom);
+  border: 1px solid var(--obs-line);
+  border-radius: 9999px;
+  background: rgba(12, 13, 18, 0.94);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px -8px rgba(12, 13, 18, 0.5);
+  padding: 0.3rem 0.45rem;
 }
-@media (min-width: 1024px) {
-  .ws-mobilebar { display: none; }
-}
+@media (min-width: 1024px) { .ws-mobilebar { display: none; } }
 .ws-mobile-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
-  border-radius: 8px;
-  padding: 0.4rem 0.25rem;
-  font-size: 10.5px;
+  border-radius: 9999px;
+  padding: 0.38rem 0.25rem;
+  font-size: 10px;
   font-weight: 500;
-  color: var(--inkfaint);
+  color: var(--obs-muted);
 }
-.ws-mobile-tab[data-active="true"] { color: var(--gold2); font-weight: 600; }
-.ws-mobile-tab[data-active="true"] svg { color: var(--gold); }
+.ws-mobile-tab[data-active="true"] {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-weight: 600;
+}
+.ws-mobile-tab[data-active="true"] svg { color: var(--orchid); }
 
-/* Legacy ink mobile bar remains inert */
 .meridian-workspace .desk-mobilebar { display: none !important; }
 
-/* ---------- 11. Motion ---------- */
+/* ---------- 13. Motion ---------- */
 
 @keyframes ws-fade {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.meridian-workspace .view-enter { animation: ws-fade 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.meridian-workspace .view-enter { animation: ws-fade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .meridian-workspace .workspace-enter,
-.meridian-workspace .workspace-stagger > * { animation: ws-fade 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.meridian-workspace .workspace-stagger > * { animation: ws-fade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .meridian-workspace .view-enter,
   .meridian-workspace .workspace-enter,
   .meridian-workspace .workspace-stagger > * { animation: none; }
-  button.ws-kpi:hover { transform: none; }
+  button.ws-kpi:hover,
+  .nk-obs-link:hover { transform: none; }
 }
