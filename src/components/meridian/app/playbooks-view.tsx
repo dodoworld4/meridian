@@ -49,8 +49,6 @@ export default function PlaybooksView() {
   const [draft, setDraft] = useState({ name: "", brief: "", query: "" });
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("loading");
-  type Headline = { title: string; url: string; older?: boolean };
-  const [headlines, setHeadlines] = useState<Headline[]>([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Match["status"]>("pending");
@@ -68,9 +66,9 @@ export default function PlaybooksView() {
   async function perform(action: string, fields: Record<string, unknown>) {
     setBusy(action);
     setError("");
-    setNotice(""); setHeadlines([]);
+    setNotice("");
     try {
-      const result = await request<{ playbook?: Playbook; found?: number; notice?: string; headlines?: Headline[] }>({ action, ...fields });
+      const result = await request<{ playbook?: Playbook; found?: number }>({ action, ...fields });
       if (result.playbook) {
         setSelected(result.playbook.id);
         setDraft({ name: "", query: "", brief: "" });
@@ -80,8 +78,7 @@ export default function PlaybooksView() {
       setPlaybooks(refreshed.playbooks);
       if (action === "run") {
         setFilter("pending");
-        setHeadlines(result.headlines ?? []);
-        setNotice(result.notice || (result.found ? result.found + " new accounts ready for review." : "No new matching accounts found."));
+        setNotice(result.found ? result.found + " new accounts ready for review." : "No new matching accounts found.");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
@@ -98,7 +95,7 @@ export default function PlaybooksView() {
   const matches = playbook?.matches.filter((match) => match.status === filter) ?? [];
 
   return (
-    <div className="desk-page space-y-4">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Playbooks</h1>
         <p className="mt-2 text-sm text-muted-foreground">Save account research rules and review matches backed by public sources.</p>
@@ -107,7 +104,6 @@ export default function PlaybooksView() {
       <p role="status" className={notice || busy === "loading" ? "text-sm" : "sr-only"}>
         {busy === "loading" ? "Loading playbooks…" : notice}
       </p>
-      {headlines.map(h => <a key={h.url} className="block text-sm underline" href={h.url} target="_blank" rel="noopener noreferrer">{h.older && "Older results · "}{h.title}</a>)}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
         <form onSubmit={save} className="space-y-4 rounded-xl border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -135,7 +131,7 @@ export default function PlaybooksView() {
               <div className="grid min-w-0 gap-2">
                 <Label htmlFor="active-playbook">Saved playbooks</Label>
                 <select id="active-playbook" className="max-w-full rounded-md border bg-background p-2 text-sm" disabled={Boolean(busy)} value={playbook.id}
-                  onChange={(e) => { setSelected(e.target.value); setFilter("pending"); setNotice(""); setHeadlines([]); }}>
+                  onChange={(e) => { setSelected(e.target.value); setFilter("pending"); setNotice(""); }}>
                   {playbooks.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
               </div>
