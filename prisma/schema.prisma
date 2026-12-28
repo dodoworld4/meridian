@@ -73,6 +73,7 @@ model Campaign {
   outreach  Outreach[]
   meetingNotes MeetingNote[]
   bookings  MeetingBooking[]
+  suppressions SuppressionList[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
@@ -107,6 +108,8 @@ model Prospect {
   outcome     String?
   outcomeReason String?
   lastCallResult String?
+  /* Rep-edited call script (JSON). Falls back to the generated script when empty. */
+  scriptJson  String?
   notes       String?
   followUpAt DateTime?
   contactedAt DateTime?
@@ -534,6 +537,7 @@ model Account {
   invites AccountInvite[]
   briefCosts BriefCost[]
   planRequests PlanRequest[]
+  suppressions SuppressionList[]
 }
 
 model AccountInvite {
@@ -701,4 +705,28 @@ model ProviderUsage {
 
   @@id([id, day])
   @@index([day, provider])
+}
+
+/* Suppression list: people or companies that must never be surfaced or
+   contacted again (Do not contact, Wrong number). Checked before any lead
+   is shown as callable, imported, or AI-sourced. */
+model SuppressionList {
+  id         String    @id @default(cuid())
+  accountId  String
+  campaignId String?
+  /* do_not_contact | wrong_number */
+  kind       String    @default("do_not_contact")
+  /* The suppressed identifier (email, phone, LinkedIn URL or domain) */
+  value      String
+  /* email | phone | linkedin | domain */
+  valueKind  String    @default("email")
+  reason     String?
+  createdAt  DateTime  @default(now())
+
+  account  Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@unique([accountId, kind, value])
+  @@index([accountId, value])
+  @@index([campaignId])
 }
