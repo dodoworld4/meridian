@@ -47,7 +47,7 @@ const faqs = [
   },
   {
     q: "Can I work from ChatGPT?",
-    a: "Yes — Meridian connects to ChatGPT so you can pull a brief into your chat and keep working where you already are.",
+    a: "Yes. Meridian connects to ChatGPT so you can pull a brief into your chat and keep working where you already are.",
   },
 ];
 

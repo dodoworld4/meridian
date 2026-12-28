@@ -79,8 +79,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           scheduledFor: new Date(Date.now() + 24 * 3600 * 1000),
         },
       });
-      await logActivity(outreach.prospectId, outreach.campaignId, user.id, "outreach", `Follow-up drafted — two time slots offered (step ${followUp.sequenceStep})`);
-      await logAudit(user.id, AUDIT.REPLY_ACTION, `offer_slots on "${outreach.subject.slice(0, 60)}" — follow-up step ${followUp.sequenceStep} drafted`, req);
+      await logActivity(outreach.prospectId, outreach.campaignId, user.id, "outreach", `Follow-up drafted: two time slots offered (step ${followUp.sequenceStep})`);
+      await logAudit(user.id, AUDIT.REPLY_ACTION, `offer_slots on "${outreach.subject.slice(0, 60)}" (follow-up step ${followUp.sequenceStep} drafted)`, req);
       return NextResponse.json({ ok: true, action, followUp: { id: followUp.id, subject: followUp.subject, sequenceStep: followUp.sequenceStep, status: followUp.status } });
     }
 
@@ -90,14 +90,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         db.outreach.update({ where: { id: outreach.id }, data: { status: "meeting", updatedAt: now } }),
         db.prospect.update({ where: { id: outreach.prospectId }, data: { status: "meeting" } }),
       ]);
-      await logActivity(outreach.prospectId, outreach.campaignId, user.id, "meeting", "Meeting booked from reply — demo calendar simulated");
+      await logActivity(outreach.prospectId, outreach.campaignId, user.id, "meeting", "Meeting booked from reply (demo calendar simulated)");
       await logAudit(user.id, AUDIT.REPLY_ACTION, `book_meeting with ${outreach.prospect.name}`, req);
       return NextResponse.json({ ok: true, action });
     }
 
     /* nurture */
     await db.outreach.update({ where: { id: outreach.id }, data: { status: "nurture" } });
-    await logActivity(outreach.prospectId, outreach.campaignId, user.id, "status", "Reply parked in nurture — revisit in two weeks");
+    await logActivity(outreach.prospectId, outreach.campaignId, user.id, "status", "Reply parked in nurture. Revisit in two weeks");
     await logAudit(user.id, AUDIT.REPLY_ACTION, `nurture "${outreach.subject.slice(0, 60)}"`, req);
     return NextResponse.json({ ok: true, action });
   } catch (err) {
