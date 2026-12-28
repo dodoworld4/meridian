@@ -138,14 +138,13 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
         <VosPageHero eyebrow={label} title={content.title} description={content.description}>
           <Link
             href={primaryCta.href}
-            className="inline-flex h-[52px] items-center rounded-full px-7 text-[16px] font-medium text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-95"
-            style={{ background: accent, boxShadow: `0 1px 2px ${accent}55, 0 12px 30px -8px ${accent}88` }}
+            className="inline-flex h-10 items-center rounded-md bg-[#111318] px-5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#272b35]"
           >
             {primaryCta.label}
           </Link>
           <Link
             href={secondaryCta.href}
-            className="inline-flex h-[52px] items-center rounded-full bg-white px-7 text-[16px] font-medium text-[#0a0a0a] vos-shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_2px_4px_rgba(15,23,42,0.05),0_16px_36px_-12px_rgba(15,23,42,0.18)]"
+            className="inline-flex h-10 items-center rounded-md border border-[#d1d5db] bg-white px-5 text-[13.5px] font-medium text-[#111318] transition-colors hover:bg-[#f9fafb]"
           >
             {secondaryCta.label}
           </Link>
@@ -184,8 +183,8 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
 
         {page === "faq" ? (
           <section id="faq-list" aria-label="Frequently asked questions" className="mx-auto max-w-3xl px-6 py-16 sm:py-20">
-            <div className="vos-shadow-soft overflow-hidden rounded-3xl bg-white">
-              {content.sections.map(([title, body]: readonly [string, string], i) => (
+            <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
+              {content.sections.map(([title, body]: readonly [string, string]) => (
                 <details key={title} className="group border-b border-[#f1f3f6] last:border-0">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-[16px] font-medium text-[#0a0a0a] transition-colors hover:bg-[#f8fafd] sm:px-8 [&::-webkit-details-marker]:hidden">
                     {title}
@@ -203,11 +202,11 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
           </section>
         ) : (
           <section className="mx-auto max-w-6xl px-6 py-16 sm:py-20" aria-label={"About " + label}>
-            <div className="grid gap-5 lg:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-3">
               {content.sections.map(([title, body]: readonly [string, string]) => (
-                <article key={title} className="vos-shadow-soft rounded-3xl bg-white p-7">
-                  <h2 className="text-[19px] font-semibold tracking-tight text-[#0a0a0a]">{title}</h2>
-                  <p className="mt-4 text-[15px] leading-relaxed text-[#4b5563]">{body}</p>
+                <article key={title} className="rounded-xl border border-[#e5e7eb] bg-white p-6">
+                  <h2 className="text-[16.5px] font-semibold tracking-[-0.015em] text-[#111318]">{title}</h2>
+                  <p className="mt-3 text-[14px] leading-relaxed text-[#4b5563]">{body}</p>
                 </article>
               ))}
             </div>
@@ -221,12 +220,12 @@ export default async function ResearchPage({ params }: { params: Promise<{ page:
               <h2 className="text-center text-[clamp(28px,4vw,44px)] font-semibold tracking-[-0.02em] text-[#0a0a0a]">
                 What you work with every day
               </h2>
-              <div className="mt-10 grid gap-5 sm:grid-cols-2">
+              <div className="mt-8 grid gap-4 sm:grid-cols-2">
                 {content.capabilities.map(([title, body]) => (
-                  <article key={title} className="vos-shadow-soft rounded-3xl bg-white p-7">
-                    <span className="inline-block h-1 w-10 rounded-full" style={{ background: accent }} />
-                    <h3 className="mt-4 text-[17px] font-semibold text-[#0a0a0a]">{title}</h3>
-                    <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#4b5563]">{body}</p>
+                  <article key={title} className="rounded-xl border border-[#e5e7eb] bg-white p-6">
+                    <span className="inline-block h-0.5 w-8 rounded-full" style={{ background: accent }} />
+                    <h3 className="mt-3.5 text-[16px] font-semibold text-[#111318]">{title}</h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-[#4b5563]">{body}</p>
                   </article>
                 ))}
               </div>

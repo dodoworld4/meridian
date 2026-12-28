@@ -1,76 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, Menu, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { MeridianMark, MeridianWordmark } from "../logo";
-import { useCompactNav } from "./use-compact-nav";
-
-/*
- * Top menubar modelled on bondapp.io: a transparent bar over the hero
- * that shrinks into a centred glass capsule once the page scrolls.
- * Logo and nav sit on the left, the actions on the right, and the
- * Product / Resources triggers open white panels under the bar.
- */
 
 type NavView = "pricing" | "login" | "signup" | "app";
 
-type MenuItem = { label: string; href: string; description: string };
-type MenuGroup = { id: "product" | "resources"; label: string; items: MenuItem[] };
-
-const menuGroups: MenuGroup[] = [
-  {
-    id: "product",
-    label: "Product",
-    items: [
-      {
-        label: "Overview",
-        href: "/research/product",
-        description: "Decide who to contact next",
-      },
-      {
-        label: "How it works",
-        href: "/research/method",
-        description: "From a buyer brief to a contact list",
-      },
-      {
-        label: "Managed research",
-        href: "/research/managed",
-        description: "Named prospects researched for you",
-      },
-    ],
-  },
-  {
-    id: "resources",
-    label: "Resources",
-    items: [
-      {
-        label: "FAQ",
-        href: "/research/faq",
-        description: "What to expect from the workspace",
-      },
-      {
-        label: "Connect ChatGPT",
-        href: "/connect/chatgpt",
-        description: "Link ChatGPT to your Meridian account",
-      },
-      {
-        label: "Sample workspace",
-        href: "/#/app/prospects",
-        description: "Open the demo workspace",
-      },
-    ],
-  },
+const navLinks = [
+  { label: "Product", href: "/research/product" },
+  { label: "How it works", href: "/research/method" },
+  { label: "Managed research", href: "/research/managed" },
+  { label: "Pricing", href: "/research/pricing" },
+  { label: "FAQ", href: "/research/faq" },
 ];
 
-const pricingLink = { label: "Pricing", href: "/research/pricing" };
-const demoHref = "/contact";
-
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#126FF6] focus-visible:ring-offset-2 focus-visible:ring-offset-white";
-
 export function MeridianMenuBar({
-  tone = "light",
   signedIn = false,
   active,
   onNavigate,
@@ -80,327 +25,136 @@ export function MeridianMenuBar({
   active?: string;
   onNavigate?: (view: NavView) => void;
 }) {
-  const [openMenu, setOpenMenu] = useState<MenuGroup["id"] | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openMobileSection, setOpenMobileSection] = useState<MenuGroup["id"] | null>(null);
-  const scrolled = useCompactNav();
-  const compact = scrolled && !mobileOpen;
-  const desktopNavRef = useRef<HTMLElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
 
-  const ctaLabel = signedIn ? "Open workspace" : "Start free trial";
-
-  /* Close the mobile sheet if the viewport grows past its breakpoint. */
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
-    const apply = () => mq.matches && setMobileOpen(false);
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    const sync = () => { if (mq.matches) setMobileOpen(false); };
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
-  /* Lock body scroll while the mobile sheet is open. */
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [mobileOpen]);
+  const primaryLabel = signedIn ? "Open workspace" : "Start free trial";
 
-  /* Dismiss the desktop dropdown on outside click or Escape. */
-  useEffect(() => {
-    if (!openMenu) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      const panelHadFocus = document
-        .getElementById(`vos-mb-panel-${openMenu}`)
-        ?.contains(document.activeElement);
-      setOpenMenu(null);
-      if (panelHadFocus) {
-        document.getElementById(`vos-mb-trigger-${openMenu}`)?.focus();
-      }
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (!desktopNavRef.current?.contains(event.target as Node)) {
-        setOpenMenu(null);
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [openMenu]);
-
-  /* Close the mobile sheet on Escape. */
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setMobileOpen(false);
-      toggleRef.current?.focus();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen]);
-
-  const closeMobile = () => {
-    setMobileOpen(false);
-    setOpenMobileSection(null);
-  };
-
-  const primaryClass = `vos-mb-cta inline-flex h-9 items-center justify-center text-[14px] ${focusRing}`;
-
-  const primaryAction = onNavigate ? (
+  const primaryButton = onNavigate ? (
     <button
       type="button"
-      onClick={() => {
-        closeMobile();
-        onNavigate(signedIn ? "app" : "signup");
-      }}
-      className={`${primaryClass} cursor-pointer`}
+      onClick={() => { setMobileOpen(false); onNavigate(signedIn ? "app" : "signup"); }}
+      className="inline-flex h-8 cursor-pointer items-center justify-center rounded-md bg-[#111318] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#272b35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]"
     >
-      {ctaLabel}
+      {primaryLabel}
     </button>
   ) : (
     <Link
-      href={signedIn ? "/#/app/prospects" : "/#/signup"}
-      onClick={closeMobile}
-      className={primaryClass}
+      href={signedIn ? "/#/app" : "/#/signup"}
+      onClick={() => setMobileOpen(false)}
+      className="inline-flex h-8 items-center justify-center rounded-md bg-[#111318] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#272b35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]"
     >
-      {ctaLabel}
+      {primaryLabel}
     </Link>
   );
 
-  const loginAction = (className: string) =>
-    onNavigate ? (
-      <button
-        type="button"
-        onClick={() => {
-          closeMobile();
-          onNavigate("login");
-        }}
-        className={`${className} cursor-pointer`}
-      >
-        Log in
-      </button>
-    ) : (
-      <Link href="/#/login" onClick={closeMobile} className={className}>
-        Log in
-      </Link>
-    );
+  const loginLink = onNavigate ? (
+    <button
+      type="button"
+      onClick={() => { setMobileOpen(false); onNavigate("login"); }}
+      className="inline-flex h-8 cursor-pointer items-center rounded-md px-2.5 text-[12.5px] font-medium text-[#4b5563] transition-colors hover:bg-[#f3f4f6] hover:text-[#111318]"
+    >
+      Log in
+    </button>
+  ) : (
+    <Link
+      href="/#/login"
+      onClick={() => setMobileOpen(false)}
+      className="inline-flex h-8 items-center rounded-md px-2.5 text-[12.5px] font-medium text-[#4b5563] transition-colors hover:bg-[#f3f4f6] hover:text-[#111318]"
+    >
+      Log in
+    </Link>
+  );
 
   return (
-    <header
-      className="vos-menubar fixed inset-x-0 top-0 z-50"
-      data-tone={tone}
-      data-compact={compact}
-      data-open={mobileOpen ? "true" : undefined}
-    >
-      <div className="vos-mb-frame relative z-10">
-        <div
-          className={`vos-menubar-inner ${
-            compact ? "backdrop-blur-md backdrop-saturate-150" : ""
-          }`}
-        >
-          <div className="vos-mb-row">
-            <div className="flex min-w-0 items-center gap-6 lg:gap-10">
-              <Link
-                href="/"
-                aria-label="Meridian home"
-                onClick={closeMobile}
-                className={`flex shrink-0 items-center gap-2.5 rounded-md ${focusRing}`}
-              >
-                <MeridianMark size={26} />
-                <MeridianWordmark className="vos-mb-wordmark text-[19px]" />
-              </Link>
+    <header className="sticky top-0 z-50 border-b border-[#e5e7eb] bg-white/92 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-7">
+          <Link
+            href="/"
+            aria-label="Meridian home"
+            onClick={() => setMobileOpen(false)}
+            className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-[#1d4ed8]"
+          >
+            <MeridianMark size={21} />
+            <MeridianWordmark className="text-[16px] font-semibold tracking-[-0.02em] text-[#111318]" />
+          </Link>
 
-              <nav
-                ref={desktopNavRef}
-                aria-label="Main"
-                className="hidden items-center gap-7 text-[14.5px] lg:flex"
-              >
-                {menuGroups.map((group) => {
-                  const open = openMenu === group.id;
-                  const groupActive = group.items.some((item) => item.href === active);
-                  return (
-                    <div key={group.id} className="relative">
-                      <button
-                        type="button"
-                        id={`vos-mb-trigger-${group.id}`}
-                        aria-expanded={open}
-                        aria-controls={`vos-mb-panel-${group.id}`}
-                        data-active={groupActive ? "true" : undefined}
-                        onClick={() => setOpenMenu(open ? null : group.id)}
-                        className={`vos-mb-trigger cursor-pointer rounded-md ${focusRing}`}
-                      >
-                        {group.label}
-                        <ChevronDown
-                          size={14}
-                          strokeWidth={2}
-                          aria-hidden="true"
-                          className={`shrink-0 transition-transform duration-200 ${
-                            open ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                      <div
-                        id={`vos-mb-panel-${group.id}`}
-                        data-open={open}
-                        className="vos-mb-menu"
-                        onBlur={(event) => {
-                          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                            setOpenMenu((current) => (current === group.id ? null : current));
-                          }
-                        }}
-                      >
-                        <ul className="vos-mb-menu-card">
-                          {group.items.map((item) => (
-                            <li key={item.href}>
-                              <Link
-                                href={item.href}
-                                onClick={() => setOpenMenu(null)}
-                                aria-current={active === item.href ? "page" : undefined}
-                                className={`vos-mb-menu-link ${focusRing}`}
-                              >
-                                <span className="vos-mb-menu-title">{item.label}</span>
-                                <span className="vos-mb-menu-desc">{item.description}</span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  );
-                })}
+          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+            {navLinks.map((item) => {
+              const isActive = active === item.href;
+              return (
                 <Link
-                  href={pricingLink.href}
-                  aria-current={active === pricingLink.href ? "page" : undefined}
-                  onClick={() => setOpenMenu(null)}
-                  className={`vos-mb-link rounded-md ${focusRing}`}
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                    isActive
+                      ? "bg-[#f3f4f6] text-[#111318]"
+                      : "text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111318]"
+                  }`}
                 >
-                  {pricingLink.label}
+                  {item.label}
                 </Link>
-              </nav>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              {!compact &&
-                !mobileOpen &&
-                loginAction(`vos-mb-link hidden rounded-md sm:inline-flex ${focusRing}`)}
-
-              {!mobileOpen && (
-                <Link
-                  href={demoHref}
-                  className={`vos-mb-ghost vos-mb-cta hidden items-center justify-center text-[14px] sm:inline-flex ${focusRing}`}
-                >
-                  Book a demo
-                </Link>
-              )}
-
-              {primaryAction}
-
-              <button
-                ref={toggleRef}
-                type="button"
-                onClick={() => {
-                  setMobileOpen((value) => !value);
-                  setOpenMobileSection(null);
-                }}
-                aria-expanded={mobileOpen}
-                aria-controls="vos-mobile-menu"
-                aria-label={mobileOpen ? "Close menu" : "Open menu"}
-                className={`vos-mb-toggle grid size-9 cursor-pointer place-items-center rounded-full lg:hidden ${focusRing}`}
-              >
-                {mobileOpen ? (
-                  <X size={18} aria-hidden="true" />
-                ) : (
-                  <Menu size={18} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
+              );
+            })}
+          </nav>
         </div>
+
+        <div className="hidden items-center gap-2 lg:flex">
+          {!signedIn && loginLink}
+          <Link
+            href="/contact"
+            className="inline-flex h-8 items-center rounded-md border border-[#d1d5db] bg-white px-3 text-[12.5px] font-medium text-[#111318] transition-colors hover:bg-[#f7f7f8]"
+          >
+            Book a demo
+          </Link>
+          {primaryButton}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          className="grid size-9 place-items-center rounded-md border border-[#e5e7eb] text-[#111318] lg:hidden"
+        >
+          {mobileOpen ? <X size={17} /> : <Menu size={17} />}
+        </button>
       </div>
 
-      {/* Rendered after the bar so Tab moves from the toggle straight into the sheet. */}
       {mobileOpen && (
-        <>
-          <button
-            type="button"
-            aria-label="Close menu"
-            tabIndex={-1}
-            onClick={closeMobile}
-            className="fixed inset-0 z-0 cursor-default bg-[#0a0a0a]/30 lg:hidden"
-          />
-          <div id="vos-mobile-menu" className="vos-mobile-sheet lg:hidden">
-            <nav aria-label="Mobile" className="vos-mobile-nav">
-              {menuGroups.map((group) => {
-                const expanded = openMobileSection === group.id;
-                return (
-                  <div key={group.id}>
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-controls={`vos-mobile-${group.id}`}
-                      onClick={() =>
-                        setOpenMobileSection(expanded ? null : group.id)
-                      }
-                      className={`vos-mobile-item cursor-pointer ${focusRing}`}
-                    >
-                      {group.label}
-                      <ChevronDown
-                        size={18}
-                        aria-hidden="true"
-                        className={`shrink-0 transition-transform duration-200 ${
-                          expanded ? "rotate-180" : ""
-                        }`}
-                      />
-                    </button>
-                    {expanded && (
-                      <div id={`vos-mobile-${group.id}`} className="vos-mobile-sub">
-                        {group.items.map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            onClick={closeMobile}
-                            aria-current={active === item.href ? "page" : undefined}
-                            className={`vos-mobile-sub-link ${focusRing}`}
-                          >
-                            <span className="vos-mobile-sub-title">{item.label}</span>
-                            <span className="vos-mobile-sub-desc">{item.description}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+        <div className="border-t border-[#e5e7eb] bg-white px-5 py-4 lg:hidden">
+          <nav aria-label="Mobile" className="flex flex-col gap-1">
+            {navLinks.map((item) => (
               <Link
-                href={pricingLink.href}
-                onClick={closeMobile}
-                aria-current={active === pricingLink.href ? "page" : undefined}
-                className={`vos-mobile-item ${focusRing}`}
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-md px-2.5 py-2 text-[14px] font-medium text-[#111318] hover:bg-[#f3f4f6]"
               >
-                {pricingLink.label}
+                {item.label}
               </Link>
-              {loginAction(`vos-mobile-item ${focusRing}`)}
-              <div className="vos-mobile-actions">
-                {primaryAction}
-                <Link
-                  href={demoHref}
-                  onClick={closeMobile}
-                  className={`vos-mb-ghost vos-mb-cta flex w-full items-center justify-center ${focusRing}`}
-                >
-                  Book a demo
-                </Link>
-              </div>
-            </nav>
-          </div>
-        </>
+            ))}
+            <Link
+              href="/contact"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-md px-2.5 py-2 text-[14px] font-medium text-[#4b5563] hover:bg-[#f3f4f6]"
+            >
+              Book a demo
+            </Link>
+            <div className="mt-3 flex flex-col gap-2 border-t border-[#e5e7eb] pt-3">
+              {!signedIn && loginLink}
+              {primaryButton}
+            </div>
+          </nav>
+        </div>
       )}
     </header>
   );

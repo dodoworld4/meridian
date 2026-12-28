@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MeridianMark, MeridianWordmark } from "../logo";
 
 type NavTarget = "pricing" | "login" | "signup" | "app";
 
@@ -19,18 +20,18 @@ const columns: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
-    title: "Company",
-    links: [
-      { label: "Contact", href: "/contact" },
-      { label: "Security", href: "/security" },
-    ],
-  },
-  {
     title: "Resources",
     links: [
       { label: "FAQ", href: "/research/faq" },
       { label: "Connect ChatGPT", href: "/connect/chatgpt" },
-      { label: "Sample workspace", href: "/#/app/prospects", target: "app" },
+      { label: "Sample workspace", href: "/#/app", target: "app" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "Contact", href: "/contact" },
+      { label: "Security", href: "/security" },
     ],
   },
   {
@@ -45,31 +46,42 @@ const columns: { title: string; links: FooterLink[] }[] = [
 export default function Footer({
   onNavigate,
 }: {
-  onNavigate: (view: NavTarget) => void;
+  onNavigate?: (view: NavTarget) => void;
 }) {
   return (
-    <footer className="overflow-hidden px-6 pt-16">
-      <div className="mx-auto max-w-6xl">
-        <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
+    <footer className="border-t border-[#e5e7eb] bg-[#f7f7f8]">
+      <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+        <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+          <div className="max-w-xs">
+            <Link href="/" className="inline-flex items-center gap-2">
+              <MeridianMark size={19} />
+              <MeridianWordmark className="text-[15px] font-semibold tracking-[-0.02em] text-[#111318]" />
+            </Link>
+            <p className="mt-3 text-[13px] leading-relaxed text-[#6b7280]">
+              Source-linked prospect research, prioritized call queues, and draft-first outbound execution for B2B sales teams.
+            </p>
+          </div>
+
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="font-mono text-[15px] font-medium text-[#0a0a0a]">
+              <h4 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#6b7280]">
                 {col.title}
               </h4>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-3.5 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    {l.target ? (
+                    {l.target && onNavigate ? (
                       <button
+                        type="button"
                         onClick={() => onNavigate(l.target as NavTarget)}
-                        className="cursor-pointer font-mono text-[13.5px] text-[#4b5563] transition-colors hover:text-[#0a0a0a]"
+                        className="cursor-pointer text-[13px] text-[#4b5563] transition-colors hover:text-[#111318]"
                       >
                         {l.label}
                       </button>
                     ) : (
                       <Link
                         href={l.href}
-                        className="font-mono text-[13.5px] text-[#4b5563] transition-colors hover:text-[#0a0a0a]"
+                        className="text-[13px] text-[#4b5563] transition-colors hover:text-[#111318]"
                       >
                         {l.label}
                       </Link>
@@ -81,21 +93,9 @@ export default function Footer({
           ))}
         </div>
 
-        {/* giant watermark wordmark */}
-        <div
-          aria-hidden="true"
-          className="vos-watermark mt-14 text-center font-mono text-[clamp(72px,17vw,260px)] font-medium"
-        >
-          meridian
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f1f3f6] py-6">
-          <p className="font-mono text-[12px] text-[#6b7280]">
-            Copyright © 2026 Meridian. All rights reserved.
-          </p>
-          <p className="font-mono text-[12px] text-[#6b7280]">
-            AI prospect research for outbound sales
-          </p>
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-[#e5e7eb] pt-6 text-[12px] text-[#6b7280]">
+          <p>© 2026 Meridian. All rights reserved.</p>
+          <p className="font-mono text-[11px]">Evidence-backed outbound · No auto-sent emails</p>
         </div>
       </div>
     </footer>

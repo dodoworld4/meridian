@@ -147,129 +147,73 @@ export default function AuthView({
   const isSignup = tab === "signup";
 
   return (
-    <div className="meridian-auth relative flex min-h-screen flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">
-      <div className="bg-noise" aria-hidden />
-
+    <div className="meridian-auth relative flex min-h-screen flex-col bg-[#f7f7f8] lg:grid lg:grid-cols-[1.05fr_1fr]">
       {showPreview ? (
-        <div className="auth-preview relative order-last flex min-w-0 flex-col justify-center overflow-hidden border-everline bg-everbg px-5 py-8 sm:px-10 lg:order-first lg:min-h-screen lg:border-r lg:py-12">
+        <div className="auth-preview relative order-last flex min-w-0 flex-col justify-center overflow-hidden border-[#e5e7eb] bg-white px-5 py-8 sm:px-10 lg:order-first lg:min-h-screen lg:border-r lg:py-12">
           <div className="relative mx-auto w-full max-w-[36rem]">
             <MeridianLogo className="mb-7 max-lg:hidden" />
             <ResearchPreview signedIn={Boolean(onContinuePreview)} onContinue={onContinuePreview ?? (() => document.getElementById(isSignup ? "signup-email" : "login-email")?.focus())} />
           </div>
         </div>
       ) : <>
-      {/* Brand panel for account-only flows */}
-      <div className="relative hidden overflow-hidden border-r border-everline bg-everbg lg:flex lg:flex-col">
-        <div
-          className="pointer-events-none absolute -right-28 -top-36 h-[440px] w-[440px] rounded-full"
-          style={{
-            background: "radial-gradient(closest-side, rgba(139,92,246,0.16), transparent 72%)",
-          }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute -bottom-28 -left-24 h-[420px] w-[480px] rounded-full"
-          style={{
-            background: "radial-gradient(closest-side, rgba(95,47,180,0.45), transparent 72%)",
-          }}
-          aria-hidden
-        />
-        {/* Giant ghost type — outlined for the dark forest panel */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-14 overflow-hidden" aria-hidden>
-          <p className="text-outline-ever select-none whitespace-nowrap text-center font-sans text-[112px] font-semibold uppercase leading-none tracking-[0.02em]">
-            Meridian
-          </p>
-        </div>
+      {/* Brand panel for account-only flows — calm architectural panel */}
+      <div className="relative hidden overflow-hidden border-r border-[#e5e7eb] bg-white lg:flex lg:flex-col">
         <div className="relative z-10 flex flex-1 flex-col justify-between p-10">
-          <MeridianLogo className="[&_svg]:text-gold2 [&_span:last-child]:text-everink" />
+          <MeridianLogo />
           <div className="max-w-md">
-            <motion.p
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="font-mono text-[10px] uppercase tracking-[0.24em] text-evermuted"
-            >
-              WHY TEAMS SWITCH
-            </motion.p>
-            <motion.h2
-              initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-4 text-3xl font-semibold leading-[1.15] tracking-tight text-everink"
-            >
-              Stop researching.{" "}
-              <em className="not-italic text-gold">Start selling.</em>
-            </motion.h2>
-            <ul className="mt-8 space-y-4 text-sm text-evermuted">
+            <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#1d4ed8]">
+              Meridian OS
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.025em] text-[#111318]">
+              Stop researching manually. Start calling with proof.
+            </h2>
+            <ul className="mt-7 space-y-3.5 text-[14px] text-[#4b5563]">
               {[
-                "Your ICP, understood by AI from one paragraph",
-                "Leads sourced from the live web, CSV, Apollo or Lusha",
-                "Every prospect researched, scored and ranked before you dial",
-                "Openers, icebreakers and objections ready for every call",
-              ].map((t, i) => (
-                <motion.li
-                  key={t}
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.5, delay: 0.3 + i * 0.1 }}
-                  className="flex items-start gap-3"
-                >
-                  <span className="mt-0.5 flex size-6 flex-none items-center justify-center rounded-full bg-limesoft">
-                    <Sparkles className="h-3 w-3 text-gold" />
+                "Describe your ICP once — Meridian structures the search plan",
+                "Import CSV, Excel, Apollo or Lusha lists in seconds",
+                "Source-linked briefs verify roles and buying signals",
+                "Work one prioritized call queue with scripts & outcome logging",
+              ].map((t) => (
+                <li key={t} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex size-5 flex-none items-center justify-center rounded border border-[#e5e7eb] bg-[#f7f7f8]">
+                    <Sparkles className="h-3 w-3 text-[#1d4ed8]" />
                   </span>
                   {t}
-                </motion.li>
+                </li>
               ))}
             </ul>
           </div>
-          <div className="flex items-center gap-2 text-xs text-evermuted">
-            <ShieldCheck className="h-4 w-4 flex-none text-gold" />
-            Your data stays yours. Research is never resold.
+          <div className="flex items-center gap-2 text-[12px] text-[#6b7280]">
+            <ShieldCheck className="h-4 w-4 flex-none text-[#047857]" />
+            Your data stays yours. Every claim links to its public source.
           </div>
         </div>
-        <div
-          className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-lime/40 to-transparent"
-          aria-hidden
-        />
       </div>
 
       </>}
 
       {/* Account form */}
-      <div className="auth-entry relative z-10 flex min-w-0 flex-1 flex-col bg-bgbg px-4 py-6 sm:px-10 sm:py-8">
+      <div className="auth-entry relative z-10 flex min-w-0 flex-1 flex-col bg-[#f7f7f8] px-4 py-6 sm:px-10 sm:py-8">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex w-fit items-center gap-2 rounded-md text-sm text-inkmuted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-md text-[13px] font-medium text-[#4b5563] transition-colors hover:text-[#111318] focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to site
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Meridian
         </button>
 
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
-          <div className="card-float rounded-3xl border-line bg-panel p-6 sm:p-8">
+          <div className="rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-[0_1px_2px_rgba(17,19,24,0.04)] sm:p-8">
             <div className="lg:hidden">
               <MeridianLogo />
             </div>
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-6 text-2xl font-semibold tracking-tight text-ink lg:mt-0"
-            >
-              {isSignup ? (
-                <>
-                  Create your <em className="si text-gradient text-[1.05em]">free account</em>
-                </>
-              ) : (
-                <>
-                  Welcome back to <em className="si text-gradient text-[1.05em]">Meridian</em>
-                </>
-              )}
-            </motion.h1>
-            <p className="mt-2 text-sm text-inkmuted">
+            <h1 className="mt-5 text-[22px] font-semibold tracking-[-0.025em] text-[#111318] lg:mt-0">
+              {isSignup ? "Create your workspace" : "Sign in to Meridian"}
+            </h1>
+            <p className="mt-1.5 text-[13.5px] text-[#6b7280]">
               {isSignup
-                ? "Create a workspace to save campaigns and research prospects."
-                : "Sign in to your campaigns, leads and meetings."}
+                ? "Start free with 20 source-linked research briefs."
+                : "Return to your execution queue, campaigns, and briefs."}
             </p>
 
             {/* Plan intent banner — visitor picked a paid plan before signing up */}
@@ -294,7 +238,7 @@ export default function AuthView({
               <button
                 type="button"
                 onClick={continueWithGoogle}
-                className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-line2 bg-panel text-[14.5px] font-medium text-ink transition-all duration-200 hover:border-ink/25 hover:bg-bg2 focus-visible:outline-2 focus-visible:outline-ring active:translate-y-px"
+                className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border border-[#d1d5db] bg-white text-[13.5px] font-medium text-[#111318] transition-colors hover:bg-[#f7f7f8] focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <GoogleG className="h-[18px] w-[18px]" />
                 Continue with Google
