@@ -35,7 +35,7 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ error: "Current password is required." }, { status: 400 });
       }
       if (!verifyPassword(currentPassword, user.passwordHash)) {
-        await logAudit(user.id, AUDIT.PASSWORD_CHANGED, "rejected — wrong current password", req);
+        await logAudit(user.id, AUDIT.PASSWORD_CHANGED, "rejected: wrong current password", req);
         return NextResponse.json({ error: "Current password is incorrect." }, { status: 401 });
       }
     } else if (currentPassword && !verifyPassword(currentPassword, user.passwordHash)) {
