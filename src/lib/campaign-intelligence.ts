@@ -1,11 +1,20 @@
 import { z } from "zod";
 import type { IcpAnalysis } from "./types";
 
-export const outcomes = ["responded", "interested", "meeting_booked", "converted", "follow_up_later", "not_a_fit"] as const;
+/* Call outcomes. The first four are the original email-era set and stay valid;
+   the rest are the call-first outcomes used by Call Mode. Values are additive —
+   no existing row is ever renamed or dropped. */
+export const outcomes = [
+  "responded", "interested", "meeting_booked", "converted", "follow_up_later", "not_a_fit",
+  "not_interested", "wrong_number", "do_not_contact",
+] as const;
 export const outcomeLabels: Record<(typeof outcomes)[number], string> = {
   responded: "Responded", interested: "Interested", meeting_booked: "Meeting booked",
   converted: "Converted", follow_up_later: "Follow up later", not_a_fit: "Not a fit",
+  not_interested: "Not interested", wrong_number: "Wrong number", do_not_contact: "Do not contact",
 };
+/** Outcomes that take a lead out of the callable queue for good. */
+export const OUT_OF_QUEUE_OUTCOMES = ["not_a_fit", "not_interested", "wrong_number", "do_not_contact"] as const;
 export const rejectionReasons = ["Wrong industry", "Wrong size", "Wrong role", "Already a customer", "Other"] as const;
 
 export const sourceLink = z.string().max(1500).url().refine((value) => /^https?:\/\//.test(value));
@@ -99,7 +108,8 @@ export function applyConfirmedBuyer(icp: IcpAnalysis | null, value: unknown): Ic
   };
 }
 
-export const inCallList = (outcome: string | null | undefined) => outcome !== "not_a_fit";
+export const inCallList = (outcome: string | null | undefined) =>
+  !outcome || !(OUT_OF_QUEUE_OUTCOMES as readonly string[]).includes(outcome);
 
 export function recentLeadSignal(value: unknown, now = Date.now()) {
   const signal = signalSchema.safeParse(value).data;

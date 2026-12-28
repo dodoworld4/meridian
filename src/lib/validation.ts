@@ -178,7 +178,8 @@ export const bulkSchema = z.object({
 export const prospectUpdateSchema = z.object({
   email: z.union([z.string().trim().max(160).email(), z.literal("")]).optional(),
   phone: z.string().trim().max(60).optional(),
-  status: z.enum(["new", "researching", "researched", "contacted", "qualified", "archived"]).optional(),
+  /* "meeting" is written when an outcome of meeting_booked is logged. */
+  status: z.enum(["new", "researching", "researched", "contacted", "qualified", "archived", "meeting"]).optional(),
   notes: z.string().max(4000, "Notes are too long (max 4000 characters).").optional(),
   watched: z.boolean().optional(),
   callNote: z.string().max(2000).optional(),

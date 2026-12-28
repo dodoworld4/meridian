@@ -17,6 +17,7 @@ const STATUS_LABELS: Record<string, string> = {
   contacted: "Contacted",
   qualified: "Qualified",
   archived: "Archived",
+  meeting: "Meeting booked",
 };
 
 async function getOwnedProspect(req: NextRequest, id: string) {
