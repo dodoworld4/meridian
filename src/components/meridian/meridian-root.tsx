@@ -26,7 +26,7 @@ type Route =
   | { view: "recovery"; reset: boolean; token: string }
   | { view: "signup"; planIntent: string | null }
   | { view: "checkout"; plan: string | null; cycle: BillingCycle }
-  | { view: "app"; appRoute: AppRoute; campaignId: string | null; prospectId?: string | null; prospectFromToday?: boolean }
+  | { view: "app"; appRoute: AppRoute; campaignId: string | null; prospectId?: string | null; prospectFromToday?: boolean; accountSite?: string | null }
   | { view: "book"; campaignId: string };
 
 function parseHash(hash: string): Route {
@@ -53,6 +53,7 @@ function parseHash(hash: string): Route {
     if (rest === "" || rest === "today" || rest === "overview") return { view: "app", appRoute: "today", campaignId: null };
     if (rest === "insights") return { view: "app", appRoute: "insights", campaignId: null };
     if (rest === "prospects") return { view: "app", appRoute: "prospects", campaignId: null, prospectId: params.get("open"), prospectFromToday: params.get("from") === "today" };
+    if (rest === "accounts" || rest.startsWith("accounts?")) return { view: "app", appRoute: "accounts", campaignId: null, accountSite: params.get("site") };
     if (rest === "campaigns") return { view: "app", appRoute: "campaigns", campaignId: null };
     if (rest === "pilot") return { view: "app", appRoute: "pilot", campaignId: null };
     if (rest === "new") return { view: "app", appRoute: "new", campaignId: null };
@@ -282,6 +283,7 @@ export default function MeridianRoot() {
       campaignId={route.campaignId}
       prospectId={route.prospectId ?? null}
       prospectFromToday={route.prospectFromToday}
+      accountSite={route.accountSite ?? null}
       navigate={navigate}
     />
   );
