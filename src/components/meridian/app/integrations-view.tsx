@@ -310,8 +310,13 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
 
   return (
     <div className="desk-page">
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Integrations</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-inkmuted">Connect your own Apollo or Lusha API key below. Then open a campaign → Add leads → Apollo / Lusha to import. Provider permissions and credits still apply. Importing adds people to your list; run research separately to create their briefs.</p>
+      <div className="desk-page-header">
+        <div>
+          <p className="mono-label">Data &amp; connections</p>
+          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Integrations</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-inkmuted">Connect your own Apollo or Lusha API key below. Then open a campaign → Add leads → Apollo / Lusha to import. Provider permissions and credits still apply. Importing adds people to your list; run research separately to create their briefs.</p>
+        </div>
+      </div>
       <div className="mt-6"><ChatGptMcpCard /></div>
 
       <h2 className="mono-label mt-8">DATA PROVIDERS</h2>

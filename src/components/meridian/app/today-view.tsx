@@ -6,15 +6,18 @@ import {
   BarChart3,
   Brain,
   BrainCircuit,
+  CalendarCheck,
   ChevronRight,
   CornerDownRight,
   Flame,
   ListChecks,
   NotebookPen,
+  PhoneCall,
   Plus,
   Sparkles,
   Target,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner, UsageBar } from "@/components/meridian/app/ui-bits";
@@ -208,19 +211,55 @@ export function TodayView({
         <header className="ws-hero">
           <div className="min-w-0">
             <p className="ws-hero-kicker">
+              <span className="ws-live-dot" aria-hidden="true" />
               {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
+              {activeCampaigns.length > 0 && (
+                <>
+                  <span aria-hidden="true" className="opacity-40">·</span>
+                  <span>{activeCampaigns.length} active campaign{activeCampaigns.length === 1 ? "" : "s"}</span>
+                </>
+              )}
             </p>
             <h1 className="ws-hero-title">
               {greeting}, <span className="desk-voice">{firstName}</span>.
             </h1>
-            <p className="ws-hero-sub">{summaryLine}</p>
+            <p className="ws-hero-sub">
+              {summaryParts.length ? (
+                <>
+                  <span>You have</span>
+                  {hot > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => navigate("#/app/prospects")}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--heat-line)] bg-[var(--heat-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--heat)] transition-colors hover:border-[#f59e0b]"
+                    >
+                      <Flame className="size-3" aria-hidden="true" />
+                      {hot} hot lead{hot === 1 ? "" : "s"}
+                    </button>
+                  )}
+                  {researching > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-goldline bg-goldsoft px-2 py-0.5 text-xs font-semibold text-gold2">
+                      <Spinner className="size-3 text-gold" />
+                      {researching} brief{researching === 1 ? "" : "s"} researching
+                    </span>
+                  ) : researched > 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-inkmuted">
+                      {researched} researched
+                    </span>
+                  ) : null}
+                  <span>ready in your workspace.</span>
+                </>
+              ) : (
+                <span>{summaryLine}</span>
+              )}
+            </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
-              <Plus className="h-4 w-4" /> New campaign
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" className="h-10 rounded-lg border-line2 bg-panel px-3.5 text-[13px] font-semibold text-ink hover:bg-bgbg" onClick={() => navigate("#/app/prospects")}>
+              <ListChecks className="h-4 w-4 text-inkmuted" /> Work the call list
             </Button>
-            <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
-              <ListChecks className="h-4 w-4" /> Work the call list
+            <Button className="h-10 rounded-lg px-4 text-[13px] font-semibold shadow-sm" onClick={() => navigate("#/app/new")}>
+              <Plus className="h-4 w-4" /> New campaign
             </Button>
           </div>
         </header>
@@ -249,7 +288,7 @@ export function TodayView({
             )}
 
             {sampleCampaign && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-goldline bg-goldsoft/60 px-4 py-2.5 text-sm">
                 <span className="text-inkmuted">Sample workspace is loaded — fictional leads with full briefs.</span>
                 <Button variant="ghost" size="sm" disabled={busy === "sample"} onClick={() => void toggleSample("remove")}>
                   {busy === "sample" ? "Removing…" : "Remove sample workspace"}
@@ -257,13 +296,14 @@ export function TodayView({
               </div>
             )}
 
-            {/* KPI strip — the workspace at a glance (renders even when empty) */}
+            {/* KPI strip — clickable drill-down cards */}
             <KpiStrip
               stats={stats}
               fallback={{ prospects: rows.length, researched, contacted: contactedFallback, hot }}
+              navigate={navigate}
             />
 
-            {/* Conversion funnel + campaign performance table (always visible) */}
+            {/* Conversion funnel + campaign performance table (container-responsive, zero clipping) */}
             <div className="ws-dash-band">
               <FunnelCard stats={stats} />
               <CampaignTable campaigns={activeCampaigns} navigate={navigate} />
@@ -272,38 +312,17 @@ export function TodayView({
             <div className="ws-home-grid">
               <div className="min-w-0 space-y-5">
                 <TodayCalls navigate={navigate} prospects={rows} />
-                {stats && <WeeklyActivity days={stats.weekly} />}
                 <ResearchStrip campaigns={activeCampaigns} researching={researching} navigate={navigate} />
                 <SignalsCard signals={signals} navigate={navigate} />
               </div>
 
-              <aside className="min-w-0 space-y-4" aria-label="Plan, tools and overview">
-                {accountUsage && (
-                  <section className="ws-card p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="ws-section-title">Plan</h2>
-                      <span className="ws-plan-chip capitalize">{accountUsage.plan}</span>
-                    </div>
-                    <div className="mt-3">
-                      {accountUsage.plan === "unlimited" ? (
-                        <p className="text-sm text-inkmuted">{accountUsage.briefsUsed} briefs used this month · Unlimited</p>
-                      ) : (
-                        <UsageBar label="Briefs" used={accountUsage.briefsUsed} limit={accountUsage.briefLimit} countLabel="briefs used this month" />
-                      )}
-                    </div>
-                    {!accountUsage.active && (
-                      <p className="mt-2 text-[11px] text-warning">Plan expired — existing data is still available.</p>
-                    )}
-                    {!user.accountRole?.startsWith("MEMBER") && (
-                      <Button variant="ghost" size="sm" className="mt-2 -ml-2 text-inkmuted" onClick={() => navigate("#/pricing")}>
-                        View plans <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </section>
-                )}
+              <aside className="min-w-0 space-y-4" aria-label="Activity, campaigns and tools">
+                {stats && <WeeklyActivity days={stats.weekly} />}
 
-                <section className="ws-card p-3">
-                  <h2 className="ws-section-title px-2 pt-1.5 pb-1">Intelligence &amp; tools</h2>
+                <CampaignHealth campaigns={activeCampaigns} navigate={navigate} />
+
+                <section className="ws-card p-2.5">
+                  <h2 className="ws-section-title px-2 pt-1.5 pb-1">Intelligence tools</h2>
                   <nav aria-label="Intelligence and tools" className="mt-1 space-y-0.5">
                     <RailLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-4 w-4" />} label="Command Center" hint="Next best action" />
                     <RailLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-4 w-4" />} label="Insights" hint="Pipeline & usage" />
@@ -312,8 +331,6 @@ export function TodayView({
                     <RailLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-4 w-4" />} label="Sales Memory" hint="What worked" />
                   </nav>
                 </section>
-
-                <CampaignHealth campaigns={activeCampaigns} navigate={navigate} />
               </aside>
             </div>
           </>
@@ -324,15 +341,17 @@ export function TodayView({
 }
 
 /* ------------------------------------------------------------------ */
-/* KPI strip — label, big number, sub-line with a color-coded rate     */
+/* KPI strip — icon well, big tabular number, rate chip, drill-down    */
 /* ------------------------------------------------------------------ */
 
 function KpiStrip({
   stats,
   fallback,
+  navigate,
 }: {
   stats: StatsDto | null;
   fallback: { prospects: number; researched: number; contacted: number; hot: number };
+  navigate: Navigate;
 }) {
   const prospects = stats?.prospects ?? fallback.prospects;
   const researched = stats?.researched ?? fallback.researched;
@@ -344,11 +363,47 @@ function KpiStrip({
 
   return (
     <div className="ws-kpi-strip" role="list" aria-label="Workspace key metrics">
-      <Kpi label="Prospects" value={prospects} sub="sourced in this workspace" />
-      <Kpi label="Researched" value={researched} sub="AI briefs generated" rate={researchRate} />
-      <Kpi label="Hot leads" value={hot} accent sub="priority 85+ · call these first" />
-      <Kpi label="Contacted" value={contacted} sub="of researched briefs" rate={contactRate} />
-      <Kpi label="Meetings" value={meetings} sub="booked from qualified" />
+      <Kpi
+        label="Prospects"
+        value={prospects}
+        sub="sourced in workspace"
+        icon={<Users className="size-3.5" aria-hidden="true" />}
+        onClick={() => navigate("#/app/prospects")}
+      />
+      <Kpi
+        label="Researched"
+        value={researched}
+        sub="AI briefs generated"
+        rate={researchRate}
+        tone="cobalt"
+        icon={<Sparkles className="size-3.5" aria-hidden="true" />}
+        onClick={() => navigate("#/app/prospects")}
+      />
+      <Kpi
+        label="Hot leads"
+        value={hot}
+        accent
+        tone="heat"
+        sub="score 85+ · call first"
+        icon={<Flame className="size-3.5" aria-hidden="true" />}
+        onClick={() => navigate("#/app/prospects")}
+      />
+      <Kpi
+        label="Contacted"
+        value={contacted}
+        sub="of researched briefs"
+        rate={contactRate}
+        icon={<PhoneCall className="size-3.5" aria-hidden="true" />}
+        onClick={() => navigate("#/app/crm")}
+      />
+      <Kpi
+        label="Meetings"
+        value={meetings}
+        tone="pos"
+        sub="booked from qualified"
+        icon={<CalendarCheck className="size-3.5" aria-hidden="true" />}
+        onClick={() => navigate("#/app/insights")}
+      />
     </div>
   );
 }
@@ -359,30 +414,44 @@ function Kpi({
   sub,
   accent,
   rate,
+  tone,
+  icon,
+  onClick,
 }: {
   label: string;
   value: number;
   sub: string;
   accent?: boolean;
   rate?: Rate;
+  tone?: "cobalt" | "heat" | "pos";
+  icon: React.ReactNode;
+  onClick: () => void;
 }) {
   return (
-    <section role="listitem" className="ws-kpi">
-      <p className="ws-kpi-label">{label}</p>
-      <p className={cn("ws-kpi-value")} data-accent={accent ? "true" : undefined}>
-        {value}
-      </p>
-      <p className="ws-kpi-sub">
-        {sub}
+    <button
+      type="button"
+      role="listitem"
+      onClick={onClick}
+      className="ws-kpi focus-visible:outline-2 focus-visible:outline-ring"
+      data-tone={tone}
+    >
+      <div className="ws-kpi-top">
+        <span className="ws-kpi-label">{label}</span>
+        <span className="ws-kpi-icon">{icon}</span>
+      </div>
+      <div className="ws-kpi-value-row">
+        <span className="ws-kpi-value" data-accent={accent ? "true" : undefined}>
+          {value.toLocaleString()}
+        </span>
         {rate && <RateChip rate={rate} />}
-      </p>
-    </section>
+      </div>
+      <span className="ws-kpi-sub">{sub}</span>
+    </button>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Conversion funnel — Sourced → Researched → Contacted → Qualified    */
-/* → Meetings, with stage-to-stage conversion, Nooks-style.            */
+/* Conversion funnel — clean stepped cobalt→emerald bars               */
 /* ------------------------------------------------------------------ */
 
 function FunnelCard({ stats }: { stats: StatsDto | null }) {
@@ -390,21 +459,21 @@ function FunnelCard({ stats }: { stats: StatsDto | null }) {
   const base = funnel[0]?.value || 0;
 
   return (
-    <section className="ws-card" aria-labelledby="funnel-heading">
+    <section className="ws-card flex flex-col" aria-labelledby="funnel-heading">
       <header className="ws-card-head">
         <div className="min-w-0">
           <h2 id="funnel-heading" className="inline-flex items-center gap-2 ws-section-title">
             <TrendingUp className="size-4 text-gold" aria-hidden="true" /> Conversion funnel
           </h2>
-          <p className="mt-0.5 text-xs text-inkfaint">How sourcing turns into booked meetings.</p>
+          <p className="mt-0.5 text-xs text-inkfaint">Sourcing to booked meetings.</p>
         </div>
       </header>
-      <div className="divide-y divide-line py-1">
+      <div className="ws-funnel-list flex-1 divide-y divide-line/60">
         {funnel.length === 0
           ? [0, 1, 2, 3, 4].map((row) => (
               <div key={row} className="ws-funnel-row" aria-hidden="true">
                 <div className="min-w-0">
-                  <div className="h-3 w-24 rounded bg-ink/10" />
+                  <div className="h-3 w-20 rounded bg-ink/10" />
                   <div className="ws-funnel-barwrap mt-2"><div className="h-full w-1/3 rounded-full bg-ink/10" /></div>
                 </div>
                 <span className="ws-funnel-count text-inkghost">–</span>
@@ -413,24 +482,24 @@ function FunnelCard({ stats }: { stats: StatsDto | null }) {
           : funnel.map((stage, i) => {
               const prev = i === 0 ? null : funnel[i - 1].value;
               const conv = i > 0 && prev !== null && prev > 0 ? Math.round((stage.value / prev) * 100) : null;
-              const width = base > 0 ? Math.min((stage.value / base) * 100, 100) : 0;
+              const width = base > 0 ? (stage.value > 0 ? Math.max(Math.min((stage.value / base) * 100, 100), 3) : 0) : 0;
               return (
                 <div key={stage.stage} className="ws-funnel-row">
                   <div className="min-w-0">
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="ws-funnel-stage">{stage.stage}</span>
                       {conv !== null && (
                         <span className="ws-conv-chip">
-                          <CornerDownRight className="size-3" aria-hidden="true" />
+                          <CornerDownRight className="size-2.5" aria-hidden="true" />
                           {conv}%
                         </span>
                       )}
                     </div>
-                    <div className="ws-funnel-barwrap mt-1.5" role="img" aria-label={`${stage.stage}: ${stage.value}`}>
+                    <div className="ws-funnel-barwrap mt-2" role="img" aria-label={`${stage.stage}: ${stage.value}`}>
                       <div className="ws-funnel-bar" data-depth={i} style={{ width: `${width}%` }} />
                     </div>
                   </div>
-                  <span className="ws-funnel-count tabular-nums">{stage.value}</span>
+                  <span className="ws-funnel-count">{stage.value.toLocaleString()}</span>
                 </div>
               );
             })}
@@ -440,18 +509,18 @@ function FunnelCard({ stats }: { stats: StatsDto | null }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Campaign performance table — one row per campaign, color-coded      */
-/* rates like the Nooks team stats table.                              */
+/* Campaign performance table — compact 6-column layout that never     */
+/* clips headers on standard laptop viewports.                         */
 /* ------------------------------------------------------------------ */
 
 function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[]; navigate: Navigate }) {
   if (campaigns.length === 0) {
     return (
-      <section className="ws-card flex flex-col items-start justify-center gap-2 p-6" aria-labelledby="perf-heading">
+      <section className="ws-card flex flex-col items-start justify-center gap-2.5 p-6" aria-labelledby="perf-heading">
         <h2 id="perf-heading" className="inline-flex items-center gap-2 ws-section-title">
           <BarChart3 className="size-4 text-gold" aria-hidden="true" /> Performance by campaign
         </h2>
-        <p className="text-sm text-inkmuted">
+        <p className="max-w-md text-sm text-inkmuted">
           No campaigns yet — research and contact rates fill in here as soon as you source your first prospects.
         </p>
         <Button size="sm" className="mt-1" onClick={() => navigate("#/app/new")}>
@@ -475,35 +544,35 @@ function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[
   const totalContactRate = rateOf(total.contacted, total.researched, 25, 10);
 
   return (
-    <section className="ws-card" aria-labelledby="perf-heading">
+    <section className="ws-card flex flex-col" aria-labelledby="perf-heading">
       <header className="ws-card-head">
         <div className="min-w-0">
           <h2 id="perf-heading" className="inline-flex items-center gap-2 ws-section-title">
             <BarChart3 className="size-4 text-gold" aria-hidden="true" /> Performance by campaign
           </h2>
-          <p className="mt-0.5 text-xs text-inkfaint">Research and outreach progress, worst rates flagged red.</p>
+          <p className="mt-0.5 text-xs text-inkfaint">Research &amp; outreach rates across your active campaigns.</p>
         </div>
-        <Button variant="ghost" size="sm" className="min-h-9" onClick={() => navigate("#/app/campaigns")}>
-          View all
+        <Button variant="ghost" size="sm" className="h-8 gap-1 px-2.5 text-xs font-semibold text-gold2 hover:bg-goldsoft" onClick={() => navigate("#/app/campaigns")}>
+          View all <ChevronRight className="size-3.5" aria-hidden="true" />
         </Button>
       </header>
-      <div className="ws-table-scroll">
+      <div className="ws-table-scroll flex-1">
         <table className="ws-table">
           <thead>
             <tr>
               <th scope="col">Campaign</th>
-              <th scope="col">Prospects</th>
+              <th scope="col">Leads</th>
               <th scope="col">Researched</th>
               <th scope="col">Contacted</th>
-              <th scope="col">Contact rate</th>
               <th scope="col">Hot</th>
-              <th scope="col">Avg score</th>
+              <th scope="col">Score</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((campaign) => {
               const researchRate = rateOf(campaign.researched, campaign.prospectCount, 80, 40);
               const contactRate = rateOf(campaign.contacted, campaign.researched, 25, 10);
+              const pct = campaign.prospectCount > 0 ? Math.min(Math.round((campaign.researched / campaign.prospectCount) * 100), 100) : 0;
               return (
                 <tr key={campaign.id}>
                   <td>
@@ -513,33 +582,56 @@ function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[
                       className="ws-table-campaign focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                       title={campaign.name}
                     >
-                      {campaign.name}
+                      <span className="line-clamp-1">{campaign.name}</span>
+                      <span className="ws-table-sub">
+                        <span className="ws-status-dot" data-status={campaign.status} aria-hidden="true" />
+                        <span className="ws-table-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+                        <span className="font-mono text-[10px]">{pct}%</span>
+                      </span>
                     </button>
                   </td>
-                  <td>{campaign.prospectCount}</td>
+                  <td className="font-medium text-ink">{campaign.prospectCount}</td>
                   <td>
-                    {campaign.researched} <RateChip rate={researchRate} />
+                    <span className="ws-cell-stack">
+                      <span>{campaign.researched}</span>
+                      <RateChip rate={researchRate} />
+                    </span>
                   </td>
-                  <td>{campaign.contacted}</td>
-                  <td><RateChip rate={contactRate} /></td>
-                  <td className={campaign.hot > 0 ? "text-[var(--heat)]" : undefined}>
-                    {campaign.hot > 0 && <Flame className="mr-1 inline size-3.5" aria-hidden="true" />}
-                    {campaign.hot}
+                  <td>
+                    <span className="ws-cell-stack">
+                      <span>{campaign.contacted}</span>
+                      <RateChip rate={contactRate} />
+                    </span>
                   </td>
-                  <td>{Math.round(campaign.avgScore)}</td>
+                  <td className={campaign.hot > 0 ? "font-semibold text-[var(--heat)]" : "text-inkghost"}>
+                    {campaign.hot > 0 ? (
+                      <span className="inline-flex items-center justify-end gap-0.5">
+                        <Flame className="size-3" aria-hidden="true" />
+                        {campaign.hot}
+                      </span>
+                    ) : "0"}
+                  </td>
+                  <td className="font-medium text-ink">{Math.round(campaign.avgScore) || "—"}</td>
                 </tr>
               );
             })}
             <tr className="is-total">
-              <td>All campaigns</td>
+              <td>All campaigns ({rows.length})</td>
               <td>{total.prospects}</td>
               <td>
-                {total.researched} <RateChip rate={totalResearchRate} />
+                <span className="ws-cell-stack">
+                  <span>{total.researched}</span>
+                  <RateChip rate={totalResearchRate} />
+                </span>
               </td>
-              <td>{total.contacted}</td>
-              <td><RateChip rate={totalContactRate} /></td>
-              <td>{total.hot}</td>
-              <td>{rows.length ? Math.round(total.scoreSum / rows.length) : 0}</td>
+              <td>
+                <span className="ws-cell-stack">
+                  <span>{total.contacted}</span>
+                  <RateChip rate={totalContactRate} />
+                </span>
+              </td>
+              <td className={total.hot > 0 ? "text-[var(--heat)]" : undefined}>{total.hot}</td>
+              <td>{rows.length ? Math.round(total.scoreSum / rows.length) : "—"}</td>
             </tr>
           </tbody>
         </table>
@@ -784,14 +876,16 @@ function RailLink({
     <button
       type="button"
       onClick={() => navigate(target)}
-      className="ws-rail-link focus-visible:outline-2 focus-visible:outline-ring"
+      className="ws-rail-link group focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span className="ws-nav-icon">{icon}</span>
+      <span className="grid size-7 flex-none place-items-center rounded-lg border border-line bg-bgbg text-inkmuted transition-colors group-hover:border-goldline group-hover:bg-goldsoft group-hover:text-gold">
+        {icon}
+      </span>
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate">{label}</span>
         <span className="block truncate text-[10.5px] font-normal text-inkfaint">{hint}</span>
       </span>
-      <ChevronRight className="size-3.5 flex-none text-inkfaint" aria-hidden="true" />
+      <ChevronRight className="size-3.5 flex-none text-inkghost transition-transform group-hover:translate-x-0.5 group-hover:text-inkmuted" aria-hidden="true" />
     </button>
   );
 }
@@ -823,13 +917,13 @@ export function InsightsView({ navigate }: { navigate: (hash: string) => void })
 
   return (
     <div className="desk-page">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="desk-page-header">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-gold">Insights</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Pipeline and usage</h1>
+          <p className="mono-label">Insights</p>
+          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Pipeline and usage</h1>
           <p className="mt-1 text-sm text-inkmuted">Your funnel, priority spread, weekly activity and brief usage.</p>
         </div>
-        <Button variant="outline" className="bg-panel" onClick={() => navigate("#/app")}>
+        <Button variant="outline" className="h-9 rounded-lg border-line2 bg-panel text-xs font-semibold" onClick={() => navigate("#/app")}>
           Back to Home
         </Button>
       </header>

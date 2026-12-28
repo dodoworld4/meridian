@@ -143,7 +143,7 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
               <span className="truncate">{c.name}</span>
               <span className="ml-auto flex items-center gap-2 text-[10px] font-mono text-inkfaint">
                 {c.hot > 0 && (
-                  <span className="inline-flex items-center gap-1 text-gold">
+                  <span className="inline-flex items-center gap-1 text-[var(--heat)]">
                     <Flame className="h-3 w-3" /> {c.hot}
                   </span>
                 )}
@@ -158,8 +158,8 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
             <CommandSeparator />
             <CommandGroup heading="Actions" className={GROUP_CLS}>
               {hotLeads > 0 && (
-                <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/campaigns")}>
-                  <Flame className="h-4 w-4 text-gold" /> Work your {hotLeads} hot lead{hotLeads === 1 ? "" : "s"}
+                <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/prospects")}>
+                  <Flame className="h-4 w-4 text-[var(--heat)]" /> Work your {hotLeads} hot lead{hotLeads === 1 ? "" : "s"}
                 </CommandItem>
               )}
               <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/campaigns")}>

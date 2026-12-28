@@ -48,35 +48,42 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
   const totalRows = due.length + sections[1].rows.length;
 
   return (
-    <section aria-labelledby="today-queue-heading">
-      <header className="flex flex-wrap items-center justify-between gap-2">
+    <section aria-labelledby="today-queue-heading" className="ws-card">
+      <header className="ws-card-head">
         <div>
-          <h2 id="today-queue-heading" className="ws-section-title text-lg">Call list</h2>
-          <p className="mt-1 text-sm text-inkmuted">Follow up on commitments, then work your ready briefs.</p>
+          <h2 id="today-queue-heading" className="inline-flex items-center gap-2 ws-section-title">
+            Call list
+            {totalRows > 0 && (
+              <span className="rounded-full border border-line bg-bgbg px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-inkmuted">
+                {totalRows}
+              </span>
+            )}
+          </h2>
+          <p className="mt-0.5 text-xs text-inkfaint">Follow up on commitments, then work your ready briefs.</p>
         </div>
         <button type="button" aria-label="Refresh outreach queue" onClick={() => { setError(""); setVersion((value) => value + 1); }}
-          className="grid size-10 place-items-center rounded-lg border border-line bg-panel text-inkmuted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
-          <RefreshCw className="size-4" aria-hidden="true" />
+          className="grid size-8 place-items-center rounded-lg border border-line bg-panel text-inkmuted transition-colors hover:border-line2 hover:bg-bgbg hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
+          <RefreshCw className="size-3.5" aria-hidden="true" />
         </button>
       </header>
-      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-      {!queue && !error && <p role="status" className="mt-3 text-sm text-inkmuted">Loading follow-ups…</p>}
+      {error && <p role="alert" className="border-b border-line px-4 py-2.5 text-sm text-destructive">{error}</p>}
+      {!queue && !error && <p role="status" className="px-4 py-6 text-sm text-inkmuted">Loading follow-ups…</p>}
 
-      <div className="ws-card mt-4">
+      <div>
         {queue && totalRows === 0 ? (
-          <div className="px-5 py-8 text-center">
-            <p className="text-sm font-medium text-ink">Nothing to call right now.</p>
-            <p className="mt-1 text-sm text-inkmuted">Researched leads appear here the moment their briefs are ready.</p>
+          <div className="px-5 py-9 text-center">
+            <p className="text-sm font-semibold text-ink">Nothing to call right now.</p>
+            <p className="mt-1 text-xs text-inkmuted">Researched leads appear here the moment their briefs are ready.</p>
             <button type="button" onClick={() => navigate("#/app/prospects")}
-              className="mt-3 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+              className="mt-3 inline-flex h-8 items-center gap-1 rounded-lg border border-line2 bg-panel px-3 text-xs font-semibold text-gold2 hover:bg-goldsoft focus-visible:outline-2 focus-visible:outline-ring">
               {queue.pending ? `${queue.pending} lead${queue.pending === 1 ? "" : "s"} need research · View prospects` : "View all prospects"}
-              <ChevronRight className="size-4" aria-hidden="true" />
+              <ChevronRight className="size-3.5" aria-hidden="true" />
             </button>
           </div>
         ) : (
           sections.map(({ title, rows }) => rows.length === 0 ? null : (
             <section key={title} aria-label={title} className="border-t border-line first:border-t-0">
-              <h3 className="border-b border-line bg-bg2 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-inkmuted sm:px-5">{title}</h3>
+              <h3 className="border-b border-line bg-[#f8f9fb] px-4 py-2 font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-inkfaint sm:px-5">{title}</h3>
               <ul className="divide-y divide-line">
                 {rows.map((row, index) => {
                   const signal = ranked.get(row.id)?.recentSignal;
@@ -103,7 +110,7 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
                             </span>
                           )}
                           <ScoreChip score={row.score} />
-                          <ChevronRight className="size-4 shrink-0 text-inkfaint transition-colors group-hover:text-ink" aria-hidden="true" />
+                          <ChevronRight className="size-4 shrink-0 text-inkghost transition-all group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden="true" />
                         </span>
                       </button>
                     </li>
@@ -115,10 +122,12 @@ export function TodayCalls({ navigate, prospects }: { navigate: (hash: string) =
         )}
       </div>
       {totalRows > 0 && (
-        <button type="button" onClick={() => navigate("#/app/prospects")} className="mt-2 inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-sm font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
-          {queue?.pending ? `${queue.pending} need research · View prospects` : "View all prospects"}
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </button>
+        <footer className="border-t border-line bg-[#f8f9fb] px-4 py-2.5 sm:px-5">
+          <button type="button" onClick={() => navigate("#/app/prospects")} className="inline-flex items-center gap-1 text-xs font-semibold text-gold2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+            {queue?.pending ? `${queue.pending} need research · View all prospects` : "View all prospects"}
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </button>
+        </footer>
       )}
     </section>
   );

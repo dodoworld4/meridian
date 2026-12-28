@@ -23,9 +23,12 @@ import {
   History,
   Users,
   Brain,
+  BrainCircuit,
   BarChart3,
   Home,
   Gauge,
+  NotebookPen,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -119,20 +122,24 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /* Workspace v4 IA: four zones. Deep tools (Command Center, Playbooks, CRM
-     & Analytics, Sales Memory, Insights) are reachable from the Home rail
-     and the command palette; their routes keep working unchanged. */
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "Workspace" | "More" }[] = [
+  /* Workspace v5 IA: full workspace directly reachable in 1 click across
+     three clear groups (Work, Intelligence, Workspace). */
+  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "Intelligence" | "Workspace" }[] = [
     { key: "today", label: "Home", icon: <Home className="h-4 w-4" />, target: "#/app", group: "Work" },
     { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Work" },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Work" },
+    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", group: "Intelligence" },
+    { key: "insights", label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Intelligence" },
+    { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
+    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", group: "Intelligence" },
+    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", group: "Intelligence" },
     { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "Workspace" },
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "Workspace" },
     ...(user.pilot
-      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "More" as const }]
+      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Workspace" as const }]
       : []),
   ];
-  const NAV_GROUPS = ["Work", "Workspace", "More"] as const;
+  const NAV_GROUPS = ["Work", "Intelligence", "Workspace"] as const;
   const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
@@ -143,9 +150,9 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   }, [isMember, route, navigate]);
 
   const sidebar = (
-    <div className="ws-side flex min-h-full flex-col">
+    <div className="ws-side flex h-full flex-col">
       {/* workspace switcher */}
-      <div className="px-3.5 pt-4">
+      <div className="flex-none px-3 pt-3.5 pb-2">
         <button
           type="button"
           onClick={() => {
@@ -155,29 +162,18 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           className="ws-switch focus-visible:outline-2 focus-visible:outline-ring"
           aria-label="Go to Home"
         >
-          <MeridianMark size={20} />
+          <span className="ws-switch-mark">
+            <MeridianMark size={18} />
+          </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-semibold leading-tight text-ink">Meridian</span>
+            <span className="block truncate text-[13px] font-semibold leading-tight text-ink">Meridian</span>
             <span className="block truncate text-[11px] leading-tight text-inkfaint">{user.company || "Workspace"}</span>
           </span>
-          <ChevronDown className="h-3.5 w-3.5 flex-none text-inkfaint" />
+          <ChevronDown className="h-3.5 w-3.5 flex-none text-inkghost" />
         </button>
       </div>
 
-      {/* search */}
-      <div className="px-3.5 pt-2.5">
-        <button
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          className="ws-search focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Search className="h-3.5 w-3.5" />
-          Search workspace
-          <kbd>⌘K</kbd>
-        </button>
-      </div>
-
-      <nav className="flex-1 px-3 pb-4" aria-label="Application navigation">
+      <nav className="ws-side-scroll px-3 pb-3" aria-label="Application navigation">
         {NAV_GROUPS.map((group) => {
           const items = navItems.filter(
             (item) => item.group === group && (!isMember || memberAllowedKeys.includes(item.key)),
@@ -185,7 +181,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           if (items.length === 0) return null;
           return (
             <div key={group}>
-              <p className="ws-nav-group">{group === "Work" ? "Work" : group === "Workspace" ? "Workspace" : "More"}</p>
+              <p className="ws-nav-group">{group}</p>
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const active =
@@ -204,7 +200,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                       aria-current={active ? "page" : undefined}
                     >
                       <span className="ws-nav-icon">{item.icon}</span>
-                      {item.label}
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
@@ -213,30 +209,40 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           );
         })}
         {canSeeOwnerDashboard(user) && (
-          <a href="/owner" className="ws-nav-item mt-1 focus-visible:outline-2 focus-visible:outline-ring">
-            <span className="ws-nav-icon"><ShieldCheck className="h-4 w-4" aria-hidden /></span> Owner Dashboard
+          <a href="/owner" className="ws-nav-item mt-0.5 focus-visible:outline-2 focus-visible:outline-ring">
+            <span className="ws-nav-icon"><ShieldCheck className="h-4 w-4" aria-hidden /></span>
+            <span className="truncate">Owner Dashboard</span>
           </a>
         )}
       </nav>
 
       {/* plan usage */}
-      <div className="px-3 pb-3">
+      <div className="flex-none px-3 pb-2.5">
         <div className="ws-plan">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-inkmuted">Current plan</p>
+            <p className="text-[11px] font-semibold text-inkmuted">Plan usage</p>
             <span className="ws-plan-chip capitalize">
               {accountUsage?.plan || "Trial"}
             </span>
           </div>
-          <div className="mt-3 space-y-2.5">
-            <UsageBar label="Briefs" used={accountUsage?.briefsUsed ?? 0} limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20} countLabel="briefs this month" />
-            <UsageBar label="Active campaigns" used={accountUsage?.activeCampaigns ?? 0} limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1} />
+          <div className="mt-2.5 space-y-2.5">
+            <UsageBar
+              label="Briefs"
+              used={accountUsage?.briefsUsed ?? 0}
+              limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20}
+              countLabel="this month"
+            />
+            <UsageBar
+              label="Campaigns"
+              used={accountUsage?.activeCampaigns ?? 0}
+              limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1}
+            />
           </div>
           {accountUsage && !accountUsage.active && (
             <p className="mt-2 text-[11px] text-warning">Plan expired — existing data is still available.</p>
           )}
           {!isMember && (
-            <Button size="sm" className="mt-3 w-full rounded-lg" onClick={() => navigate("#/pricing")}>
+            <Button size="sm" variant="outline" className="mt-2.5 h-8 w-full rounded-lg border-line2 bg-panel text-xs font-semibold text-ink hover:bg-bgbg" onClick={() => navigate("#/pricing")}>
               Manage plan <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           )}
@@ -244,20 +250,21 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
       </div>
 
       {/* user card */}
-      <div className="border-t border-line px-3 py-3">
+      <div className="flex-none border-t border-line px-3 py-2.5">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-goldsoft text-[11px] font-semibold text-gold2">
+          <span className="grid h-8 w-8 flex-none place-items-center rounded-full border border-goldline bg-goldsoft text-[11px] font-semibold text-gold2">
             {initialsOf(user.name || user.email)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-medium text-ink">{user.name || "Your account"}</span>
-            <span className="block truncate text-[10.5px] text-inkfaint">{user.email}</span>
+            <span className="block truncate text-[12.5px] font-semibold leading-tight text-ink">{user.name || "Your account"}</span>
+            <span className="block truncate text-[10.5px] leading-tight text-inkfaint">{user.email}</span>
           </span>
           <button
             type="button"
             onClick={onLogout}
             aria-label="Log out"
-            className="grid h-8 w-8 flex-none place-items-center rounded-lg text-inkmuted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            title="Log out"
+            className="grid h-8 w-8 flex-none place-items-center rounded-lg text-inkfaint transition-colors hover:bg-bg2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>
@@ -268,8 +275,8 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 
   return (
     <div className="meridian-app meridian-workspace flex min-h-dvh bg-bgbg">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-[248px] flex-none border-r border-line bg-white lg:block">
+      {/* Desktop sidebar — sticky full-viewport height */}
+      <aside className="hidden w-[244px] flex-none border-r border-line bg-white lg:sticky lg:top-0 lg:block lg:h-dvh">
         {sidebar}
       </aside>
 
@@ -281,12 +288,12 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
               <MeridianLogo markOnly size={22} />
               <span className="truncate text-sm font-semibold text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
             </div>
-            <Button variant="ghost" size="icon" className="size-11" onClick={() => setPaletteOpen(true)} aria-label="Search workspace">
+            <Button variant="ghost" size="icon" className="size-10" onClick={() => setPaletteOpen(true)} aria-label="Search workspace">
               <Search className="size-4" />
             </Button>
           </header>
         )}
-        {/* Desktop top bar — breadcrumb, global search, usage, account */}
+        {/* Desktop top bar — breadcrumb, single global search, concise usage pill, quick action, account */}
         <header className="ws-topbar px-5 xl:px-7 max-lg:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -296,49 +303,51 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             >
               Workspace
             </button>
-            <span aria-hidden className="text-inkfaint opacity-50">/</span>
+            <span aria-hidden className="text-inkghost">/</span>
             <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
           </div>
-          <div className="flex flex-none items-center gap-2">
+          <div className="flex flex-1 justify-center px-4">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="flex h-8 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-[12.5px] text-inkfaint transition-colors hover:border-line2 hover:text-inkmuted focus-visible:outline-2 focus-visible:outline-ring"
+              className="ws-topbar-search focus-visible:outline-2 focus-visible:outline-ring"
               aria-label="Search workspace"
             >
-              <Search className="h-3.5 w-3.5" />
-              Search
-              <kbd className="desk-kbd">⌘K</kbd>
+              <Search className="h-3.5 w-3.5 flex-none text-inkghost" />
+              <span className="truncate">Search campaigns, leads, or jump…</span>
+              <kbd>⌘K</kbd>
             </button>
-            {accountUsage && route !== "today" && (
+          </div>
+          <div className="flex flex-none items-center gap-2">
+            {accountUsage && (
               <span
                 className="ws-usage-pill hidden xl:inline-flex"
                 title="Briefs used this month"
               >
                 <Gauge className="h-3.5 w-3.5 text-gold" />
                 {accountUsage.plan === "unlimited"
-                  ? "Unlimited briefs this month"
-                  : `${accountUsage.briefsUsed} of ${accountUsage.briefLimit} briefs this month`}
+                  ? `${accountUsage.briefsUsed} briefs · Unlimited`
+                  : `${accountUsage.briefsUsed} / ${accountUsage.briefLimit} briefs`}
               </span>
             )}
-            {!isMember && route !== "today" && route !== "campaigns" && (
-              <Button size="sm" className="h-8 rounded-lg px-3" onClick={() => navigate("#/app/new")}>
+            {!isMember && route !== "new" && route !== "today" && (
+              <Button size="sm" className="h-8 rounded-lg px-3 text-xs font-semibold" onClick={() => navigate("#/app/new")}>
                 <Plus className="h-3.5 w-3.5" /> New campaign
               </Button>
             )}
             <button
               type="button"
               onClick={() => navigate("#/app/settings")}
-              className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex items-center gap-2 rounded-lg border border-transparent px-1.5 py-1 transition-colors hover:border-line hover:bg-bgbg focus-visible:outline-2 focus-visible:outline-ring"
               aria-label="Account settings"
             >
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-goldsoft text-[10px] font-semibold text-gold2">
+              <span className="grid h-7 w-7 place-items-center rounded-full border border-goldline bg-goldsoft text-[10px] font-semibold text-gold2">
                 {initialsOf(user.name || user.email)}
               </span>
               <span className="hidden text-[12.5px] font-medium text-ink xl:block">
                 {(user.name || user.email).split(" ")[0]}
               </span>
-              <ChevronDown className="h-3 w-3 text-inkfaint" />
+              <ChevronDown className="h-3 w-3 text-inkghost" />
             </button>
           </div>
         </header>
@@ -474,6 +483,11 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
   }, [load]);
 
   const confirmTarget = campaigns?.find((c) => c.id === confirmId) || null;
+  const totalLeads = campaigns?.reduce((sum, c) => sum + c.prospectCount, 0) ?? 0;
+  const totalHot = campaigns?.reduce((sum, c) => sum + c.hot, 0) ?? 0;
+  const avgScoreAll = campaigns && campaigns.length
+    ? Math.round(campaigns.reduce((sum, c) => sum + (c.avgScore || 0), 0) / campaigns.length)
+    : 0;
 
   async function remove(id: string) {
     setDeleting(id);
@@ -492,29 +506,52 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
     <div className="desk-page">
       <div className="desk-page-header">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Campaigns</h1>
+          <p className="mono-label">Outbound workspace</p>
+          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Campaigns</h1>
+          <p className="mt-1 text-sm text-inkmuted">Organize target buyers, sourcing runs, AI briefs, and outreach sequences.</p>
         </div>
-        <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
+        <Button className="h-10 rounded-lg px-4 text-[13px] font-semibold shadow-sm" onClick={() => navigate("#/app/new")}>
           <Plus className="h-4 w-4" /> New campaign
         </Button>
       </div>
 
+      {campaigns && campaigns.length > 0 && (
+        <div className="ws-summary-strip">
+          <div className="glass p-3.5">
+            <p className="mono-label">Campaigns</p>
+            <p className="mt-1.5 text-2xl font-bold tracking-[-0.03em] tabular-nums text-ink">{campaigns.length}</p>
+          </div>
+          <div className="glass p-3.5">
+            <p className="mono-label">Total leads</p>
+            <p className="mt-1.5 text-2xl font-bold tracking-[-0.03em] tabular-nums text-ink">{totalLeads.toLocaleString()}</p>
+          </div>
+          <div className="glass border-[var(--heat-line)] bg-[linear-gradient(180deg,#fffdf7_0%,#ffffff_70%)] p-3.5">
+            <p className="mono-label">Hot leads</p>
+            <p className="mt-1.5 text-2xl font-bold tracking-[-0.03em] tabular-nums text-[var(--heat)]">{totalHot.toLocaleString()}</p>
+          </div>
+          <div className="glass p-3.5">
+            <p className="mono-label">Avg score</p>
+            <p className="mt-1.5 text-2xl font-bold tracking-[-0.03em] tabular-nums text-ink">{avgScoreAll || "—"}</p>
+          </div>
+        </div>
+      )}
+
       {campaigns && campaigns.length > 0 && <div className="campaign-tools">
         <label className="relative min-w-0 flex-1">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-inkmuted" />
-          <Input className="min-h-11 bg-panel pl-9" type="search" placeholder="Search by name or brief" aria-label="Search campaigns"
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-inkghost" />
+          <Input className="h-10 rounded-lg border-line bg-panel pl-9 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.03)]" type="search" placeholder="Search by name or brief" aria-label="Search campaigns"
             value={search} onChange={event => setSearch(event.target.value)} />
         </label>
-        <select className="min-h-11 max-w-full rounded-lg border border-line2 bg-panel px-3 text-sm" aria-label="Sort campaigns"
+        <select className="h-10 max-w-full rounded-lg border border-line bg-panel px-3 text-sm text-ink shadow-[0_1px_2px_rgba(15,23,42,0.03)]" aria-label="Sort campaigns"
           value={sort} onChange={event => setSort(event.target.value)}>
           <option value="recent">Most recent</option>
           <option value="hot">Most hot leads</option>
           <option value="score">Highest average score</option>
         </select>
-        <span role="status" className="text-sm text-inkmuted">{matches.length} of {campaigns.length}</span>
+        <span role="status" className="font-mono text-[11px] font-medium text-inkfaint">{matches.length} of {campaigns.length}</span>
       </div>}
 
-      <div className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+      <div className="ws-card mt-3 divide-y divide-line">
         {loadFailed ? (
           <div role="alert" className="py-10 text-center">
             <p className="mb-3">Couldn’t load campaigns. Check your connection and try again.</p>
@@ -539,44 +576,47 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
           matches.length === 0 ? <div className="py-12 text-center">
             <p className="mb-3">No campaigns match your search.</p>
             <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>
-          </div> : matches.map((c) => (
-            <div key={c.id} className="desk-campaign-row">
+          </div> : matches.map((c) => {
+            const researchPct = c.prospectCount > 0 ? Math.min(100, Math.round((100 * c.researched) / c.prospectCount)) : 0;
+            return (
+            <div key={c.id} className="desk-campaign-row transition-colors hover:bg-[#f8f9fb]">
                 <button
                   type="button"
                   onClick={() => navigate(`#/app/campaigns/${c.id}`)}
                   className="min-h-11 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="truncate font-semibold tracking-tight">{c.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <span className="ws-status-dot" data-status={c.status} aria-hidden="true" />
+                    <h3 className="truncate text-[14px] font-semibold tracking-tight text-ink">{c.name}</h3>
                     <Badge
                       variant="outline"
                       className={cn(
-                        "flex-none border-line font-medium text-[10.5px] tracking-normal capitalize",
-                        c.status === "active" ? "text-gold2" : c.status === "analyzing" ? "text-gold2" : "text-inkfaint"
+                        "flex-none rounded-md border-line font-mono text-[10px] font-medium tracking-normal capitalize",
+                        c.status === "active" ? "border-[var(--pos-line)] bg-[var(--pos-soft)] text-[var(--pos)]" : c.status === "analyzing" ? "border-goldline bg-goldsoft text-gold2" : "bg-bgbg text-inkfaint"
                       )}
                     >
                       {c.status}
                     </Badge>
                   </div>
-                  <p className="mt-1.5 line-clamp-1 text-sm text-inkmuted">{c.brief}</p>
+                  <p className="mt-1 line-clamp-1 pl-3.5 text-xs text-inkmuted">{c.brief}</p>
                 </button>
                 <div className="desk-campaign-actions flex flex-wrap items-center gap-1">
                   {/* Edit name / brief / targeting without opening the campaign */}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-inkfaint hover:text-gold"
+                    className="h-8 w-8 p-0 text-inkfaint hover:bg-bg2 hover:text-gold"
                     onClick={() => setEditTarget(c)}
                     aria-label={`Edit campaign ${c.name}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span className="sr-only">Edit campaign</span>
                   </Button>
-                  <Button variant="ghost" size="sm" className="text-inkfaint hover:text-destructive" onClick={() => setConfirmId(c.id)} disabled={deleting === c.id}>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-inkfaint hover:bg-[var(--neg-soft)] hover:text-destructive" onClick={() => setConfirmId(c.id)} disabled={deleting === c.id}>
                     {deleting === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
                     <span className="sr-only">Delete campaign</span>
                   </Button>
-                  <Button variant="outline" size="sm" className="border-line2" onClick={() => navigate(`#/app/campaigns/${c.id}`)}>
+                  <Button variant="outline" size="sm" className="h-8 rounded-lg border-line2 bg-panel px-2.5 text-xs font-semibold hover:bg-goldsoft hover:text-gold2" onClick={() => navigate(`#/app/campaigns/${c.id}`)}>
                     Open <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -588,12 +628,18 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                 <ListStat label="Contacted" value={c.contacted} />
                 <ListStat label="Avg score" value={c.avgScore || "—"} />
               </div>
-              {c.prospectCount > 0 && <div className="campaign-progress desk-campaign-progress mt-0" role="progressbar"
-                aria-label={`Leads researched in ${c.name}`} aria-valuemin={0} aria-valuemax={c.prospectCount} aria-valuenow={c.researched}>
-                <span style={{width: Math.min(100, 100 * c.researched / c.prospectCount) + "%"}} />
-              </div>}
+              {c.prospectCount > 0 && (
+                <div className="desk-campaign-progress flex items-center gap-2.5">
+                  <div className="campaign-progress mt-0 flex-1" role="progressbar"
+                    aria-label={`Leads researched in ${c.name}`} aria-valuemin={0} aria-valuemax={c.prospectCount} aria-valuenow={c.researched}>
+                    <span style={{ width: `${researchPct}%` }} />
+                  </div>
+                  <span className="flex-none font-mono text-[10px] font-medium tabular-nums text-inkfaint">{researchPct}% researched</span>
+                </div>
+              )}
             </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -723,9 +769,15 @@ function SettingsView({
 
   return (
     <div className="desk-page">
-      <h1 className="text-[22px] font-semibold tracking-tight text-ink">Settings</h1>
+      <div className="desk-page-header">
+        <div>
+          <p className="mono-label">Account &amp; preferences</p>
+          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Settings</h1>
+          <p className="mt-1 text-sm text-inkmuted">Manage your profile, billing plan, team members, developer keys, and security.</p>
+        </div>
+      </div>
 
-      <Tabs value={tab} onValueChange={setTab} className="mt-6">
+      <Tabs value={tab} onValueChange={setTab} className="mt-5">
         <TabsList className="desk-tabs">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="plan">Plan &amp; billing</TabsTrigger>
@@ -801,11 +853,11 @@ function ProfileTab({ user, onUserUpdated }: { user: UserDto; onUserUpdated: (u:
       <form onSubmit={saveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="settings-name">Full name</Label>
-          <Input id="settings-name" className="border-line2 bg-ink/5" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Cooper" />
+          <Input id="settings-name" className="border-line2 bg-panel" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Cooper" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="settings-company">Company</Label>
-          <Input id="settings-company" className="border-line2 bg-ink/5" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc" />
+          <Input id="settings-company" className="border-line2 bg-panel" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc" />
         </div>
         <div className="sm:col-span-2">
           <Button type="submit" disabled={saving}>
@@ -919,7 +971,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
               type="password"
               required
               autoComplete="current-password"
-              className="border-line2 bg-ink/5"
+              className="border-line2 bg-panel"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
             />
@@ -932,7 +984,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
               required
               minLength={8}
               autoComplete="new-password"
-              className="border-line2 bg-ink/5"
+              className="border-line2 bg-panel"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -953,7 +1005,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
               type="password"
               required
               autoComplete="new-password"
-              className="border-line2 bg-ink/5"
+              className="border-line2 bg-panel"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
