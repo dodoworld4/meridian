@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Reveal } from "./ui";
 
 /*
- * ResearchBox — the "try Meridian on your ICP" widget.
+ * ResearchBox, the "try Meridian on your ICP" widget.
  * Describe your ideal customer, the agent plays a short research run,
  * and you get three sample prospects with fit scores, buying signals
  * and source-linked briefs. Free, no signup wall before the payoff.
@@ -46,7 +46,7 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
         company: "Ledgerline",
         score: 94,
         signal: "Hiring 3 SDRs this quarter",
-        brief: "Ledgerline doubled payment volume after its Series B and just opened a Denver GTM hub. Sarah posted the revenue-ops charter two weeks ago — she owns tooling decisions now, before headcount lands.",
+        brief: "Ledgerline doubled payment volume after its Series B and just opened a Denver GTM hub. Sarah posted the revenue-ops charter two weeks ago. She owns tooling decisions now, before headcount lands.",
         sources: ["ledgerline.com/careers", "linkedin.com/in/sarahwhitfield", "techcrunch.com"],
       },
       {
@@ -54,7 +54,7 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
         role: "Head of Growth",
         company: "Northbeam Pay",
         score: 89,
-        signal: "New to role — 6 weeks",
+        signal: "New to role, 6 weeks",
         brief: "Daniel moved from Stripe in October and publicly stated a 90-day plan to rebuild outbound. New leaders in seat under one quarter buy research tools earliest.",
         sources: ["linkedin.com/in/danokafor", "northbeampay.com/blog"],
       },
@@ -98,7 +98,7 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
         company: "Skiffworks",
         score: 84,
         signal: "Publishing outbound content",
-        brief: "Tomás started a weekly outbound teardown newsletter — a public commitment to outbound as a channel. Content authors are the easiest champions to arm.",
+        brief: "Tomás started a weekly outbound teardown newsletter, a public commitment to outbound as a channel. Content authors are the easiest champions to arm.",
         sources: ["skiffworks.com/blog", "linkedin.com/in/tomasherrera"],
       },
     ],
@@ -122,7 +122,7 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
         role: "Chief Operating Officer",
         company: "Riverbend Clinics",
         score: 87,
-        signal: "New to role — 8 weeks",
+        signal: "New to role, 8 weeks",
         brief: "Isaac moved from a 40-site network to Riverbend and inherited a referral pipeline with no research process. New COOs re-evaluate tooling in their first quarter.",
         sources: ["riverbendclinics.com/about", "linkedin.com/in/isaacmensah"],
       },
@@ -132,7 +132,7 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
         company: "Auralis Care",
         score: 83,
         signal: "Hiring growth team",
-        brief: "Auralis posted four growth roles in six weeks. Grace's job posts name 'outbound to referral partners' — the exact motion research briefs support.",
+        brief: "Auralis posted four growth roles in six weeks. Grace's job posts name 'outbound to referral partners'. Research briefs can support that work.",
         sources: ["auralis.care/careers", "linkedin.com/in/gracelindqvist"],
       },
     ],
@@ -148,7 +148,7 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
         company: "Fold & Co",
         score: 90,
         signal: "Lost two anchor clients",
-        brief: "Fold & Co's case-study page removed two enterprise logos this quarter — the classic anchor-client gap. New-business directors feel pipeline gaps within weeks.",
+        brief: "Fold & Co's case-study page removed two enterprise logos this quarter. New-business directors may feel the pipeline gap within weeks.",
         sources: ["foldandco.com/work", "linkedin.com/in/jameswhitaker"],
       },
       {
@@ -157,7 +157,7 @@ const SAMPLES: { keys: string[]; label: string; icp: string; prospects: Prospect
         company: "Fieldnote Studio",
         score: 86,
         signal: "Launching a new service line",
-        brief: "Fieldnote announced an AI-implementation practice last month. New service lines need new buyers — research is how agencies find them fast.",
+        brief: "Fieldnote announced an AI-implementation practice last month. Research can help the agency find buyers for the new service.",
         sources: ["fieldnote.studio/blog", "linkedin.com/in/nadiaosman"],
       },
       {
@@ -240,7 +240,7 @@ export function ResearchBox() {
             <div>
               <p className="text-[14px] font-semibold text-[#0a0a0a]">Free research run</p>
               <p className="text-[11.5px] text-[#6b7280]">
-                Describe your ICP — get 3 prospects with briefs
+                Describe your ICP, get 3 prospects with briefs
               </p>
             </div>
           </div>
@@ -266,7 +266,7 @@ export function ResearchBox() {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) run();
                   }}
                   rows={3}
-                  placeholder="Describe your ideal customer — e.g. “Series A–C fintech companies in North America hiring revenue-ops leaders”"
+                  placeholder="Describe your ideal customer, e.g. “Series A–C fintech companies in North America hiring revenue-ops leaders”"
                   className="w-full resize-none rounded-2xl border border-[#e2e6ec] bg-[#fbfcfe] px-4 py-3.5 text-[15px] leading-relaxed text-[#0a0a0a] outline-none transition-all placeholder:text-[#667085] focus:border-[#126FF6] focus:bg-white focus:ring-4 focus:ring-[#126FF6]/10"
                 />
 
@@ -288,7 +288,7 @@ export function ResearchBox() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-[12px] text-[#667085]">
-                    Sample run of the agent — your real workspace scores every lead this way.
+                    This sample shows how the agent scores leads in your workspace.
                   </p>
                   <button
                     onClick={run}
@@ -427,7 +427,7 @@ export function ResearchBox() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f2f7ff] px-4 py-3">
                   <p className="text-[12.5px] text-[#374151]">
-                    This is 3 of 20 free briefs in the trial — every claim links to its source.
+                    Every claim in the brief links to its source.
                   </p>
                   <a
                     href="#/signup"
