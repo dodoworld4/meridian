@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/site";
 /* Landing-only metadata: the redesigned VoiceOS-style page keeps its own
    tagline while every other route inherits the root layout metadata. */
 export const metadata: Metadata = pageMetadata({
-  title: "Meridian — Know who to call. And why.",
+  title: "Meridian: Know who to call. And why.",
   path: "/",
 });
 
