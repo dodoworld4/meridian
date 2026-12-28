@@ -1,6 +1,5 @@
 "use client";
 
-import { EvidenceText } from "@/components/meridian/evidence-text";
 import { useEffect, useMemo, useState } from "react";
 import {
   Flame,
@@ -14,6 +13,8 @@ import {
   Linkedin,
   Clock,
   ListChecks,
+  Sparkles,
+  Loader2,
   User as UserIcon,
   History,
   BrainCircuit,
@@ -25,37 +26,19 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource, ConstraintCheckNote } from "@/components/meridian/app/ui-bits";
-import { ProspectTracking } from "@/components/meridian/app/prospect-tracking";
-import { ResearchProgress } from "@/components/meridian/app/research-progress";
-import { api, parseBrief, type ProspectPatch, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
+import { ScoreRing, ScoreChip, TierBadge, StatusBadge, SourceChip, CopyButton, initialsOf, Spinner, PublicEmailChip, publicEmailSource } from "@/components/meridian/app/ui-bits";
+import { api, parseBrief, type ProspectDto, type ActivityEventDto } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
-import { BriefEmailEditor } from "./brief-email-editor";
-import { CallPreparation } from "./call-preparation";
-import { CallWorkspace } from "./call-workspace";
 
 interface Props {
   prospect: ProspectDto | null;
   onClose: () => void;
-  researching: boolean;
-  trackingDisabled: boolean;
-  onUpdate: (patch: ProspectPatch) => Promise<void>;
+  onStatus: (status: string) => void;
   onWatch: (watched: boolean) => void;
-  onResearch: () => void;
-  onOutreachChanged: () => void;
-  onPhoneImported?: (phone: string) => void;
 }
 
-export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged, onPhoneImported }: Props) {
+export default function ProspectDrawer({ prospect, onClose, onStatus, onWatch }: Props) {
   const brief = useMemo(() => parseBrief(prospect?.briefJson || null), [prospect?.briefJson]);
-  const citations = (field: string) => brief?.claimCitations?.[field]?.flatMap(({ claim, sourceUrls }) =>
-    sourceUrls.filter(url => /^https?:\/\//i.test(url)).map(url => ({ claim, url })))
-    .map(({ claim, url }, index) => (
-      <a key={index} href={url} target="_blank" rel="noopener noreferrer"
-        className="ml-2 text-xs text-gold underline" title={claim} aria-label={`Source ${index + 1} for ${claim}`}>
-        Source {index + 1}
-      </a>
-    ));
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
   // Load the pipeline timeline each time a prospect is opened
@@ -79,18 +62,21 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
 
   if (!prospect) return null;
 
-  const apolloMatch = prospect.source === "apollo" ? prospect.notes?.match(/^Apollo match: (.+)$/m)?.[1] : undefined;
+  function markStatus(status: string) {
+    onStatus(status);
+  }
+
   const urgencyMeta = {
-    high: { label: "High priority", cls: "border-goldline bg-goldsoft text-gold" },
-    medium: { label: "Medium priority", cls: "border-line2 text-inkmuted" },
-    low: { label: "Low priority", cls: "border-line text-inkfaint" },
+    high: { label: "Call this week", cls: "border-goldline bg-goldsoft text-gold" },
+    medium: { label: "Good window", cls: "border-line2 text-inkmuted" },
+    low: { label: "Low urgency", cls: "border-line text-inkfaint" },
   }[brief?.urgency || "low"];
 
   return (
     <Sheet open={Boolean(prospect)} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden border-line bg-bgbg p-0 sm:max-w-[680px] lg:max-w-[1080px] [&>button]:hidden">
+      <SheetContent side="right" className="w-full overflow-y-auto border-line bg-bgbg p-0 sm:max-w-[640px] [&>button]:hidden">
         <div className="bg-noise" aria-hidden />
-        <SheetHeader className="flex-none border-b border-line bg-panel px-6 py-5">
+        <SheetHeader className="border-b border-line px-6 pb-5 pt-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 flex-none items-center justify-center rounded-full border border-goldline bg-goldsoft font-semibold text-gold">
@@ -125,84 +111,122 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               </Badge>
             )}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" className="h-8" onClick={() => onWatch(!prospect.watchedAt)}>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="h-8 border-line2" onClick={() => onWatch(!prospect.watchedAt)}>
               <Bookmark className="h-3.5 w-3.5" /> {prospect.watchedAt ? "Remove from watchlist" : "Add to watchlist"}
             </Button>
-            {brief && (
-              <Button size="sm" variant="outline" className="h-8" disabled={trackingDisabled || researching} onClick={onResearch}>
-                <RefreshCw className={cn("h-3.5 w-3.5", researching && "animate-spin")} /> {researching ? "Researching…" : "Refresh research"}
-              </Button>
-            )}
+            <Button size="sm" className="h-8" onClick={() => markStatus("contacted")}>
+              <PhoneCall className="h-3.5 w-3.5" /> Mark contacted
+            </Button>
+            <Button size="sm" variant="outline" className="h-8 border-line2" onClick={() => markStatus("qualified")}>
+              <Sparkles className="h-3.5 w-3.5" /> Qualified
+            </Button>
           </div>
         </SheetHeader>
 
-        <div className="desk-scroll min-h-0 flex-1 overflow-y-auto px-6 py-6">
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 space-y-6">
-          {apolloMatch && (
-            <section className="rounded-xl border border-line bg-panel p-4">
-              <h3 className="text-sm font-semibold">Why Apollo matched this prospect</h3>
-              <p className="mt-1 text-sm text-inkmuted">{apolloMatch}</p>
-            </section>
-          )}
-          {(researching || prospect.status === "researching") && <ResearchProgress name={prospect.name} />}
-          {!brief && <CallWorkspace key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />}
+        <div className="relative px-6 py-6">
           {!brief ? (
-            !researching && prospect.status !== "researching" && <div className="rounded-2xl border border-dashed border-line2 bg-panel px-6 py-10 text-center">
-              <p className="mx-auto max-w-sm text-sm leading-relaxed text-inkmuted">This lead has no research brief yet. Run research to check fit, gather sources and prepare an email.</p>
-              <Button className="mt-4" onClick={onResearch} disabled={trackingDisabled}>Research this lead · 1 brief</Button>
+            <div className="flex flex-col items-center gap-3 py-16 text-center">
+              {prospect.status === "researching" && <Loader2 className="h-5 w-5 animate-spin text-gold" aria-hidden />}
+              <p className="text-sm text-inkmuted">{prospect.status === "researching" ? "Researching this prospect…" : "No research brief yet. Run research to gather evidence."}</p>
             </div>
           ) : (
-            <div className="space-y-6">
-              {brief.olderResults ? <p>Using older results.</p> : brief.usingBackup && <p>Using a backup source.</p>}
-              {brief.generationMode === "evidence-only" && (
-                <p role="status" className="rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
-                  Brief pending. Review the saved evidence below. No research credit has been used.
-                </p>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3">
-                <div><p className="text-sm font-medium">Research confidence</p>
-                  <p className="text-xs text-inkmuted">{brief.generationMode === "evidence-only" ? "Low · evidence only" :
-                    !brief.sources?.length ? "Low · no linked sources" :
-                    brief.sources.some(s => s.date && Number.isFinite(Date.parse(s.date)) && Date.now() - Date.parse(s.date) < 90 * 86400000 && Date.parse(s.date) <= Date.now())
-                      ? "Recent source available · review relevance" : "Limited freshness · check sources or refresh"}</p>
+            <div className="space-y-7">
+              {/* Score */}
+              <section className="glass rounded-xl p-4">
+                <div className="flex items-center gap-4">
+                  <ScoreRing score={brief.score} size={58} />
+                  <div className="min-w-0">
+                    <p className="mono-label text-[9px]">PRIORITY SCORE</p>
+                    <p className="mt-1 text-sm leading-relaxed text-inkmuted">{brief.scoreReasoning}</p>
+                  </div>
                 </div>
-                <Button size="sm" variant="outline" disabled={trackingDisabled || researching} onClick={onResearch}>Refresh research</Button>
-              </div>
-              <CallPreparation brief={brief} name={prospect.name} citations={citations} />
-              <CallWorkspace key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />
-              {brief.constraintCheck && <ConstraintCheckNote check={brief.constraintCheck} />}
+              </section>
+
+              {/* Why call now */}
+              <section>
+                <SectionTitle icon={<TrendingUp className="h-3.5 w-3.5" />} label="WHY CALL THEM NOW" />
+                <div className="mt-2.5 rounded-xl border border-goldline bg-goldsoft p-4">
+                  <p className="text-sm leading-relaxed text-ink">{brief.whyCallNow}</p>
+                </div>
+              </section>
+
+              {/* Call openers */}
+              <section>
+                <SectionTitle icon={<PhoneCall className="h-3.5 w-3.5" />} label="CALL OPENERS" />
+                <div className="mt-2.5 space-y-2.5">
+                  {brief.callOpeners.map((opener, i) => (
+                    <div key={i} className="group relative rounded-xl border border-line p-3.5 pr-16">
+                      <Badge variant="outline" className="mb-2 border-line font-mono text-[9px] uppercase tracking-wider text-inkfaint">
+                        {opener.type || "opener"}
+                      </Badge>
+                      <p className="text-sm leading-relaxed text-inkmuted">&ldquo;{opener.text}&rdquo;</p>
+                      <div className="absolute right-3 top-3 opacity-60 transition-opacity group-hover:opacity-100">
+                        <CopyButton text={opener.text} label="opener" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Pitch angle */}
+              <section>
+                <SectionTitle icon={<MessageSquareQuote className="h-3.5 w-3.5" />} label="REASON TO PITCH / ANGLE" />
+                <p className="mt-2.5 text-sm leading-relaxed text-inkmuted">{brief.pitchAngle}</p>
+              </section>
+
+              {/* Icebreakers */}
+              <section>
+                <SectionTitle icon={<Zap className="h-3.5 w-3.5" />} label="ICEBREAKERS" />
+                <div className="mt-2.5 grid gap-2">
+                  {brief.icebreakers.map((ice, i) => (
+                    <div key={i} className="flex items-start justify-between gap-3 rounded-lg border border-line px-3.5 py-2.5">
+                      <p className="text-sm text-inkmuted">{ice}</p>
+                      <CopyButton text={ice} label="icebreaker" />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Trigger events */}
+              {brief.triggerEvents?.length > 0 && (
+                <section>
+                  <SectionTitle icon={<Flame className="h-3.5 w-3.5" />} label="TRIGGER EVENTS" />
+                  <ul className="mt-2.5 space-y-1.5">
+                    {brief.triggerEvents.map((t, i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-sm text-inkmuted">
+                        <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-gold" />
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               {/* Evidence — URLs come directly from the search results used for this brief. */}
-              <div className="grid items-start gap-5">
-                <section className="min-w-0">
+              {brief.sources && brief.sources.length > 0 && (
+                <section>
                   <SectionTitle icon={<History className="h-3.5 w-3.5" />} label="RESEARCH SOURCES" />
-                  {prospect.evidence && <div className="mt-2"><EvidenceText>{prospect.evidence}</EvidenceText></div>}
-                  {!brief.sources?.length && <p className="mt-2 text-sm text-inkmuted">No source links are attached. Verify claims before using them in outreach.</p>}
                   <div className="mt-2.5 space-y-2">
-                    {brief.sources?.map((source, i) => (
-                      <div
+                    {brief.sources.map((source, i) => (
+                      <a
                         key={source.url || i}
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="block rounded-lg border border-line px-3.5 py-3 transition-colors hover:border-goldline hover:bg-goldsoft/30"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <a href={source.url.startsWith("https://") ? source.url : undefined} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-gold underline">{source.title || source.host || "Research source"}</a>
+                          <span className="text-sm font-medium text-ink">{source.title || source.host || "Research source"}</span>
                           <span className="font-mono text-[9px] uppercase tracking-wider text-inkfaint">{source.date || source.host}</span>
                         </div>
-                        {source.snippet && <EvidenceText>{source.snippet}</EvidenceText>}
+                        {source.snippet && <p className="mt-1 text-xs leading-relaxed text-inkmuted">{source.snippet}</p>}
                         <p className="mt-1 truncate text-[10px] text-gold">{source.url}</p>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 </section>
-                <section id="brief-email" className="min-w-0 scroll-mt-6 rounded-xl border border-line p-4">
-                  <SectionTitle icon={<Mail className="h-3.5 w-3.5" />} label="EMAIL DRAFT" />
-                  <div className="mt-3">
-                    <BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={["researched", "contacted", "qualified"].includes(prospect.status)} onChanged={onOutreachChanged} />
-                  </div>
-                </section>
-              </div>
+              )}
 
               {/* Account facts */}
               {brief.accountFacts?.length > 0 && (
@@ -235,6 +259,18 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                 </section>
               )}
 
+              {/* Email draft */}
+              <section>
+                <SectionTitle icon={<Mail className="h-3.5 w-3.5" />} label="COLD EMAIL DRAFT" />
+                <div className="mt-2.5 rounded-xl border border-line">
+                  <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+                    <p className="text-sm font-medium text-ink">{brief.emailDraft.subject}</p>
+                    <CopyButton text={`Subject: ${brief.emailDraft.subject}\n\n${brief.emailDraft.body}`} label="email" />
+                  </div>
+                  <p className="whitespace-pre-wrap px-4 py-3.5 text-sm leading-relaxed text-inkmuted">{brief.emailDraft.body}</p>
+                </div>
+              </section>
+
               {/* LinkedIn draft */}
               <section>
                 <SectionTitle icon={<Linkedin className="h-3.5 w-3.5" />} label="LINKEDIN MESSAGE" />
@@ -244,25 +280,37 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                 </div>
               </section>
 
-              <details className="rounded-xl border border-line bg-panel p-4"><summary className="cursor-pointer font-semibold">Suggested next steps</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-sm text-inkmuted">{brief.nextSteps?.map((step, i) => <li key={i}>{step}</li>)}</ul></details>
-
-            </div>
-          )}
-            </div>
-
-            <aside className="min-w-0 space-y-4 lg:sticky lg:top-0" aria-label="Lead tracking">
-              <section className="rounded-2xl border border-line bg-panel p-4">
-                <ProspectTracking key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} onPhoneImported={onPhoneImported} />
+              {/* Best time + next steps */}
+              <section className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-line p-4">
+                  <p className="mono-label flex items-center gap-2 text-[9px]">
+                    <Clock className="h-3 w-3 text-gold" /> BEST TIME TO CALL
+                  </p>
+                  <p className="mt-2 text-sm text-inkmuted">{brief.bestTimeToCall}</p>
+                </div>
+                <div className="rounded-xl border border-line p-4">
+                  <p className="mono-label flex items-center gap-2 text-[9px]">
+                    <ListChecks className="h-3 w-3 text-gold" /> NEXT STEPS
+                  </p>
+                  <ul className="mt-2 space-y-1">
+                    {brief.nextSteps.map((s, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-inkmuted">
+                        <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-goldline" />
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </section>
 
               {/* Contact meta */}
-              <section className="rounded-2xl border border-line bg-panel p-4">
+              <section className="rounded-xl border border-line bg-ink/[0.03] p-4">
                 <p className="mono-label text-[9px]">CONTACT DETAILS</p>
-                <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs">
+                <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
                   {prospect.email && (
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <MetaItem icon={<Mail className="h-3 w-3" />} label="Email" value={prospect.email} />
-                      {publicEmailSource(prospect.notes) && <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />}
+                      <PublicEmailChip sourceHost={publicEmailSource(prospect.notes)} />
                     </div>
                   )}
                   {prospect.phone && <MetaItem icon={<PhoneCall className="h-3 w-3" />} label="Phone" value={prospect.phone} />}
@@ -284,15 +332,15 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
               </section>
 
               {/* Activity timeline */}
-              <section className="rounded-2xl border border-line bg-panel p-4">
-                <p className="mono-label text-[9px]">ACTIVITY TIMELINE</p>
-                <div className="mt-3">
+              <section>
+                <SectionTitle icon={<History className="h-3.5 w-3.5" />} label="ACTIVITY TIMELINE" />
+                <div className="mt-2.5 rounded-xl border border-line bg-ink/[0.03] p-4">
                   {activity === null ? (
                     <div className="flex justify-center py-5">
                       <Spinner className="text-gold" />
                     </div>
                   ) : activity.length === 0 ? (
-                    <p className="py-1 text-xs text-inkfaint">No activity recorded for this lead yet.</p>
+                    <p className="py-2 text-xs text-inkfaint">No activity recorded for this lead yet.</p>
                   ) : (
                     <ol className="relative space-y-3 border-l border-line pl-4">
                       {activity.map((event) => (
@@ -310,8 +358,8 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                   )}
                 </div>
               </section>
-            </aside>
-          </div>
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>

@@ -783,7 +783,6 @@
   .mw-page { padding:18px 14px; }
 }
 
-
 /* Signed-in workspace */
 .mw-shell {
   --ink:#152339; --inkmuted:#52627a; --inkfaint:#63738b; --inkghost:#738197;
@@ -926,3 +925,103 @@
   .mw-shell .ws-kpi {padding:12px}
   .mw-shell .ws-kpi-label {font-size:12px;gap:5px}
 }
+
+
+/* December 10 workspace. Include dialogs mounted outside the app root. */
+body:has(.dec10-workspace) {
+  color-scheme: light;
+  --radius: .875rem;
+  --font-sans: var(--font-dm-sans), var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --bgbg: #f7f7f4;
+  --bg2: #f2f2ee;
+  --panel: #fff;
+  --line: #e1e2de;
+  --line2: #cbcec9;
+  --ink: #191c20;
+  --inkmuted: #555b63;
+  --inkfaint: #626a73;
+  --inkghost: #636a72;
+  --gold: #294f70;
+  --gold2: #287094;
+  --goldsoft: #eaf2f6;
+  --goldline: #bdd3df;
+  --lime: #21262b;
+  --limeink: #fff;
+  --limesoft: #e9edef;
+  --amber: #855123;
+  --on-gold: #fff;
+  --mint: #39778a;
+  --mintink: #224c5a;
+  --mintsoft: #e2eff1;
+  --everbg: #f1f2ef;
+  --everpanel: #fff;
+  --everink: var(--ink);
+  --evermuted: var(--inkmuted);
+  --everline: var(--line);
+  --clay: #b0593e;
+  --sky2: #39778a;
+  --background: var(--bgbg);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: var(--panel);
+  --popover-foreground: var(--ink);
+  --primary: var(--lime);
+  --primary-foreground: var(--limeink);
+  --secondary: #eeefec;
+  --secondary-foreground: var(--ink);
+  --muted: var(--bg2);
+  --muted-foreground: var(--inkmuted);
+  --accent: var(--goldsoft);
+  --accent-foreground: var(--gold);
+  --destructive: #a53b2d;
+  --destructive-foreground: #fff;
+  --success: #28704d;
+  --warning: #855123;
+  --border: var(--line);
+  --input: var(--line2);
+  --ring: #287094;
+  --chart-1: #39778a;
+  --chart-2: #ba644b;
+  --chart-3: #507169;
+  --chart-4: #717780;
+  --chart-5: #a53b2d;
+  --sidebar: var(--everbg);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--lime);
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: var(--goldsoft);
+  --sidebar-accent-foreground: var(--gold);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--ring);
+}
+body:has(.dec10-workspace) { font: 16px/1.6 var(--font-sans); }
+.dec10-workspace .tool-aurora {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 460px;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 60% at 50% 0%, rgba(95, 47, 180, 0.13), transparent 70%),
+    radial-gradient(30% 40% at 88% 6%, rgba(124, 77, 208, 0.08), transparent 72%),
+    radial-gradient(26% 34% at 6% 10%, rgba(69, 33, 126, 0.10), transparent 74%);
+}
+
+.dec10-workspace .workspace-rings {
+  position:absolute; z-index:-1; right:3%; top:50%; width:min(32%,14rem); aspect-ratio:1;
+  perspective:360px; translate:0 -50%; pointer-events:none;
+  animation:workspace-rings-in .8s ease-out both;
+  mask-image:linear-gradient(90deg,transparent,#000 40%);
+}
+.dec10-workspace .workspace-rings i {
+  position:absolute; inset:9%; border:1px solid var(--goldline); border-radius:50%;
+  transform:rotateZ(-24deg) rotateX(55deg);
+}
+.dec10-workspace .workspace-rings i:nth-child(2) { inset:3%; transform:rotateZ(-36deg) rotateX(48deg); }
+.dec10-workspace .workspace-rings i:nth-child(3) { inset:0; transform:rotateZ(-46deg) rotateX(41deg); }
+.dec10-workspace .workspace-banner {background:radial-gradient(ellipse at 88% 25%,var(--goldsoft),transparent 60%),var(--panel)}
+.dec10-workspace .workspace-rings {display:block}
+@keyframes workspace-rings-in {from {opacity:0;scale:.84} to {opacity:1;scale:1}}
+.dec10-workspace .workspace-panel {box-shadow:0 12px 28px #281b4515}
+.dec10-workspace .workspace-action:is(:hover,:focus-visible) {translate:0 -3px;box-shadow:0 9px 23px #281b451f}
+@media (prefers-reduced-motion: reduce) { .dec10-workspace .workspace-rings {animation:none} }

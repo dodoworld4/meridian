@@ -1,83 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
-import { api, type ProspectDto, type ProspectPatch } from "@/lib/client-api";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { ArrowUpRight, Bookmark, ChevronRight, Search } from "lucide-react";
+import { api, type ProspectDto } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import ProspectListPane, { type ProspectResults } from "@/components/meridian/app/prospect-list-pane";
-import ProspectDetail from "@/components/meridian/app/prospect-detail";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { ScoreChip, StatusBadge } from "@/components/meridian/app/ui-bits";
+import ProspectReview from "@/components/meridian/app/prospect-review";
 import { cn } from "@/lib/utils";
 
-const FILTERS: [string, string][] = [
-  ["all", "Call list"],
-  ["hot", "Hot leads"],
-  ["needs-research", "Needs research"],
-  ["not-a-fit", "Not a fit"],
-];
+type Campaign = { id: string; name: string };
+type Row = Pick<ProspectDto, "id" | "name" | "title" | "company" | "status" | "score" | "watchedAt"> & { campaign: Campaign };
+type Results = { prospects: Row[]; campaigns: Campaign[]; total: number; pageSize: number };
 
-const DENSITIES: ["comfortable" | "compact", string][] = [
-  ["comfortable", "Comfortable"],
-  ["compact", "Compact"],
-];
+const selectClass = "h-9 min-w-0 rounded-md border border-line bg-bgbg px-3 text-sm text-ink";
+const wideLayout = "(min-width: 1024px)";
 
-const desktopQuery = "(min-width: 1024px)";
-function subscribeToViewport(listener: () => void) {
-  const desktop = window.matchMedia(desktopQuery);
-  desktop.addEventListener("change", listener);
-  return () => desktop.removeEventListener("change", listener);
+function subscribeToLayout(callback: () => void) {
+  const media = window.matchMedia(wideLayout);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
 }
 
-export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: { navigate: (hash: string) => void; prospectId: string | null; fromToday: boolean }) {
+export default function ProspectsWorkspace({ navigate, initialId }: { initialId?: string | null; navigate: (hash: string) => void }) {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [campaign, setCampaign] = useState("");
   const [filter, setFilter] = useState("all");
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<ProspectResults | null>(null);
+  const [data, setData] = useState<Results | null>(null);
   const [selected, setSelected] = useState<ProspectDto | null>(null);
-  const [painPoints, setPainPoints] = useState<string[]>([]);
-  const [editable, setEditable] = useState(false);
-  const [failedId, setFailedId] = useState<string | null>(null);
-  const [retryDetail, setRetryDetail] = useState(0);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [showReview, setShowReview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [researching, setResearching] = useState<string | null>(null);
   const [listError, setListError] = useState("");
   const [reviewError, setReviewError] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const backRef = useRef<HTMLButtonElement>(null);
-  const listReturn = useRef<{ id: string; scroll: number } | null>(null);
-  const desktop = useSyncExternalStore(subscribeToViewport, () => window.matchMedia(desktopQuery).matches, () => false);
-  const detailId = prospectId ?? (desktop && !loading ? data?.prospects[0]?.id ?? null : null);
-
-  useEffect(() => {
-    if (!detailId) return;
-    let active = true;
-    api.getProspect(detailId).then((result) => {
-      if (!active) return;
-      setSelected(result.prospect);
-      setPainPoints(result.painPoints ?? []);
-      setEditable(result.canEdit);
-      setFailedId(null);
-    }).catch(() => { if (active) setFailedId(detailId); });
-    return () => { active = false; };
-  }, [detailId, retryDetail]);
-
-  useEffect(() => {
-    if (prospectId) {
-      if (window.matchMedia("(max-width: 1023px)").matches) backRef.current?.focus({ preventScroll: true });
-      return;
-    }
-    const previous = listReturn.current;
-    if (!previous) return;
-    listReturn.current = null;
-    window.scrollTo({ top: previous.scroll });
-    listRef.current?.querySelector<HTMLButtonElement>(`[data-prospect-id="${previous.id}"]`)?.focus({ preventScroll: true });
-  }, [prospectId]);
+  const wide = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(wideLayout).matches, () => false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,7 +47,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     fetch("/api/prospects/workspace?" + params, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load your prospects.");
-        return response.json() as Promise<ProspectResults>;
+        return response.json() as Promise<Results>;
       })
       .then((results) => {
         if (!controller.signal.aborted) {
@@ -114,40 +76,32 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     setQuery(next);
   }
 
-  function clearFilters() {
-    startListLoad();
-    setQuery("");
-    setInput("");
-    setCampaign("");
-    setFilter("all");
-    setPage(1);
-  }
+  useEffect(() => { if (initialId) void openProspect(initialId); }, [initialId]);
 
-  function openProspect(id: string) {
-    if (id === prospectId) return;
-    if (!prospectId) listReturn.current = { id, scroll: window.scrollY };
+  async function openProspect(id: string) {
+    if (opening) return;
     setReviewError("");
-    if (id !== detailId) {
-      setFailedId(null);
+    setOpening(id);
+    setShowReview(true);
+    try {
+      const result = await api.getProspect(id);
+      setSelected(result.prospect);
+    } catch {
       setSelected(null);
-    }
-    navigate(`#/app/prospects?open=${encodeURIComponent(id)}`);
+      setReviewError("Could not open this prospect. Select it again to retry.");
+    } finally { setOpening(null); }
   }
 
-  async function update(patch: ProspectPatch) {
+  async function update(patch: { status?: string; watched?: boolean }) {
     if (!selected || saving || researching) return;
     setSaving(true);
     setReviewError("");
     try {
       const { prospect } = await api.updateProspect(selected.id, patch);
-      setSelected((current) => (current?.id === prospect.id ? prospect : current));
+      setSelected((current) => current?.id === prospect.id ? prospect : current);
       setRefresh((n) => n + 1);
-    } catch (err) {
-      setReviewError(err instanceof Error ? err.message : "Could not update this prospect.");
-      throw err;
-    } finally {
-      setSaving(false);
-    }
+    } catch { setReviewError("Could not update this prospect."); }
+    finally { setSaving(false); }
   }
 
   async function research(id: string) {
@@ -155,191 +109,117 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     setResearching(id);
     setReviewError("");
     try {
-      const { job, campaignId } = await api.researchProspect(id);
-      for (;;) {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        const { job: current } = await api.researchStatus(campaignId);
-        if (!current || current.id !== job.id || current.nextRunAt || !["queued", "running"].includes(current.status)) {
-          if (current?.items?.[0]?.message) setReviewError(current.items[0].message);
-          break;
-        }
+      const { campaignId, job } = await api.researchProspect(id);
+      let current = job;
+      for (let n=0;n<90 && ["queued","running"].includes(current.status);n++) {
+        await new Promise(resolve=>setTimeout(resolve,2500));
+        const result = await api.researchStatus(campaignId);
+        if (!result.job || result.job.id!==job.id) break;
+        current=result.job;
       }
-      const result = await api.getProspect(id);
-      setSelected(result.prospect);
-      setPainPoints(result.painPoints ?? []);
+      if (current.status==="failed" || current.status==="cancelled") throw Error(current.warning || "Research stopped.");
+      if (["queued","running"].includes(current.status)) setReviewError("Research is still running. Check the campaign for progress.");
+      const { prospect } = await api.getProspect(id);
+      setSelected((current) => current?.id === prospect.id ? prospect : current);
       setRefresh((n) => n + 1);
     } catch (err) {
       setReviewError(err instanceof Error ? err.message : "Could not research this prospect.");
-    } finally {
-      setResearching(null);
-    }
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    const target = event.target as HTMLElement | null;
-    if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
-    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    if (event.key === "/") {
-      event.preventDefault();
-      searchRef.current?.focus();
-      searchRef.current?.select();
-      return;
-    }
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const rows = data?.prospects ?? [];
-    if (!rows.length || target?.closest("[data-prospect-detail]") || !window.matchMedia("(min-width: 1024px)").matches) return;
-    event.preventDefault();
-    const currentId = detailId;
-    const currentIndex = rows.findIndex((row) => row.id === currentId);
-    const nextIndex = event.key === "ArrowDown"
-      ? (currentIndex < 0 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
-      : (currentIndex < 0 ? rows.length - 1 : Math.max(0, currentIndex - 1));
-    const next = rows[nextIndex];
-    if (!next || next.id === currentId) return;
-    openProspect(next.id);
-    window.requestAnimationFrame(() => {
-      listRef.current?.querySelector<HTMLButtonElement>(`[data-prospect-id="${next.id}"]`)?.focus();
-    });
+    } finally { setResearching(null); }
   }
 
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 25)));
-  const active = selected?.id === detailId ? selected : null;
-  const failed = Boolean(detailId && failedId === detailId);
-  const opening = detailId && !active && !failed ? detailId : null;
-  const hasFilters = Boolean(campaign || query || filter !== "all");
-  const researchSelected = () => { if (selected) void research(selected.id); };
-  const watchSelected = () => { if (selected) void update({ watched: !selected.watchedAt }).catch(() => undefined); };
-
-  const detail = (
-    <ProspectDetail
-      key={detailId ?? "empty"}
-      prospect={active}
-      loading={Boolean(opening)}
-      researching={researching !== null}
-      saving={saving}
-      canEdit={editable}
-      error={reviewError}
-      painPoints={painPoints}
-      onUpdate={update}
-      onResearch={researchSelected}
-      onWatch={watchSelected}
-    />
+  const review = (
+    <>
+      {reviewError && <p role="alert" className="border-b border-line px-5 py-3 text-sm text-destructive">{reviewError}</p>}
+      <ProspectReview prospect={selected} loading={Boolean(opening)} researching={researching !== null} saving={saving || researching !== null}
+        onResearch={() => { if (selected) void research(selected.id); }}
+        onWatch={() => void update({ watched: !selected?.watchedAt })}
+        onQualify={() => void update({ status: "qualified" })} />
+    </>
   );
 
   return (
-    <section
-      onKeyDown={handleKeyDown}
-      aria-label="Prospect workspace"
-      className={cn("workspace-enter mx-auto flex max-w-[1680px] flex-col lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden lg:px-6 lg:py-5 xl:px-8", !prospectId && "px-4 py-5 sm:px-6")}
-    >
-      <header className={cn("flex flex-none flex-wrap items-end justify-between gap-3", prospectId && "max-lg:hidden")}>
+    <section className="workspace-enter mx-auto max-w-[1550px] p-4 sm:p-7 xl:p-10">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
+          <h1 className="font-serif text-4xl tracking-tight text-ink">Prospects</h1>
+          <p className="mt-2 max-w-xl text-sm text-inkmuted">Review who fits, why now, and what to say before you reach out.</p>
         </div>
-        <Button variant="outline" size="sm" className="h-9" onClick={() => navigate("#/app/campaigns")}>
-          Campaigns <ArrowUpRight className="size-3.5" aria-hidden="true" />
-        </Button>
+        <Button variant="outline" onClick={() => navigate("#/app/campaigns")}>Campaigns <ArrowUpRight className="size-4" /></Button>
       </header>
-
-      <div className={cn("mt-4 flex flex-none flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between", prospectId && "max-lg:hidden")}>
-        <div className="prospect-filters min-w-0 max-w-full shrink-0 overflow-x-auto [&>button]:min-h-10 [&>button]:whitespace-nowrap" role="group" aria-label="Prospect filter">
-          {FILTERS.map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={filter === key}
-              onClick={() => {
-                if (key === filter) return;
-                startListLoad();
-                setPage(1);
-                setFilter(key);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <form className="flex min-w-0 basis-full items-center sm:flex-none sm:basis-auto" onSubmit={search} role="search">
-            <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-inkfaint" aria-hidden="true" />
-              <Input
-                ref={searchRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                maxLength={120}
-                aria-label="Search prospects"
-                placeholder="Name, role or company"
-                title="Search (press / to focus)"
-                className="h-9 w-full bg-panel pl-8"
-              />
-              <button type="submit" className="sr-only">Search prospects</button>
-            </div>
-          </form>
-          <select
-            aria-label="Campaign"
-            className="h-9 w-44 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-sm text-ink sm:w-48"
-            value={campaign}
-            onChange={(event) => { startListLoad(); setPage(1); setCampaign(event.target.value); }}
-          >
-            <option value="">All campaigns</option>
-            {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-          <div className="hidden items-center gap-0.5 rounded-lg bg-bg2 p-0.5 lg:flex" role="group" aria-label="List density">
-            {DENSITIES.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={density === key}
-                onClick={() => setDensity(key)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                  density === key ? "bg-panel text-ink shadow-[0_1px_2px_rgba(24,24,27,0.08)]" : "text-inkmuted hover:text-ink",
-                )}
-              >
-                {label}
-              </button>
-            ))}
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)] xl:gap-5">
+        <div aria-busy={loading} className="workspace-panel min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
+          <div className="flex flex-wrap gap-3 border-b border-line p-4">
+            <form className="flex w-full min-w-0 gap-2" onSubmit={search}>
+              <Input value={input} onChange={(event) => setInput(event.target.value)} maxLength={120}
+                aria-label="Search prospects" placeholder="Name, role, or company" />
+              <Button type="submit" variant="outline"><Search className="size-4" /> Search</Button>
+            </form>
+            <select aria-label="Campaign" className={selectClass} value={campaign} onChange={(event) => {
+              startListLoad(); setPage(1); setCampaign(event.target.value);
+            }}>
+              <option value="">All campaigns</option>
+              {data?.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <select aria-label="Prospect filter" className={selectClass} value={filter} onChange={(event) => {
+              startListLoad(); setPage(1); setFilter(event.target.value);
+            }}>
+              <option value="all">All prospects</option>
+              <option value="watchlist">Watchlist</option>
+              <option value="needs-research">Needs research</option>
+            </select>
           </div>
+          {listError && <p role="alert" className="p-4 text-sm text-inkmuted">{listError} <button type="button" className="underline" onClick={() => {
+            startListLoad(); setRefresh((n) => n + 1);
+          }}>Refresh</button></p>}
+          {loading ? <div className="p-5"><p role="status" className="text-sm text-inkmuted">Loading prospects…</p><div className="workspace-scan mt-3" aria-hidden="true" /></div> :
+            data && (data.prospects.length ? (
+              <ul aria-label="Prospect results" className="workspace-enter divide-y divide-line">
+                {data.prospects.map((row) => (
+                  <li key={row.id}>
+                    <button type="button" disabled={Boolean(opening)} onClick={() => void openProspect(row.id)}
+                      aria-current={wide && (opening ?? selected?.id) === row.id ? "true" : undefined}
+                      className={cn("workspace-result flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-goldsoft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                        wide && (opening ?? selected?.id) === row.id && "bg-goldsoft shadow-[inset_2px_0_0_var(--gold)]")}>
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 break-words text-sm font-semibold text-ink">{row.name}{row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}</span>
+                        <span className="mt-1 block break-words text-xs leading-relaxed text-inkmuted">{[row.title, row.company].filter(Boolean).join(" · ") || "Role unavailable"}</span>
+                        <span className="mt-1 block break-words text-xs text-inkfaint">{row.campaign.name}</span>
+                      </span>
+                      <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                        <ScoreChip score={row.score} />
+                        <span className="hidden sm:inline"><StatusBadge status={row.status} /></span>
+                        <ChevronRight className="size-4 text-inkfaint" aria-hidden />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="p-6">
+                <p className="font-medium text-ink">{campaign || query || filter !== "all" ? "No matches for these filters" : "Your prospect list is empty"}</p>
+                {!campaign && !query && filter === "all" && <Button className="mt-3" onClick={() => navigate("#/app/campaigns")}>Open campaigns</Button>}
+              </div>
+            ))}
+          {data && <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-inkmuted">
+            <span>{data.total} {data.total === 1 ? "prospect" : "prospects"}</span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => { startListLoad(); setPage(page - 1); }}>Previous</Button>
+              <span>{page} / {pages}</span>
+              <Button variant="outline" size="sm" disabled={loading || page >= pages} onClick={() => { startListLoad(); setPage(page + 1); }}>Next</Button>
+            </div>
+          </footer>}
         </div>
-      </div>
 
-      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col bg-panel lg:mt-3 lg:flex-row lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line", !prospectId && "mt-3 rounded-2xl border border-line")}>
-        <div className={cn("flex min-h-0 min-w-0 flex-col lg:w-[330px] lg:flex-none xl:w-[360px]", prospectId && "max-lg:hidden")}>
-        <ProspectListPane
-          data={data}
-          loading={loading}
-          error={listError}
-          page={page}
-          pages={pages}
-          onPage={(next) => { startListLoad(); setPage(next); }}
-          density={density}
-          selectedId={detailId}
-          opening={opening}
-          onOpen={openProspect}
-          onRetry={() => { startListLoad(); setRefresh((n) => n + 1); }}
-          hasFilters={hasFilters}
-          onClearFilters={clearFilters}
-          navigate={navigate}
-          listRef={listRef}
-        />
-        </div>
-        <div data-prospect-detail className={cn("flex min-h-0 min-w-0 flex-1 flex-col", !prospectId && "max-lg:hidden")} aria-label="Prospect details">
-          {prospectId && (
-            <div className={cn("border-b border-line px-3 pt-[env(safe-area-inset-top)] sm:px-5 lg:pt-0", !fromToday && "lg:hidden")}>
-              <Button ref={backRef} variant="ghost" className="min-h-11 gap-2 text-ink" onClick={() => navigate(fromToday ? "#/app" : "#/app/prospects")}>
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                {fromToday ? "Back to Today" : "Back to prospects"}
-              </Button>
-            </div>
-          )}
-          {failed ? (
-            <div role="alert" className="p-5 text-sm">
-              <p>Could not open this prospect.</p>
-              <Button className="mt-2" variant="outline" onClick={() => { setFailedId(null); setRetryDetail((attempt) => attempt + 1); }}>Try again</Button>
-            </div>
-          ) : detail}
-        </div>
+        {wide ? <aside aria-label="Prospect review" className="workspace-panel min-w-0 overflow-hidden rounded-xl border border-line bg-panel">{review}</aside> : (
+          <Sheet open={showReview} onOpenChange={setShowReview}>
+            <SheetContent side="right" className="w-full overflow-y-auto border-line bg-panel p-0 pt-7 sm:max-w-lg">
+              <SheetTitle className="sr-only">Prospect review</SheetTitle>
+              <SheetDescription className="sr-only">Fit, evidence, and email draft for the selected person</SheetDescription>
+              {review}
+            </SheetContent>
+          </Sheet>
+        )}
       </div>
     </section>
   );

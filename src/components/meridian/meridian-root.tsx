@@ -50,7 +50,7 @@ function parseHash(hash: string): Route {
   if (bookMatch) return { view: "book", campaignId: bookMatch[1] };
   if (path.startsWith("app")) {
     const rest = path.slice(3).replace(/^\//, "");
-    if (rest === "" || rest === "today" || rest === "overview") return { view: "app", appRoute: "today", campaignId: null };
+    if (rest === "" || rest === "today" || rest === "overview") return { view: "app", appRoute: "overview", campaignId: null };
     if (rest === "accounts") return { view: "app", appRoute: "accounts", campaignId: null };
     if (rest === "insights") return { view: "app", appRoute: "insights", campaignId: null };
     if (rest === "prospects") return { view: "app", appRoute: "prospects", campaignId: null, prospectId: params.get("open"), prospectFromToday: params.get("from") === "today" };
@@ -68,7 +68,7 @@ function parseHash(hash: string): Route {
     if (meetingMatch) return { view: "app", appRoute: "meeting", campaignId: meetingMatch[1] };
     const campaignMatch = rest.match(/^campaigns\/([A-Za-z0-9]+)/);
     if (campaignMatch) return { view: "app", appRoute: "campaign", campaignId: campaignMatch[1] };
-    return { view: "app", appRoute: "today", campaignId: null };
+    return { view: "app", appRoute: "overview", campaignId: null };
   }
   return { view: "landing" };
 }
