@@ -1,179 +1,131 @@
 /* ================================================================
-   MERIDIAN WORKSPACE — v6 "Nooks Edition"
+   MERIDIAN OS — Quiet Precision Execution Desk
    ----------------------------------------------------------------
-   Inspired by nooks.ai's high-contrast editorial SaaS aesthetic:
-   · Cool pale lavender-ice canvas (#f2f4fb)
-   · Crisp pure-white elevated cards (18–20px radius, subtle hairlines)
-   · Floating obsidian chrome (#0c0d12 sidebar, primary pills, AI card)
-   · Electric orchid (#d946ef) & violet (#7c3aed) brand highlights
-   · Mint (#00c999), warm amber (#f59e0b), coral (#ed7474) status pills
-   · Technical "/"-prefixed monospace eyebrows & "+" signal bullets
-   · Subtle radial dot-matrix motif inside hero & obsidian agent cards
-   · Container-query responsive grids — zero clipping at 1280px+
+   Synthesizes the operational craft of Linear, Attio, Clay, and
+   Common Room into a calm, high-density B2B sales research and
+   outbound execution workbench.
+
+   Principles:
+   · Neutral surface ladder (#f7f7f8 ground, #f3f4f6 quiet rail,
+     #ffffff crisp panels) — zero loud gradients or visual noise.
+   · 1px architectural hairlines (#e5e7eb / #d1d5db) instead of
+     heavy drop shadows.
+   · Two disciplined tones: deep graphite ink (#111318) for chrome
+     and primary actions; cobalt (#1d4ed8) reserved for links,
+     active research, focus rings, and progress.
+   · Tiny 6px semantic dots (emerald, amber, rose, slate) for
+     instant state scanning without rainbow badge fatigue.
+   · Execution first: Home opens directly into a live split-pane
+     Queue + Inline Brief & Outcome Logger above the fold.
    ================================================================ */
 
 /* ---------- 1. Design tokens (scoped to the workspace shell) ---------- */
 
 .meridian-workspace {
-  /* Nooks cool lavender-ice ground & crisp white surfaces */
-  --bgbg: #f2f4fb;
-  --bg2: #e7eaf6;
+  /* Quiet neutral surface ladder */
+  --bgbg: #f7f7f8;
+  --bg2: #eff0f3;
   --panel: #ffffff;
+  --rail: #f3f4f6;
 
-  /* Ink ramp (obsidian charcoal + cool slate) */
-  --ink: #0f1117;
-  --inkmuted: #4b5162;
-  --inkfaint: #6c7388;
-  --inkghost: #949bb0;
+  /* Ink ramp (crisp graphite + cool neutral) */
+  --ink: #111318;
+  --inkmuted: #4b5563;
+  --inkfaint: #6b7280;
+  --inkghost: #9ca3af;
 
-  /* Cool structural hairlines */
-  --line: #e2e5f1;
-  --line2: #cdd2e4;
+  /* Architectural hairlines */
+  --line: #e5e7eb;
+  --line2: #d1d5db;
 
-  /* Electric orchid + violet brand accent (maps legacy --gold tokens) */
-  --gold: #c026d3;
-  --gold2: #a21caf;
-  --goldsoft: #fdf2ff;
-  --goldline: #f5c2fc;
-  --lime: #0e0f14;
+  /* Brand & action discipline: graphite primary, restrained cobalt accent */
+  --gold: #1d4ed8;
+  --gold2: #1e40af;
+  --goldsoft: #eff4ff;
+  --goldline: #c7d7fe;
+  --lime: #111318;
   --limeink: #ffffff;
-  --limesoft: #f3eefe;
+  --limesoft: #eff4ff;
 
-  /* Obsidian chrome tokens */
-  --obs: #0c0d12;
-  --obs-2: #151720;
-  --obs-3: #1e212e;
-  --obs-line: rgba(255, 255, 255, 0.085);
-  --obs-line-2: rgba(255, 255, 255, 0.14);
-  --obs-text: #f8f9fc;
-  --obs-muted: #9da4b8;
-  --obs-faint: #6f768c;
-
-  /* Electric accent pair */
-  --orchid: #e93ff7;
-  --orchid-deep: #c026d3;
-  --violet: #7c3aed;
-  --violet-soft: #f1ecff;
-  --violet-line: #d6c8fc;
-
-  /* Semantic outcome colors (exact Nooks palette) */
+  /* Subtle semantic tones */
   --heat: #b45309;
-  --heat-soft: #fef3c7;
-  --heat-line: #fcd34d;
+  --heat-soft: #fffbeb;
+  --heat-line: #fde68a;
   --pos: #047857;
-  --pos-dot: #00c999;
-  --pos-soft: #dcfce7;
-  --pos-line: #86efac;
-  --neg: #b91c1c;
-  --neg-dot: #ed7474;
-  --neg-soft: #fee2e2;
-  --neg-line: #fca5a5;
+  --pos-dot: #10b981;
+  --pos-soft: #ecfdf5;
+  --pos-line: #a7f3d0;
+  --neg: #be123c;
+  --neg-dot: #e11d48;
+  --neg-soft: #fff1f2;
+  --neg-line: #fecdd3;
 
-  /* Layout chrome */
-  --ws-bg: #f2f4fb;
-  --ws-card: #ffffff;
-  --ws-card-line: #e2e5f1;
-  --ws-card-line-hover: #c9cfe3;
-  --ws-shadow: 0 1px 2px rgba(15, 17, 23, 0.04), 0 8px 24px -16px rgba(15, 17, 23, 0.08);
-  --ws-shadow-hover: 0 12px 30px -14px rgba(15, 17, 23, 0.14), 0 2px 6px rgba(15, 17, 23, 0.04);
-  --ws-radius: 18px;
-  --ws-radius-sm: 12px;
+  --ws-radius: 10px;
+  --ws-radius-sm: 7px;
 
-  font-size: 13.5px;
-  background:
-    radial-gradient(60rem 30rem at 85% -8%, rgba(233, 63, 247, 0.06), transparent 65%),
-    radial-gradient(50rem 28rem at 12% 0%, rgba(124, 58, 237, 0.05), transparent 60%),
-    var(--ws-bg);
+  font-size: 13px;
+  background: var(--bgbg);
   color: var(--ink);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Cards across every route inherit the elevated rounded Nooks card */
+/* Panels inherit clean flat hairline framing across every route */
 .meridian-workspace .glass {
-  background: var(--ws-card);
-  border: 1px solid var(--ws-card-line);
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--ws-radius);
-  box-shadow: var(--ws-shadow);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: none;
+  transition: border-color 0.14s ease;
 }
 .meridian-workspace .glass:hover {
-  border-color: var(--ws-card-line-hover);
+  border-color: var(--line2);
 }
 
-/* Signature Nooks "/" prefix on monospace labels */
+/* Clean quiet micro labels — no decorative prefixes */
 .meridian-workspace .mono-label {
   font-family: var(--font-plex-mono), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--inkfaint);
 }
-.meridian-workspace .mono-label::before {
-  content: "/ ";
-  color: var(--orchid-deep);
-  opacity: 0.85;
-}
 
-/* Override shadcn primary buttons inside workspace to Nooks obsidian pill */
+/* Solid graphite primary buttons across the workspace (Linear/Attio craft) */
 .meridian-workspace [data-slot="button"].bg-primary {
-  background: var(--obs);
+  background: var(--ink);
   color: #ffffff;
-  border-radius: 9999px;
-  box-shadow: 0 2px 6px rgba(12, 13, 18, 0.16);
+  border-radius: 7px;
+  box-shadow: 0 1px 1px rgba(17, 19, 24, 0.08);
 }
 .meridian-workspace [data-slot="button"].bg-primary:hover {
-  background: #1c1f29;
-  box-shadow: 0 6px 16px -4px rgba(12, 13, 18, 0.28);
+  background: #272b35;
 }
 
-/* Subtle dot-matrix background motif */
-.nk-dot-matrix {
-  background-image: radial-gradient(rgba(233, 63, 247, 0.28) 1.25px, transparent 1.25px);
-  background-size: 14px 14px;
-}
-.nk-dot-matrix-soft {
-  background-image: radial-gradient(rgba(124, 58, 237, 0.16) 1.15px, transparent 1.15px);
-  background-size: 13px 13px;
-}
-
-/* Quiet thin scrollbars */
+/* Subtle thin scrollbars */
 .meridian-workspace ::-webkit-scrollbar { width: 6px; height: 6px; }
 .meridian-workspace ::-webkit-scrollbar-track { background: transparent; }
 .meridian-workspace ::-webkit-scrollbar-thumb {
-  background: rgba(15, 17, 23, 0.14);
+  background: rgba(17, 19, 24, 0.14);
   border-radius: 999px;
   border: none;
   background-clip: border-box;
 }
-.meridian-workspace ::-webkit-scrollbar-thumb:hover { background: rgba(15, 17, 23, 0.28); }
+.meridian-workspace ::-webkit-scrollbar-thumb:hover { background: rgba(17, 19, 24, 0.26); }
 
-/* ---------- 2. Floating Obsidian Sidebar (Nooks chrome) ---------- */
+/* ---------- 2. Quiet Linear-style left rail (224px) ---------- */
 
-.ws-obsidian-shell {
-  padding: 0.75rem 0 0.75rem 0.75rem;
-}
-
-.ws-side {
-  background:
-    radial-gradient(16rem 16rem at 100% 0%, rgba(233, 63, 247, 0.14), transparent 65%),
-    radial-gradient(18rem 18rem at 0% 100%, rgba(124, 58, 237, 0.12), transparent 68%),
-    var(--obs);
-  color: var(--obs-text);
+.ws-rail {
+  background: var(--rail);
+  color: var(--ink);
   display: flex;
   height: 100%;
   flex-direction: column;
-  border: 1px solid var(--obs-line);
-  border-radius: 20px;
-  box-shadow: 0 20px 50px -24px rgba(12, 13, 18, 0.55);
-  overflow: hidden;
+  border-right: 1px solid var(--line);
 }
 
-/* Mobile drawer uses flat full-height obsidian */
-[data-slot="sheet-content"] .ws-side {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+[data-slot="sheet-content"] .ws-rail {
+  border-right: 0;
 }
 
 .ws-side-scroll {
@@ -185,58 +137,62 @@
   scrollbar-color: transparent transparent;
 }
 .ws-side-scroll:hover {
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: rgba(17, 19, 24, 0.14) transparent;
 }
-.ws-side-scroll::-webkit-scrollbar { width: 5px; }
+.ws-side-scroll::-webkit-scrollbar { width: 4px; }
 .ws-side-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
-.ws-side-scroll:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
+.ws-side-scroll:hover::-webkit-scrollbar-thumb { background: rgba(17, 19, 24, 0.14); }
 
 .ws-switch {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 0.65rem;
-  border: 1px solid var(--obs-line);
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.045);
-  padding: 0.55rem 0.65rem;
+  gap: 0.55rem;
+  border-radius: 7px;
+  padding: 0.35rem 0.45rem;
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.12s ease;
 }
 .ws-switch:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--obs-line-2);
+  background: rgba(17, 19, 24, 0.05);
 }
 
-.nk-brand-badge {
-  position: relative;
-  display: grid;
-  height: 2rem;
-  width: 2rem;
-  flex: none;
-  place-items: center;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #e93ff7 0%, #7c3aed 100%);
-  box-shadow: 0 4px 14px -4px rgba(233, 63, 247, 0.65);
-  color: #ffffff;
+.ws-rail-search {
+  display: flex;
+  width: 100%;
+  height: 1.95rem;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #ffffff;
+  padding: 0 0.45rem 0 0.55rem;
+  font-size: 12px;
+  color: var(--inkfaint);
+  box-shadow: 0 1px 1px rgba(17, 19, 24, 0.03);
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.ws-rail-search:hover {
+  border-color: var(--line2);
+  color: var(--inkmuted);
+}
+.ws-rail-search kbd {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bgbg);
+  padding: 0 4px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--inkfaint);
 }
 
 .ws-nav-group {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.95rem 0.65rem 0.35rem;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
+  padding: 0.85rem 0.5rem 0.25rem;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--obs-faint);
-}
-.ws-nav-group::before {
-  content: "/";
-  color: var(--orchid);
-  opacity: 0.85;
+  color: var(--inkghost);
 }
 
 .ws-nav-item {
@@ -244,1015 +200,572 @@
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 0.6rem;
-  border-radius: 9999px;
-  padding: 0.48rem 0.72rem;
-  font-size: 13px;
+  gap: 0.55rem;
+  border-radius: 6px;
+  padding: 0.36rem 0.5rem;
+  font-size: 12.75px;
   font-weight: 500;
-  color: var(--obs-muted);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  color: var(--inkmuted);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 .ws-nav-item:hover {
-  background: rgba(255, 255, 255, 0.065);
-  color: #ffffff;
+  background: rgba(17, 19, 24, 0.045);
+  color: var(--ink);
 }
 .ws-nav-item[data-active="true"] {
-  background: rgba(255, 255, 255, 0.11);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(233, 63, 247, 0.35);
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 550;
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.06), inset 0 0 0 1px rgba(17, 19, 24, 0.06);
 }
-.ws-nav-item[data-active="true"]::after {
-  content: "";
-  margin-left: auto;
-  height: 6px;
-  width: 6px;
-  border-radius: 9999px;
-  background: var(--orchid);
-  box-shadow: 0 0 10px rgba(233, 63, 247, 0.9);
-  flex: none;
-}
-.ws-nav-item[data-active="true"] .ws-nav-icon { color: #f5b6fd; }
-.ws-nav-icon { color: #7e859c; flex: none; transition: color 0.14s ease; }
-.ws-nav-item:hover .ws-nav-icon { color: #d6daea; }
+.ws-nav-icon { color: var(--inkfaint); flex: none; transition: color 0.12s ease; }
+.ws-nav-item:hover .ws-nav-icon { color: var(--inkmuted); }
+.ws-nav-item[data-active="true"] .ws-nav-icon { color: var(--ink); }
 
-/* Beat legacy motion.css light-surface nav hover rules */
 .meridian-workspace :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.ws-nav-item:hover {
-  background: rgba(255, 255, 255, 0.075);
-  color: #ffffff;
+  background: rgba(17, 19, 24, 0.045);
+  color: var(--ink);
 }
 .meridian-workspace :is(aside, [data-slot="sheet-content"]) nav[aria-label="Application navigation"] button.ws-nav-item[data-active="true"]:hover {
-  background: rgba(255, 255, 255, 0.13);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--ink);
 }
 
-/* Plan meter card inside obsidian sidebar */
 .ws-plan {
-  border: 1px solid var(--obs-line);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%);
-  padding: 0.8rem 0.85rem;
+  border-top: 1px solid var(--line);
+  padding: 0.7rem 0.8rem;
 }
 .ws-plan-chip {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 201, 153, 0.35);
-  background: rgba(0, 201, 153, 0.15);
-  padding: 1.5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  padding: 1px 6px;
   font-family: var(--font-plex-mono), monospace;
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #7ef7d4;
-}
-.ws-plan .text-inkmuted { color: var(--obs-muted); }
-.ws-plan .text-ink { color: #ffffff; }
-.ws-plan .text-inkfaint { color: var(--obs-faint); }
-.ws-plan .bg-ink\/\[0\.08\] { background: rgba(255, 255, 255, 0.1); }
-.ws-plan .bg-gold {
-  background: linear-gradient(90deg, #e93ff7 0%, #7c3aed 100%);
+  color: var(--inkmuted);
 }
 
-/* ---------- 3. Floating Pill Topbar with Numbered Workflow Switcher ---------- */
+/* ---------- 3. Slim 44px Sticky Topbar ---------- */
 
 .ws-topbar {
   position: sticky;
   top: 0;
   z-index: 30;
   display: flex;
+  height: 2.75rem;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 1.25rem 0.5rem;
-  pointer-events: none;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  padding: 0 1.25rem;
 }
-.ws-topbar > * {
-  pointer-events: auto;
-}
-@media (max-width: 1023px) {
-  .ws-topbar { display: none; }
-}
+@media (max-width: 1023px) { .ws-topbar { display: none; } }
 
-.ws-topbar-pill {
+.ws-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 2px 12px -4px rgba(15, 17, 23, 0.08), inset 0 0 0 1px rgba(205, 210, 228, 0.65);
-  padding: 0.28rem;
-}
-
-.nk-wf-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border-radius: 9999px;
-  padding: 0.34rem 0.72rem 0.34rem 0.36rem;
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--inkmuted);
-  white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-.nk-wf-tab:hover {
-  color: var(--ink);
-  background: var(--bgbg);
-}
-.nk-wf-tab[data-active="true"] {
-  background: var(--obs);
-  color: #ffffff;
-  box-shadow: 0 4px 12px -4px rgba(12, 13, 18, 0.35);
-}
-.nk-wf-num {
-  display: grid;
-  height: 1.3rem;
-  width: 1.3rem;
-  place-items: center;
-  border-radius: 9999px;
-  background: var(--bg2);
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--inkmuted);
-}
-.nk-wf-tab[data-active="true"] .nk-wf-num {
-  background: var(--orchid);
-  color: #ffffff;
-}
-
-.ws-topbar-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 2px 12px -4px rgba(15, 17, 23, 0.08), inset 0 0 0 1px rgba(205, 210, 228, 0.65);
-  padding: 0.28rem 0.36rem 0.28rem 0.4rem;
-}
-
-.ws-topbar-search {
-  display: inline-flex;
-  height: 2rem;
-  align-items: center;
-  gap: 0.45rem;
-  border-radius: 9999px;
+  gap: 0.35rem;
+  border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--bgbg);
-  padding: 0 0.55rem 0 0.7rem;
-  font-size: 12px;
-  color: var(--inkfaint);
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.ws-topbar-search:hover {
-  background: #ffffff;
-  border-color: var(--line2);
-  color: var(--ink);
-}
-.ws-topbar-search kbd {
-  border: 1px solid var(--line2);
-  border-radius: 9999px;
-  background: #ffffff;
-  padding: 1px 6px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9px;
-  color: var(--inkfaint);
-}
-
-.ws-usage-pill {
-  display: inline-flex;
-  height: 2rem;
-  align-items: center;
-  gap: 0.38rem;
-  border-radius: 9999px;
-  border: 1px solid var(--pos-line);
-  background: var(--pos-soft);
-  padding: 0 0.72rem;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--pos);
+  padding: 0.18rem 0.55rem;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--inkmuted);
   white-space: nowrap;
 }
 
-.nk-live-dot {
+/* Tiny 6px semantic dot */
+.md-dot {
   display: inline-block;
-  height: 6.5px;
-  width: 6.5px;
+  height: 6px;
+  width: 6px;
   border-radius: 9999px;
-  background: var(--pos-dot);
-  box-shadow: 0 0 0 3px rgba(0, 201, 153, 0.22);
+  background: var(--inkghost);
   flex: none;
 }
+.md-dot[data-tone="pos"] { background: var(--pos-dot); }
+.md-dot[data-tone="amber"] { background: #d97706; }
+.md-dot[data-tone="rose"] { background: var(--neg-dot); }
+.md-dot[data-tone="cobalt"] { background: var(--gold); }
 
-/* ---------- 4. Page scaffolding (container-query driven) ---------- */
-
-.ws-page {
-  container-type: inline-size;
-  padding: 0.75rem 1.25rem 3rem;
-}
-@media (min-width: 1024px) {
-  .ws-page { padding: 0.5rem 1.25rem 3rem; }
-}
-@media (min-width: 1280px) {
-  .ws-page { padding: 0.65rem 1.5rem 3.5rem; }
-}
-.ws-page-inner {
-  margin: 0 auto;
-  max-width: 84rem;
-}
+/* ---------- 4. Shared page scaffolding ---------- */
 
 .meridian-workspace .desk-page {
-  max-width: 84rem;
-  padding: 0.65rem clamp(1rem, 2.2vw, 1.5rem) 3rem;
+  max-width: 90rem;
+  padding: 1.25rem clamp(1rem, 2.2vw, 1.75rem) 2.5rem;
 }
 .meridian-workspace .desk-page-header {
-  padding: 1.15rem 1.35rem;
-  border: 1px solid var(--ws-card-line);
-  border-radius: var(--ws-radius);
-  background:
-    radial-gradient(24rem 12rem at 96% 0%, rgba(233, 63, 247, 0.08), transparent 65%),
-    #ffffff;
-  box-shadow: var(--ws-shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--line);
   margin-bottom: 1rem;
 }
 
-/* ---------- 5. Nooks Hero Command Card ---------- */
+/* ---------- 5. Execution Desk Home (Attio × Linear) ---------- */
 
-.nk-hero {
-  position: relative;
-  overflow: hidden;
+.md-desk {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 2.75rem);
+}
+
+/* Compact 1-row Pace & Pipeline Strip */
+.md-pace-bar {
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff;
+}
+.md-pace-item {
+  display: flex;
+  flex: 1 1 7.5rem;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem 1.75rem;
-  border: 1px solid var(--ws-card-line);
-  border-radius: 22px;
-  background:
-    linear-gradient(115deg, #ffffff 0%, #ffffff 62%, #faf5ff 100%);
-  box-shadow: var(--ws-shadow);
-  padding: 1.5rem 1.6rem;
+  gap: 0.5rem;
+  padding: 0.62rem 1rem;
+  border-right: 1px solid var(--line);
+  text-align: left;
+  transition: background-color 0.12s ease;
 }
-.nk-hero-pattern {
-  pointer-events: none;
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: min(44%, 26rem);
-  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0.9) 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0.9) 100%);
-}
-.ws-hero-kicker {
+.md-pace-item:last-child { border-right: 0; }
+button.md-pace-item:hover { background: var(--bgbg); }
+.md-pace-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
+  gap: 0.4rem;
+  font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--inkfaint);
-}
-.ws-hero-title {
-  margin-top: 0.45rem;
-  font-size: 26px;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-  color: var(--ink);
-}
-@media (min-width: 640px) {
-  .ws-hero-title { font-size: 32px; }
-}
-.nk-accent-dot {
-  color: var(--orchid);
-}
-.ws-hero-sub {
-  margin-top: 0.65rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 13px;
-  color: var(--inkmuted);
-}
-
-/* Nooks capsule tags */
-.nk-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border-radius: 9999px;
-  padding: 0.22rem 0.65rem;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
-.nk-chip[data-tone="mint"] {
-  background: var(--pos-soft);
-  color: var(--pos);
-  box-shadow: inset 0 0 0 1px var(--pos-line);
-}
-.nk-chip[data-tone="amber"] {
-  background: var(--heat-soft);
-  color: var(--heat);
-  box-shadow: inset 0 0 0 1px var(--heat-line);
-}
-.nk-chip[data-tone="orchid"] {
-  background: var(--goldsoft);
-  color: var(--gold2);
-  box-shadow: inset 0 0 0 1px var(--goldline);
-}
-.nk-chip[data-tone="lavender"] {
-  background: var(--violet-soft);
-  color: var(--violet);
-  box-shadow: inset 0 0 0 1px var(--violet-line);
-}
-.nk-chip[data-tone="coral"] {
-  background: var(--neg-soft);
-  color: var(--neg);
-  box-shadow: inset 0 0 0 1px var(--neg-line);
-}
-.nk-chip[data-tone="neutral"] {
-  background: var(--bgbg);
-  color: var(--inkmuted);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-/* Action alert banner (Nooks 03 Deal Management style) */
-.nk-alert-banner {
-  margin-top: 1rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  border: 1px solid #fbd2d2;
-  border-radius: 16px;
-  background: linear-gradient(90deg, #fff5f5 0%, #fffaf5 55%, #ffffff 100%);
-  padding: 0.78rem 1.15rem;
-  box-shadow: 0 2px 10px -6px rgba(185, 28, 28, 0.14);
-}
-.nk-alert-banner[data-tone="orchid"] {
-  border-color: var(--goldline);
-  background: linear-gradient(90deg, #fdf2ff 0%, #f5f3ff 60%, #ffffff 100%);
-  box-shadow: 0 2px 10px -6px rgba(192, 38, 211, 0.16);
-}
-
-.ws-section-title {
-  font-size: 14.5px;
+.md-pace-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-
-/* ---------- 6. Bento KPI Strip (Nooks oversized numerals + capsules) ---------- */
-
-.ws-kpi-strip {
-  display: grid;
-  gap: 0.85rem;
-  margin-top: 1rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@container (min-width: 38rem) {
-  .ws-kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@container (min-width: 56rem) {
-  .ws-kpi-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-
-.ws-kpi {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  width: 100%;
-  border: 1px solid var(--ws-card-line);
-  border-radius: 18px;
-  background: var(--ws-card);
-  box-shadow: var(--ws-shadow);
-  padding: 1rem 1.05rem 0.95rem;
-  transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.16s ease;
-}
-button.ws-kpi:hover {
-  border-color: var(--ws-card-line-hover);
-  box-shadow: var(--ws-shadow-hover);
-  transform: translateY(-2px);
-}
-
-/* Signature Nooks electric orchid-violet hero KPI card for Hot Leads */
-.ws-kpi[data-featured="true"] {
-  border-color: transparent;
-  background:
-    radial-gradient(12rem 12rem at 92% 10%, rgba(255, 255, 255, 0.28), transparent 62%),
-    linear-gradient(135deg, #d946ef 0%, #9333ea 58%, #6d28d9 100%);
-  box-shadow: 0 12px 28px -12px rgba(192, 38, 211, 0.55);
-  color: #ffffff;
-}
-button.ws-kpi[data-featured="true"]:hover {
-  box-shadow: 0 16px 34px -12px rgba(192, 38, 211, 0.68);
-}
-.ws-kpi[data-featured="true"] .ws-kpi-label { color: rgba(255, 255, 255, 0.85); }
-.ws-kpi[data-featured="true"] .ws-kpi-label::before { color: rgba(255, 255, 255, 0.7); }
-.ws-kpi[data-featured="true"] .ws-kpi-value { color: #ffffff; }
-.ws-kpi[data-featured="true"] .ws-kpi-sub { color: rgba(255, 255, 255, 0.88); }
-.ws-kpi[data-featured="true"] .ws-kpi-icon {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-  backdrop-filter: blur(6px);
-}
-
-.ws-kpi-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.45rem;
-}
-.ws-kpi-label {
+.md-pace-pct {
   font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--inkfaint);
 }
-.ws-kpi-label::before {
-  content: "/ ";
-  color: var(--orchid-deep);
-}
-.ws-kpi-icon {
+.md-pace-pct[data-level="high"] { color: var(--pos); }
+.md-pace-pct[data-level="low"] { color: var(--neg); }
+
+/* Main split-pane workbench (above the fold!) */
+.md-workbench {
   display: grid;
-  height: 1.75rem;
-  width: 1.75rem;
-  flex: none;
-  place-items: center;
-  border-radius: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
   background: var(--bgbg);
-  border: 1px solid var(--line);
-  color: var(--inkmuted);
 }
-.ws-kpi[data-tone="orchid"] .ws-kpi-icon {
-  background: var(--goldsoft);
-  border-color: var(--goldline);
-  color: var(--gold);
-}
-.ws-kpi[data-tone="pos"] .ws-kpi-icon {
-  background: var(--pos-soft);
-  border-color: var(--pos-line);
-  color: var(--pos);
-}
-.ws-kpi[data-tone="violet"] .ws-kpi-icon {
-  background: var(--violet-soft);
-  border-color: var(--violet-line);
-  color: var(--violet);
-}
-
-.ws-kpi-value-row {
-  margin-top: 0.7rem;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.45rem;
-}
-.ws-kpi-value {
-  font-size: 32px;
-  font-weight: 550;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.ws-kpi-sub {
-  margin-top: 0.55rem;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 11px;
-  color: var(--inkfaint);
-}
-
-/* Color-coded rate pill */
-.ws-rate {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  border-radius: 9999px;
-  padding: 2px 7.5px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-.ws-rate[data-level="high"] {
-  background: var(--pos-soft);
-  color: var(--pos);
-  box-shadow: inset 0 0 0 1px var(--pos-line);
-}
-.ws-rate[data-level="low"] {
-  background: var(--neg-soft);
-  color: var(--neg);
-  box-shadow: inset 0 0 0 1px var(--neg-line);
-}
-.ws-rate[data-level="mid"] {
-  background: var(--violet-soft);
-  color: var(--violet);
-  box-shadow: inset 0 0 0 1px var(--violet-line);
-}
-
-/* ---------- 7. Dual Analytics Studio Band ---------- */
-
-.ws-dash-band {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
-  align-items: stretch;
-}
-@container (min-width: 60rem) {
-  .ws-dash-band {
-    grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
+@container (min-width: 58rem) {
+  .md-workbench {
+    grid-template-columns: minmax(0, 1.38fr) minmax(22rem, 28rem);
+    min-height: clamp(32rem, calc(100dvh - 5.9rem), 48rem);
   }
 }
 
-.ws-home-grid {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
-  align-items: start;
+.md-queue-pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
 }
 @container (min-width: 58rem) {
-  .ws-home-grid { grid-template-columns: minmax(0, 1fr) 21rem; }
+  .md-queue-pane {
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+  }
 }
 
-/* ---------- 8. Cards, Segmented Toggles & Rows ---------- */
-
-.ws-card {
-  overflow: hidden;
-  border: 1px solid var(--ws-card-line);
-  border-radius: var(--ws-radius);
-  background: var(--ws-card);
-  box-shadow: var(--ws-shadow);
-}
-.ws-card-head {
+/* Underline tabs (Linear / Attio style) */
+.md-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: 0.15rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff;
+  padding: 0 0.9rem;
+}
+.md-tab {
+  position: relative;
+  display: inline-flex;
+  height: 2.55rem;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.6rem;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--inkfaint);
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+.md-tab:hover { color: var(--ink); }
+.md-tab[data-active="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.md-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.4rem;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink);
+}
+.md-tab-count {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--inkfaint);
+  background: var(--bg2);
+  border-radius: 4px;
+  padding: 0 5px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.md-tab[data-active="true"] .md-tab-count {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.md-queue-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.md-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--line);
-  padding: 0.9rem 1.2rem;
+  background: #f9fafb;
+  padding: 0.38rem 1rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--inkfaint);
 }
 
-/* Dark Obsidian AI Agent Card (Nooks signature right rail) */
-.nk-obsidian-card {
+.md-qrow {
   position: relative;
-  overflow: hidden;
-  border: 1px solid var(--obs-line);
-  border-radius: 20px;
-  background:
-    radial-gradient(15rem 12rem at 95% 5%, rgba(233, 63, 247, 0.22), transparent 65%),
-    radial-gradient(14rem 14rem at 0% 100%, rgba(124, 58, 237, 0.2), transparent 70%),
-    var(--obs);
-  color: #ffffff;
-  box-shadow: 0 18px 40px -22px rgba(12, 13, 18, 0.55);
-  padding: 1.05rem;
-}
-.nk-obs-link {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.65rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  padding: 0.52rem 0.65rem;
-  font-size: 12.5px;
-  font-weight: 550;
-  color: #f3f4f8;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
-}
-.nk-obs-link:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(233, 63, 247, 0.42);
-  transform: translateX(2px);
-}
-.nk-obs-icon {
   display: grid;
-  height: 1.75rem;
-  width: 1.75rem;
-  flex: none;
-  place-items: center;
-  border-radius: 9px;
-  background: rgba(233, 63, 247, 0.14);
-  border: 1px solid rgba(233, 63, 247, 0.28);
-  color: #f5b6fd;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.68rem 1rem;
+  text-align: left;
+  background: #ffffff;
+  transition: background-color 0.1s ease;
+}
+.md-qrow:hover { background: #f9fafb; }
+.md-qrow[data-active="true"] {
+  background: #f3f6ff;
+}
+.md-qrow[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset-y: 0;
+  left: 0;
+  width: 2.5px;
+  background: var(--gold);
 }
 
-/* Segmented pill toggle (Nooks Edit | Test / Funnel | Trend) */
-.nk-seg {
+.md-qrow-title {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+.md-qrow-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.md-qrow-role {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--inkfaint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.md-qrow-why {
+  margin-top: 0.18rem;
+  font-size: 12px;
+  color: var(--inkmuted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-score {
   display: inline-flex;
+  height: 1.4rem;
+  min-width: 1.95rem;
   align-items: center;
-  gap: 2px;
-  border-radius: 9999px;
+  justify-content: center;
+  border-radius: 5px;
   border: 1px solid var(--line);
   background: var(--bgbg);
-  padding: 2px;
-}
-.nk-seg-btn {
-  border-radius: 9999px;
-  padding: 0.26rem 0.68rem;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
   color: var(--inkmuted);
-  transition: background-color 0.14s ease, color 0.14s ease;
+  font-variant-numeric: tabular-nums;
 }
-.nk-seg-btn:hover { color: var(--ink); }
-.nk-seg-btn[data-active="true"] {
-  background: var(--obs);
+.md-score[data-tier="hot"] {
+  border-color: var(--heat-line);
+  background: var(--heat-soft);
+  color: var(--heat);
+}
+.md-score[data-tier="warm"] {
+  border-color: var(--goldline);
+  background: var(--goldsoft);
+  color: var(--gold2);
+}
+
+/* Right pane: Live Inline Brief & Action Inspector */
+.md-inspector {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: #ffffff;
+}
+.md-inspector-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.15rem 1.25rem;
+}
+
+/* Action outcome buttons (frictionless 1-click disposition!) */
+.md-outcome-btn {
+  display: inline-flex;
+  height: 1.9rem;
+  align-items: center;
+  gap: 0.32rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 0 0.6rem;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--inkmuted);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.md-outcome-btn:hover:not(:disabled) {
+  border-color: var(--line2);
+  background: var(--bgbg);
+  color: var(--ink);
+}
+.md-outcome-btn[data-selected="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+}
+.md-outcome-btn[data-tone="pos"][data-selected="true"] {
+  border-color: var(--pos);
+  background: var(--pos);
+  color: #ffffff;
+}
+.md-outcome-btn[data-tone="neg"]:hover:not(:disabled) {
+  border-color: var(--neg-line);
+  background: var(--neg-soft);
+  color: var(--neg);
+}
+.md-outcome-btn[data-tone="neg"][data-selected="true"] {
+  border-color: var(--neg);
+  background: var(--neg);
   color: #ffffff;
 }
 
-/* Funnel rows (Nooks electric gradient progression) */
-.ws-funnel-list { padding: 0.4rem 0; }
-.ws-funnel-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.75rem 1.2rem;
-  transition: background-color 0.12s ease;
-}
-.ws-funnel-row:hover { background: #f8f9fe; }
-.ws-funnel-stage {
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--inkmuted);
-}
-.ws-funnel-barwrap {
-  height: 9px;
-  border-radius: 9999px;
-  background: var(--bgbg);
-  overflow: hidden;
-}
-.ws-funnel-bar {
-  height: 100%;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, #e93ff7 0%, #c026d3 100%);
-  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ws-funnel-bar[data-depth="1"] { background: linear-gradient(90deg, #a855f7 0%, #7c3aed 100%); }
-.ws-funnel-bar[data-depth="2"] { background: linear-gradient(90deg, #6366f1 0%, #4672ff 100%); }
-.ws-funnel-bar[data-depth="3"] { background: linear-gradient(90deg, #0ea5e9 0%, #06b6d4 100%); }
-.ws-funnel-bar[data-depth="4"] { background: linear-gradient(90deg, #10b981 0%, #00c999 100%); }
-
-.ws-funnel-count {
-  min-width: 3rem;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.ws-conv-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.18rem;
-  border-radius: 9999px;
-  background: var(--violet-soft);
-  padding: 1.5px 6.5px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
-  font-weight: 600;
-  color: var(--violet);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Grouped Outbound Performance Table (Nooks 02 Outbound style, zero clipping) */
-.ws-table-scroll { overflow-x: auto; scrollbar-width: thin; }
-.ws-table {
+/* Inline data table (Campaigns tab & overview — zero clipping) */
+.md-table-wrap { overflow-x: auto; }
+.md-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
 }
-.ws-table th {
-  padding: 0.62rem 0.65rem;
+.md-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.5rem 0.7rem;
   border-bottom: 1px solid var(--line);
-  background: #f6f7fc;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  background: #f9fafb;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--inkfaint);
   text-align: right;
   white-space: nowrap;
 }
-.ws-table th:first-child { text-align: left; padding-left: 1.2rem; }
-.ws-table th:last-child { padding-right: 1.2rem; }
-
-.ws-table td {
-  padding: 0.72rem 0.65rem;
-  border-top: 1px solid var(--line);
+.md-table th:first-child { text-align: left; padding-left: 1rem; }
+.md-table th:last-child { padding-right: 1rem; }
+.md-table td {
+  padding: 0.62rem 0.7rem;
+  border-bottom: 1px solid var(--line);
   text-align: right;
   color: var(--inkmuted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   vertical-align: middle;
 }
-.ws-table td:first-child {
+.md-table td:first-child {
   text-align: left;
-  padding-left: 1.2rem;
+  padding-left: 1rem;
   white-space: normal;
-  min-width: 11rem;
-  max-width: 19rem;
+  min-width: 12rem;
+  max-width: 22rem;
 }
-.ws-table td:last-child { padding-right: 1.2rem; }
-.ws-table tbody tr { transition: background-color 0.12s ease; }
-.ws-table tbody tr:hover { background: #f8f9fe; }
-.ws-table tr.is-total td {
-  background: #f4f5fc;
+.md-table td:last-child { padding-right: 1rem; }
+.md-table tbody tr { cursor: pointer; transition: background-color 0.1s ease; }
+.md-table tbody tr:hover { background: #f9fafb; }
+.md-table tr.is-total td {
+  background: #f9fafb;
   font-weight: 600;
   color: var(--ink);
-  border-top: 1px solid var(--line2);
+  cursor: default;
 }
 
-.ws-table-campaign {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.65rem;
-  text-align: left;
-}
-.nk-camp-icon {
-  display: grid;
-  height: 1.9rem;
-  width: 1.9rem;
-  flex: none;
-  place-items: center;
-  border-radius: 9px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 11px;
-  font-weight: 700;
-  color: #ffffff;
-}
-.nk-camp-icon[data-idx="0"] { background: linear-gradient(135deg, #e93ff7, #a21caf); }
-.nk-camp-icon[data-idx="1"] { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
-.nk-camp-icon[data-idx="2"] { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
-.nk-camp-icon[data-idx="3"] { background: linear-gradient(135deg, #10b981, #047857); }
-.nk-camp-icon[data-idx="4"] { background: linear-gradient(135deg, #f59e0b, #b45309); }
-.nk-camp-icon[data-idx="5"] { background: linear-gradient(135deg, #0f1117, #334155); }
-
-.ws-table-campaign:hover .nk-camp-name { color: var(--gold2); }
-.ws-table-sub {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.25rem;
-  font-size: 11px;
-  color: var(--inkfaint);
-}
-.ws-table-bar {
-  display: block;
+.md-bar-track {
+  display: inline-block;
   width: 3.5rem;
   height: 4px;
-  border-radius: 9999px;
+  border-radius: 999px;
   background: var(--bg2);
   overflow: hidden;
-  flex: none;
+  vertical-align: middle;
 }
-.ws-table-bar > span {
+.md-bar-fill {
   display: block;
   height: 100%;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, #e93ff7 0%, #7c3aed 100%);
-}
-.ws-cell-stack {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem;
+  border-radius: 999px;
+  background: var(--gold);
 }
 
-/* Status dots (Nooks PENDING / SUCCESS / WARNING language) */
-.ws-status-dot {
-  display: inline-block;
-  height: 7px;
-  width: 7px;
-  border-radius: 9999px;
-  background: var(--inkghost);
-  flex: none;
-}
-.ws-status-dot[data-status="active"] {
-  background: var(--pos-dot);
-  box-shadow: 0 0 0 2.5px rgba(0, 201, 153, 0.2);
-}
-.ws-status-dot[data-status="analyzing"] {
-  background: var(--violet);
-  box-shadow: 0 0 0 2.5px rgba(124, 58, 237, 0.2);
-}
-.ws-status-dot[data-status="draft"] {
-  background: #f59e0b;
-  box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.18);
-}
-
-/* Call queue & signal rows */
-.ws-row {
-  display: flex;
-  width: 100%;
-  min-height: 4.1rem;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.82rem 1.2rem;
-  text-align: left;
-  transition: background-color 0.13s ease;
-}
-.ws-row:hover { background: #f8f9fe; }
-.ws-row-title {
-  display: block;
-  overflow-wrap: break-word;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  line-height: 1.3;
-}
-.ws-row-meta {
-  display: block;
-  overflow-wrap: break-word;
-  font-size: 12px;
-  color: var(--inkmuted);
-  margin-top: 0.1rem;
-}
-.ws-row-signal {
-  display: block;
-  margin-top: 0.25rem;
-  overflow-wrap: break-word;
-  font-size: 11.5px;
-  color: var(--inkfaint);
-}
-.ws-row-signal::before {
-  content: "+ ";
-  font-family: var(--font-plex-mono), monospace;
-  font-weight: 600;
-  color: var(--orchid-deep);
-}
-
-.ws-rank {
+/* Below-the-fold calm overview band */
+.md-bottom-band {
   display: grid;
-  height: 1.65rem;
-  width: 1.65rem;
-  flex: none;
-  place-items: center;
-  border-radius: 9999px;
-  background: var(--bgbg);
-  border: 1px solid var(--line);
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--inkmuted);
+  gap: 0;
+  border-top: 1px solid var(--line);
+  background: #ffffff;
 }
-.ws-rank[data-hot="true"] {
-  background: linear-gradient(135deg, #e93ff7 0%, #7c3aed 100%);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 3px 10px -3px rgba(192, 38, 211, 0.5);
+@container (min-width: 56rem) {
+  .md-bottom-band {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .md-bottom-cell + .md-bottom-cell {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+.md-bottom-cell {
+  min-width: 0;
+  padding: 1rem 1.15rem;
+  border-top: 1px solid var(--line);
+}
+@container (min-width: 56rem) {
+  .md-bottom-cell { border-top: 0; }
 }
 
-.ws-research-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.72rem 1.2rem;
-  font-size: 12.5px;
-  transition: background-color 0.12s ease;
-}
-.ws-mini-progress {
+/* Funnel mini-bars */
+.md-funnel-bar {
   height: 5px;
-  border-radius: 9999px;
+  border-radius: 999px;
   background: var(--bg2);
   overflow: hidden;
-  width: 5.25rem;
-  flex: none;
 }
-.ws-mini-progress span {
+.md-funnel-bar > span {
   display: block;
   height: 100%;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, #e93ff7 0%, #7c3aed 100%);
+  border-radius: 999px;
+  background: var(--gold);
 }
 
-.ws-rail-row {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.68rem 1.15rem;
-  text-align: left;
-  transition: background-color 0.12s ease;
-}
-.ws-rail-row:hover { background: #f8f9fe; }
-
-.ws-signal-type {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  border-radius: 9999px;
-  border: 1px solid var(--violet-line);
-  background: var(--violet-soft);
-  padding: 2px 8px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--violet);
-}
-.ws-signal-type[data-severity="high"] {
-  border-color: var(--goldline);
-  background: var(--goldsoft);
-  color: var(--gold2);
-}
-
-.ws-call-side { display: flex; flex: none; align-items: center; gap: 0.5rem; }
-.ws-call-when {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 9999px;
-  background: var(--heat-soft);
-  border: 1px solid var(--heat-line);
-  padding: 2px 8px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 9.5px;
-  font-weight: 600;
-  color: var(--heat);
-  white-space: nowrap;
-}
-@media (max-width: 639px) { .ws-call-when { display: none; } }
-
-/* Weekly activity card refinement */
+/* Clean weekly-activity compatibility */
 .meridian-workspace .weekly-activity {
-  border: 1px solid var(--ws-card-line);
-  border-radius: var(--ws-radius);
-  background: var(--ws-card);
-  box-shadow: var(--ws-shadow);
-  padding: 1.05rem 1.2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
 }
 .meridian-workspace .weekly-plot {
-  color: var(--orchid-deep);
+  color: var(--gold);
+  min-height: 96px;
+  margin: 8px 0;
 }
 
-/* ---------- 9. First-run welcome ---------- */
-
+/* First-run welcome */
 .ws-welcome {
-  border: 1px solid var(--goldline);
-  border-radius: 22px;
-  background: linear-gradient(135deg, #fdf4ff 0%, #f5f3ff 45%, #ffffff 100%);
-  box-shadow: var(--ws-shadow);
-  padding: 1.5rem 1.75rem;
+  margin: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 1.5rem;
 }
 .ws-welcome-step {
   display: flex;
-  gap: 0.875rem;
+  gap: 0.85rem;
   align-items: flex-start;
   padding-top: 1rem;
 }
 .ws-welcome-dot {
   display: grid;
-  height: 1.75rem;
-  width: 1.75rem;
+  height: 1.5rem;
+  width: 1.5rem;
   flex: none;
   place-items: center;
   border-radius: 9999px;
   font-family: var(--font-plex-mono), monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
 }
-.ws-welcome-dot[data-done="true"] { background: var(--obs); color: #ffffff; }
+.ws-welcome-dot[data-done="true"] { background: var(--ink); color: #ffffff; }
 .ws-welcome-dot[data-pending="true"] { background: var(--bg2); color: var(--inkfaint); }
 
-/* ---------- 10. Campaigns summary strip ---------- */
-
+/* Campaigns summary strip */
 .ws-summary-strip {
   display: grid;
-  gap: 0.8rem;
+  gap: 0.75rem;
   margin-bottom: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -1260,44 +773,60 @@ button.ws-kpi[data-featured="true"]:hover {
   .ws-summary-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* ---------- 11. Prospects Nooks dialer-queue styling ---------- */
-
-.meridian-workspace .prospect-filters {
-  border-radius: 9999px;
+.ws-card {
+  overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--ws-radius);
   background: #ffffff;
-  padding: 3px;
-  box-shadow: 0 1px 2px rgba(15, 17, 23, 0.03);
+}
+
+/* Prospects segmented filter bar (quiet Attio style) */
+.meridian-workspace .prospect-filters {
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bgbg);
+  padding: 2px;
+  box-shadow: none;
 }
 .meridian-workspace .prospect-filters button {
-  border-radius: 9999px;
+  border-radius: 5px;
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--inkmuted);
-  padding: 5px 12px;
+  padding: 4px 10px;
 }
 .meridian-workspace .prospect-filters button[aria-pressed="true"] {
-  background: var(--obs);
-  color: #ffffff;
-  box-shadow: 0 2px 8px -2px rgba(12, 13, 18, 0.3);
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.08);
 }
 
-/* ---------- 12. Mobile bottom bar (obsidian Nooks dock) ---------- */
+/* Status dots for Campaigns list */
+.ws-status-dot {
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: var(--inkghost);
+  flex: none;
+}
+.ws-status-dot[data-status="active"] { background: var(--pos-dot); }
+.ws-status-dot[data-status="analyzing"] { background: var(--gold); }
+.ws-status-dot[data-status="draft"] { background: #d97706; }
 
+/* Mobile bottom bar (quiet light hairline bar) */
 .ws-mobilebar {
   position: fixed;
-  inset-inline: 0.5rem;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  inset-inline: 0;
+  bottom: 0;
   z-index: 40;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  border: 1px solid var(--obs-line);
-  border-radius: 9999px;
-  background: rgba(12, 13, 18, 0.94);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 12px 32px -8px rgba(12, 13, 18, 0.5);
-  padding: 0.3rem 0.45rem;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  padding: 0.25rem 0.5rem env(safe-area-inset-bottom);
 }
 @media (min-width: 1024px) { .ws-mobilebar { display: none; } }
 .ws-mobile-tab {
@@ -1305,35 +834,28 @@ button.ws-kpi[data-featured="true"]:hover {
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
-  border-radius: 9999px;
+  border-radius: 6px;
   padding: 0.38rem 0.25rem;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 500;
-  color: var(--obs-muted);
+  color: var(--inkfaint);
 }
-.ws-mobile-tab[data-active="true"] {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  font-weight: 600;
-}
-.ws-mobile-tab[data-active="true"] svg { color: var(--orchid); }
+.ws-mobile-tab[data-active="true"] { color: var(--ink); font-weight: 600; }
+.ws-mobile-tab[data-active="true"] svg { color: var(--gold); }
 
 .meridian-workspace .desk-mobilebar { display: none !important; }
 
-/* ---------- 13. Motion ---------- */
-
+/* Subtle crisp view fade */
 @keyframes ws-fade {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-.meridian-workspace .view-enter { animation: ws-fade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.meridian-workspace .view-enter { animation: ws-fade 0.14s ease-out both; }
 .meridian-workspace .workspace-enter,
-.meridian-workspace .workspace-stagger > * { animation: ws-fade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.meridian-workspace .workspace-stagger > * { animation: ws-fade 0.16s ease-out both; }
 
 @media (prefers-reduced-motion: reduce) {
   .meridian-workspace .view-enter,
   .meridian-workspace .workspace-enter,
   .meridian-workspace .workspace-stagger > * { animation: none; }
-  button.ws-kpi:hover,
-  .nk-obs-link:hover { transform: none; }
 }

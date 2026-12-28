@@ -17,16 +17,16 @@ export function ScoreChip({ score, className }: { score: number; className?: str
   const researched = score > 0;
   const style = researched
     ? score >= 85
-      ? "border-[#f5c2fc] bg-[#fdf2ff] text-[#a21caf]"
+      ? "border-[var(--heat-line)] bg-[var(--heat-soft)] text-[var(--heat)]"
       : score >= 65
-        ? "border-[#d6c8fc] bg-[#f1ecff] text-[#6d28d9]"
-        : "border-line2 bg-bgbg text-inkmuted"
+        ? "border-goldline bg-goldsoft text-gold2"
+        : "border-line bg-bgbg text-inkmuted"
     : "border-line bg-bgbg text-inkfaint";
   return (
     <span
       title={researched ? `Fit score ${score}/100` : "Not researched yet"}
       className={cn(
-        "inline-flex h-6 min-w-[34px] items-center justify-center gap-1 rounded-full border px-2 font-mono text-[10.5px] font-semibold tabular-nums",
+        "inline-flex h-5 min-w-[30px] items-center justify-center gap-1 rounded-[5px] border px-1.5 font-mono text-[10.5px] font-semibold tabular-nums",
         style,
         className
       )}

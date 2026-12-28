@@ -149,9 +149,9 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
   }, [isMember, route, navigate]);
 
   const sidebar = (
-    <div className="ws-side">
+    <div className="ws-rail">
       {/* workspace switcher */}
-      <div className="flex-none px-3.5 pt-3.5 pb-2">
+      <div className="flex-none px-2.5 pt-2.5 pb-1.5">
         <button
           type="button"
           onClick={() => {
@@ -159,23 +159,31 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             setMobileNavOpen(false);
           }}
           className="ws-switch focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label="Go to Home"
+          aria-label="Go to Queue"
         >
-          <span className="nk-brand-badge">
-            <MeridianMark size={16} />
-          </span>
+          <MeridianMark size={18} />
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold leading-tight text-white">
-              Meridian
-              <span className="nk-live-dot" aria-hidden="true" />
-            </span>
-            <span className="block truncate text-[11px] leading-tight text-[#9da4b8]">{user.company || "Revenue Workspace"}</span>
+            <span className="block truncate text-[13px] font-semibold leading-tight text-ink">Meridian</span>
+            <span className="block truncate text-[10.5px] leading-tight text-inkfaint">{user.company || "Workspace"}</span>
           </span>
-          <ChevronDown className="h-3.5 w-3.5 flex-none text-[#6f768c]" />
+          <ChevronDown className="h-3.5 w-3.5 flex-none text-inkghost" />
         </button>
       </div>
 
-      <nav className="ws-side-scroll px-3 pb-3" aria-label="Application navigation">
+      {/* single quick-jump search */}
+      <div className="flex-none px-2.5 pb-1">
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="ws-rail-search focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Search className="h-3.5 w-3.5 flex-none text-inkghost" />
+          <span className="truncate">Search…</span>
+          <kbd>⌘K</kbd>
+        </button>
+      </div>
+
+      <nav className="ws-side-scroll px-2.5 pb-3" aria-label="Application navigation">
         {NAV_GROUPS.map((group) => {
           const items = navItems.filter(
             (item) => item.group === group && (!isMember || memberAllowedKeys.includes(item.key)),
@@ -183,7 +191,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           if (items.length === 0) return null;
           return (
             <div key={group}>
-              <p className="ws-nav-group">{group}</p>
+              <p className="ws-nav-group">{group === "Work" ? "Today" : group}</p>
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const active =
@@ -202,7 +210,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                       aria-current={active ? "page" : undefined}
                     >
                       <span className="ws-nav-icon">{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{item.key === "today" ? "Queue" : item.label}</span>
                     </button>
                   );
                 })}
@@ -218,59 +226,54 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
         )}
       </nav>
 
-      {/* plan usage */}
-      <div className="flex-none px-3 pb-2.5">
-        <div className="ws-plan">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#9da4b8]">Plan</p>
-            <span className="ws-plan-chip">
-              {accountUsage?.plan || "Trial"}
-            </span>
-          </div>
-          <div className="mt-2.5 space-y-2.5">
-            <UsageBar
-              label="Briefs"
-              used={accountUsage?.briefsUsed ?? 0}
-              limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20}
-              countLabel="this month"
-            />
-            <UsageBar
-              label="Campaigns"
-              used={accountUsage?.activeCampaigns ?? 0}
-              limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1}
-            />
-          </div>
-          {accountUsage && !accountUsage.active && (
-            <p className="mt-2 text-[11px] text-[#fca5a5]">Plan expired — existing data is still available.</p>
-          )}
-          {!isMember && (
-            <button
-              type="button"
-              onClick={() => navigate("#/pricing")}
-              className="mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/10 text-[11.5px] font-semibold text-white transition-colors hover:border-[#e93ff7]/50 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              Manage plan <ArrowUpRight className="h-3.5 w-3.5 text-[#f5b6fd]" />
-            </button>
-          )}
+      {/* quiet plan usage meter */}
+      <div className="ws-plan flex-none">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-inkmuted">Capacity</span>
+          <span className="ws-plan-chip">{accountUsage?.plan || "Trial"}</span>
         </div>
+        <div className="mt-2 space-y-2">
+          <UsageBar
+            label="Briefs"
+            used={accountUsage?.briefsUsed ?? 0}
+            limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20}
+          />
+          <UsageBar
+            label="Campaigns"
+            used={accountUsage?.activeCampaigns ?? 0}
+            limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1}
+          />
+        </div>
+        {accountUsage && !accountUsage.active && (
+          <p className="mt-1.5 text-[10.5px] text-warning">Plan expired — existing data is still available.</p>
+        )}
+        {!isMember && (
+          <button
+            type="button"
+            onClick={() => navigate("#/pricing")}
+            className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-inkfaint transition-colors hover:text-ink"
+          >
+            Manage plan <ArrowUpRight className="h-3 w-3" />
+          </button>
+        )}
       </div>
 
-      {/* user card */}
-      <div className="flex-none border-t border-white/[0.08] px-3.5 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-gradient-to-br from-[#e93ff7] to-[#7c3aed] text-[11px] font-semibold text-white shadow-[0_2px_10px_-2px_rgba(233,63,247,0.55)]">
+      {/* minimal user footer */}
+      <div className="flex-none border-t border-line px-2.5 py-2">
+        <div className="flex items-center gap-2">
+          <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-ink text-[10px] font-semibold text-white">
             {initialsOf(user.name || user.email)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-semibold leading-tight text-white">{user.name || "Your account"}</span>
-            <span className="block truncate text-[10.5px] leading-tight text-[#9da4b8]">{user.email}</span>
+            <span className="block truncate text-[12px] font-medium leading-tight text-ink">{user.name || "Your account"}</span>
+            <span className="block truncate text-[10.5px] leading-tight text-inkfaint">{user.email}</span>
           </span>
           <button
             type="button"
             onClick={onLogout}
             aria-label="Log out"
             title="Log out"
-            className="grid h-8 w-8 flex-none place-items-center rounded-full text-[#9da4b8] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
+            className="grid h-6 w-6 flex-none place-items-center rounded text-inkfaint transition-colors hover:bg-black/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>
@@ -279,101 +282,57 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     </div>
   );
 
-  const workflowTabs: { key: AppRoute; num: string; label: string; target: string }[] = [
-    { key: "today", num: "01", label: "Home", target: "#/app" },
-    { key: "prospects", num: "02", label: "Prospects", target: "#/app/prospects" },
-    { key: "campaigns", num: "03", label: "Campaigns", target: "#/app/campaigns" },
-    { key: "command", num: "04", label: "Command", target: "#/app/command" },
-    { key: "insights", num: "05", label: "Insights", target: "#/app/insights" },
-  ];
-
   return (
     <div className="meridian-app meridian-workspace flex min-h-dvh">
-      {/* Floating obsidian desktop sidebar */}
-      <aside className="ws-obsidian-shell hidden w-[256px] flex-none lg:sticky lg:top-0 lg:block lg:h-dvh">
+      {/* Quiet sticky left rail */}
+      <aside className="hidden w-[224px] flex-none lg:sticky lg:top-0 lg:block lg:h-dvh">
         {sidebar}
       </aside>
 
       {/* Main */}
-      <main className={cn("min-w-0 flex-1", mobileProspect ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(5rem+env(safe-area-inset-bottom))]", "lg:pb-0")}>
+      <main className={cn("min-w-0 flex-1", mobileProspect ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(4rem+env(safe-area-inset-bottom))]", "lg:pb-0")}>
         {!mobileProspect && (
-          <header className="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-white/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="nk-brand-badge !h-7 !w-7 !rounded-lg">
-                <MeridianLogo markOnly size={16} />
-              </span>
+          <header className="flex min-h-12 items-center justify-between gap-3 border-b border-line bg-white px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+            <div className="flex min-w-0 items-center gap-2">
+              <MeridianLogo markOnly size={20} />
               <span className="truncate text-sm font-semibold text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
             </div>
-            <Button variant="ghost" size="icon" className="size-10 rounded-full" onClick={() => setPaletteOpen(true)} aria-label="Search workspace">
+            <Button variant="ghost" size="icon" className="size-9" onClick={() => setPaletteOpen(true)} aria-label="Search workspace">
               <Search className="size-4" />
             </Button>
           </header>
         )}
 
-        {/* Nooks-style floating pill topbar with numbered workflow switcher (01–05) */}
+        {/* Slim 44px Linear-style sticky topbar */}
         <header className="ws-topbar max-lg:hidden">
-          <nav className="ws-topbar-pill" aria-label="Primary workflows">
-            {(isMember ? workflowTabs.filter((t) => memberAllowedKeys.includes(t.key)) : workflowTabs).map((tab) => {
-              const active =
-                route === tab.key ||
-                (tab.key === "campaigns" && (route === "campaign" || route === "new" || route === "meeting"));
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  data-active={active ? "true" : "false"}
-                  onClick={() => navigate(tab.target)}
-                  className="nk-wf-tab focus-visible:outline-2 focus-visible:outline-ring"
-                  aria-current={active ? "page" : undefined}
-                >
-                  <span className="nk-wf-num">{tab.num}</span>
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="ws-topbar-right">
+          <div className="flex min-w-0 items-center gap-2 text-[12.5px]">
             <button
               type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="ws-topbar-search focus-visible:outline-2 focus-visible:outline-ring"
-              aria-label="Search workspace"
+              onClick={() => navigate("#/app")}
+              className="text-inkfaint transition-colors hover:text-ink"
             >
-              <Search className="h-3.5 w-3.5 flex-none text-inkghost" />
-              <span className="hidden xl:inline">Search</span>
-              <kbd>⌘K</kbd>
+              {user.company || "Meridian"}
             </button>
+            <span aria-hidden className="text-inkghost">/</span>
+            <span className="truncate font-medium text-ink">
+              {route === "today" ? "Execution queue" : ROUTE_TITLES[route] ?? "Workspace"}
+            </span>
+          </div>
+
+          <div className="flex flex-none items-center gap-2">
             {accountUsage && (
-              <span
-                className="ws-usage-pill hidden 2xl:inline-flex"
-                title="Briefs used this month"
-              >
-                <span className="nk-live-dot" aria-hidden="true" />
+              <span className="ws-status-pill" title="Briefs used this month">
+                <span className="md-dot" data-tone="pos" aria-hidden="true" />
                 {accountUsage.plan === "unlimited"
-                  ? `${accountUsage.briefsUsed} BRIEFS · ACTIVE`
-                  : `${accountUsage.briefsUsed}/${accountUsage.briefLimit} BRIEFS`}
+                  ? `${accountUsage.briefsUsed} briefs · Unlimited`
+                  : `${accountUsage.briefsUsed} / ${accountUsage.briefLimit} briefs`}
               </span>
             )}
-            {!isMember && route !== "new" && route !== "today" && (
-              <Button size="sm" className="h-8 rounded-full px-3.5 text-xs font-semibold" onClick={() => navigate("#/app/new")}>
-                <Plus className="h-3.5 w-3.5" /> New
+            {!isMember && route !== "new" && (
+              <Button size="sm" className="h-7 px-2.5 text-xs font-medium" onClick={() => navigate("#/app/new")}>
+                <Plus className="h-3.5 w-3.5" /> New campaign
               </Button>
             )}
-            <button
-              type="button"
-              onClick={() => navigate("#/app/settings")}
-              className="flex items-center gap-2 rounded-full border border-transparent py-0.5 pl-0.5 pr-2 transition-colors hover:border-line hover:bg-bgbg focus-visible:outline-2 focus-visible:outline-ring"
-              aria-label="Account settings"
-            >
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#e93ff7] to-[#7c3aed] text-[10px] font-semibold text-white">
-                {initialsOf(user.name || user.email)}
-              </span>
-              <span className="hidden text-[12px] font-semibold text-ink xl:block">
-                {(user.name || user.email).split(" ")[0]}
-              </span>
-              <ChevronDown className="h-3 w-3 text-inkghost" />
-            </button>
           </div>
         </header>
 
@@ -542,42 +501,38 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
 
       {campaigns && campaigns.length > 0 && (
         <div className="ws-summary-strip">
-          <div className="ws-kpi">
-            <span className="ws-kpi-label">Campaigns</span>
-            <p className="ws-kpi-value mt-2.5">{campaigns.length}</p>
-            <span className="ws-kpi-sub"><span className="nk-chip" data-tone="neutral">Workspace</span></span>
+          <div className="glass p-3.5">
+            <p className="mono-label">Campaigns</p>
+            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-ink">{campaigns.length}</p>
           </div>
-          <div className="ws-kpi">
-            <span className="ws-kpi-label">Total leads</span>
-            <p className="ws-kpi-value mt-2.5">{totalLeads.toLocaleString()}</p>
-            <span className="ws-kpi-sub"><span className="nk-chip" data-tone="lavender">Sourced</span></span>
+          <div className="glass p-3.5">
+            <p className="mono-label">Total leads</p>
+            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-ink">{totalLeads.toLocaleString()}</p>
           </div>
-          <div className="ws-kpi" data-featured="true">
-            <span className="ws-kpi-label">Hot leads</span>
-            <p className="ws-kpi-value mt-2.5">{totalHot.toLocaleString()}</p>
-            <span className="ws-kpi-sub"><span className="rounded-full bg-white/20 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-white">HVC · 85+</span></span>
+          <div className="glass p-3.5">
+            <p className="mono-label flex items-center gap-1.5"><span className="md-dot" data-tone="amber" aria-hidden="true" />Hot 85+</p>
+            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-[var(--heat)]">{totalHot.toLocaleString()}</p>
           </div>
-          <div className="ws-kpi">
-            <span className="ws-kpi-label">Avg score</span>
-            <p className="ws-kpi-value mt-2.5">{avgScoreAll || "—"}</p>
-            <span className="ws-kpi-sub"><span className="nk-chip" data-tone="mint">ICP fit</span></span>
+          <div className="glass p-3.5">
+            <p className="mono-label">Avg score</p>
+            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-ink">{avgScoreAll || "—"}</p>
           </div>
         </div>
       )}
 
       {campaigns && campaigns.length > 0 && <div className="campaign-tools !mt-0 !mb-3">
         <label className="relative min-w-0 flex-1">
-          <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-inkghost" />
-          <Input className="h-10 rounded-full border-line bg-panel pl-10 text-sm shadow-[0_1px_2px_rgba(15,17,23,0.03)]" type="search" placeholder="Search by name or brief" aria-label="Search campaigns"
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-inkghost" />
+          <Input className="h-9 rounded-md border-line bg-white pl-9 text-[13px]" type="search" placeholder="Search by name or brief…" aria-label="Search campaigns"
             value={search} onChange={event => setSearch(event.target.value)} />
         </label>
-        <select className="h-10 max-w-full rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink shadow-[0_1px_2px_rgba(15,17,23,0.03)]" aria-label="Sort campaigns"
+        <select className="h-9 max-w-full rounded-md border border-line bg-white px-3 text-[12.5px] font-medium text-ink" aria-label="Sort campaigns"
           value={sort} onChange={event => setSort(event.target.value)}>
           <option value="recent">Most recent</option>
           <option value="hot">Most hot leads</option>
           <option value="score">Highest average score</option>
         </select>
-        <span role="status" className="nk-chip" data-tone="neutral">{matches.length} of {campaigns.length}</span>
+        <span role="status" className="font-mono text-[11px] text-inkfaint">{matches.length} / {campaigns.length}</span>
       </div>}
 
       <div className="ws-card mt-3 divide-y divide-line">
@@ -605,28 +560,21 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
           matches.length === 0 ? <div className="py-12 text-center">
             <p className="mb-3">No campaigns match your search.</p>
             <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>
-          </div> : matches.map((c, idx) => {
+          </div> : matches.map((c) => {
             const researchPct = c.prospectCount > 0 ? Math.min(100, Math.round((100 * c.researched) / c.prospectCount)) : 0;
             return (
-            <div key={c.id} className="desk-campaign-row transition-colors hover:bg-[#f8f9fe]">
+            <div key={c.id} className="desk-campaign-row transition-colors hover:bg-[#f9fafb]">
                 <button
                   type="button"
                   onClick={() => navigate(`#/app/campaigns/${c.id}`)}
-                  className="flex min-h-11 min-w-0 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-ring"
+                  className="min-h-10 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <span className="nk-camp-icon !h-9 !w-9 !rounded-xl" data-idx={idx % 6} aria-hidden="true">
-                    {initialsOf(c.name) || "M"}
+                  <span className="flex items-center gap-2">
+                    <span className="ws-status-dot" data-status={c.status} aria-hidden="true" />
+                    <h3 className="truncate text-[13.5px] font-semibold tracking-tight text-ink">{c.name}</h3>
+                    <span className="text-[11px] capitalize text-inkfaint">{c.status}</span>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <h3 className="truncate text-[14px] font-semibold tracking-tight text-ink">{c.name}</h3>
-                      <span className="nk-chip !py-[1.5px] !px-2 !text-[9px]" data-tone={c.status === "active" ? "mint" : c.status === "analyzing" ? "lavender" : "neutral"}>
-                        <span className="ws-status-dot !h-1.5 !w-1.5" data-status={c.status} aria-hidden="true" />
-                        {c.status}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block line-clamp-1 text-xs text-inkmuted">{c.brief}</span>
-                  </span>
+                  <span className="mt-0.5 block line-clamp-1 pl-3.5 text-[12px] text-inkmuted">{c.brief}</span>
                 </button>
                 <div className="desk-campaign-actions flex flex-wrap items-center gap-1">
                   {/* Edit name / brief / targeting without opening the campaign */}

@@ -231,20 +231,14 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     <section
       onKeyDown={handleKeyDown}
       aria-label="Prospect workspace"
-      className={cn("workspace-enter mx-auto flex max-w-[1680px] flex-col lg:h-[calc(100dvh_-_3.75rem)] lg:overflow-hidden lg:px-5 lg:py-2.5 xl:px-6", !prospectId && "px-4 py-4 sm:px-6")}
+      className={cn("workspace-enter mx-auto flex max-w-[1680px] flex-col lg:h-[calc(100dvh_-_2.75rem)] lg:overflow-hidden lg:px-5 lg:py-3.5 xl:px-6", !prospectId && "px-4 py-4 sm:px-6")}
     >
-      <header className={cn("flex flex-none flex-wrap items-center justify-between gap-3 rounded-[18px] border border-line bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(15,17,23,0.04)]", prospectId && "max-lg:hidden")}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <p className="mono-label">Outbound dialer</p>
-            <h1 className="mt-0.5 text-[22px] font-semibold tracking-[-0.03em] text-ink">Prospects</h1>
-          </div>
-          <span className="nk-chip" data-tone="mint">
-            <span className="nk-live-dot !h-1.5 !w-1.5" aria-hidden="true" />
-            Queue active
-          </span>
+      <header className={cn("flex flex-none flex-wrap items-end justify-between gap-3 border-b border-line pb-3", prospectId && "max-lg:hidden")}>
+        <div>
+          <p className="mono-label">Call list &amp; briefs</p>
+          <h1 className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] text-ink">Prospects</h1>
         </div>
-        <Button variant="outline" size="sm" className="h-9 rounded-full border-line2 bg-panel px-4 text-xs font-semibold hover:bg-bgbg" onClick={() => navigate("#/app/campaigns")}>
+        <Button variant="outline" size="sm" className="h-8 rounded-md border-line2 bg-white px-3 text-xs font-medium hover:bg-bgbg" onClick={() => navigate("#/app/campaigns")}>
           Campaigns <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </Button>
       </header>
