@@ -10,7 +10,6 @@ const filters = z.object({
   q: z.string().trim().max(120).catch(""),
   campaign: z.string().max(80).catch(""),
   filter: z.enum(["all", "hot", "watchlist", "needs-research", "not-a-fit"]).catch("all"),
-  includeClosed: z.enum(["true", "false"]).catch("false"),
   page: z.coerce.number().int().min(1).max(10000).catch(1),
 });
 const pageSize = 25;
@@ -21,9 +20,9 @@ export async function GET(req: NextRequest) {
   const membership = await accountForUser(user.id);
   if (!membership) return NextResponse.json({ error: "Account unavailable." }, { status: 403 });
 
-  const { q, campaign, filter, page, includeClosed } = filters.parse(Object.fromEntries(req.nextUrl.searchParams));
+  const { q, campaign, filter, page } = filters.parse(Object.fromEntries(req.nextUrl.searchParams));
   const accessibleCampaign = membership.role === "ADMIN" ? { accountId: membership.account.id } : { accountId: membership.account.id, shares: { some: { userId: user.id } } };
-  const where: Prisma.ProspectWhereInput = { campaign: { accountId: membership.account.id }, ...(membership.role !== "ADMIN" && { OR: [{ ownerId: user.id }, { campaign: accessibleCampaign }] }), ...(campaign && { campaignId: campaign }) };
+  const where: Prisma.ProspectWhereInput = { OR: membership.role === "ADMIN" ? undefined : [{ ownerId: user.id }, { campaign: accessibleCampaign }], ...(membership.role === "ADMIN" ? { campaign: accessibleCampaign } : {}), ...(campaign && { campaignId: campaign }) };
   if (q) {
     const match = { contains: q, mode: "insensitive" as const };
     where.AND = [{ OR: [{ name: match }, { title: match }, { company: match }] }];
@@ -35,7 +34,7 @@ export async function GET(req: NextRequest) {
   }
   if (filter === "hot") where.tier = "hot";
   if (filter === "not-a-fit") where.outcome = "not_a_fit";
-  else if (filter !== "watchlist" && includeClosed !== "true") {
+  else if (filter !== "watchlist") {
     const conditions = Array.isArray(where.AND) ? where.AND : [];
     where.AND = [...conditions, { OR: [...callableOutcome.OR] }];
   }

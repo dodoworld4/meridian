@@ -242,7 +242,7 @@ export default function MemoryView() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+    <div className="desk-page">
       <p className="mono-label">SALES MEMORY</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Sales Memory</h1>
       <p className="mt-1.5 max-w-2xl text-sm text-inkmuted">

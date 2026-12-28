@@ -77,7 +77,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
   const funnel = (data as CommandCenterDto & { funnel?: FunnelStage[] }).funnel ?? [];
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+    <div className="desk-page">
       <p className="mono-label">ORG-WIDE</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Command Center</h1>
       <p className="mt-1.5 text-sm text-inkmuted">Every campaign, reply and meeting in one picture — with AI telling you where to push this week.</p>
@@ -87,7 +87,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
           <EmptyState
             icon={<BrainCircuit className="h-5 w-5" />}
             title="Nothing to command yet"
-            description="Add leads to a campaign, research them, then run outreach. The Command Center fills up as replies and meetings come in."
+            description="Start in Campaigns: add leads, run research, review their briefs and prepare email drafts. Demo sending simulates replies; it does not deliver real emails."
             action={
               <Button onClick={() => navigate("#/app/campaigns")}>
                 <Target className="h-4 w-4" /> Go to campaigns
@@ -124,7 +124,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
                 <EmptyState
                   icon={<Target className="h-5 w-5" />}
                   title="Research leads first"
-                  description="The funnel fills as outreach goes out."
+                  description="Research leads in a campaign, then prepare drafts. Demo outreach activity here is simulated, not confirmed email delivery."
                 />
               </div>
             ) : (
@@ -144,7 +144,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
                       <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-ink/10">
                         <div
                           className="h-full rounded-full transition-all"
-                          style={{ width: `${width}%`, background: "linear-gradient(90deg, var(--amber), var(--gold))" }}
+                          style={{ width: `${width}%`, background: "var(--gold)" }}
                         />
                       </div>
                     </div>

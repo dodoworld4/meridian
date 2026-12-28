@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Users, CalendarCheck, PhoneCall, FileCheck, type LucideIcon,
   ArrowUpRight,
   BarChart3,
   Brain,
   BrainCircuit,
   ChevronRight,
-  CornerDownRight,
   Flame,
   ListChecks,
   NotebookPen,
@@ -36,29 +34,6 @@ type BriefsUsage = { briefsUsed: number; briefLimit: number; plan: string; activ
 
 /** Navigate target shared by the intelligence rail. */
 type Navigate = (hash: string) => void;
-const SHOW_LEGACY_TOOLS = false;
-
-/* ------------------------------------------------------------------ */
-/* Rate semantics — Nooks-style color coding: green when healthy,      */
-/* red when weak, neutral in between.                                  */
-/* ------------------------------------------------------------------ */
-
-type RateLevel = "high" | "mid" | "low";
-type Rate = { pct: number | null; level: RateLevel };
-
-function rateOf(value: number, total: number, good: number, ok: number): Rate {
-  if (total <= 0 || value < 0) return { pct: null, level: "mid" };
-  const pct = Math.round((value / total) * 100);
-  return { pct, level: pct >= good ? "high" : pct >= ok ? "mid" : "low" };
-}
-
-function RateChip({ rate, className }: { rate: Rate; className?: string }) {
-  return (
-    <span className={cn("ws-rate", className)} data-level={rate.level}>
-      {rate.pct === null ? "—" : `${rate.pct}%`}
-    </span>
-  );
-}
 
 /** Ghosted preview of what the workspace looks like once there is data. */
 export function GhostPreview({ variant }: { variant: "brief" | "chart" }) {
@@ -99,9 +74,8 @@ export function GhostPreview({ variant }: { variant: "brief" | "chart" }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Home — a Nooks-style overview dashboard: KPI strip, conversion      */
-/* funnel, color-coded campaign performance table, call queue, weekly  */
-/* timeline, live research, and the signals feed.                      */
+/* Home — call list first: ranked queue, live research, new signals,   */
+/* campaign health, and an intelligence rail.                          */
 /* ------------------------------------------------------------------ */
 
 export function TodayView({
@@ -136,8 +110,6 @@ export function TodayView({
   }, []);
 
   useEffect(() => {
-    // Async fetch-on-mount: setStates run after `await`, not synchronously.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
@@ -194,7 +166,6 @@ export function TodayView({
   const researching = (rows ?? []).filter((row) => row.briefPending).length;
   const researched = stats?.researched ?? activeCampaigns.reduce((acc, campaign) => acc + campaign.researched, 0);
   const hot = stats?.hot ?? activeCampaigns.reduce((acc, campaign) => acc + campaign.hot, 0);
-  const contactedFallback = (rows ?? []).filter((row) => row.status === "contacted" || row.status === "qualified").length;
 
   const summaryParts: string[] = [];
   if (hot > 0) summaryParts.push(`${hot} hot lead${hot === 1 ? "" : "s"}`);
@@ -213,14 +184,16 @@ export function TodayView({
               {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
             </p>
             <h1 className="ws-hero-title">
-              Today
+              {greeting}, <span className="desk-voice">{firstName}</span>.
             </h1>
             <p className="ws-hero-sub">{summaryLine}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="mw-mobile-create" onClick={()=>navigate("#/app/new")}><Plus size={16}/>New campaign</Button>
-            <Button className="min-h-11" onClick={() => navigate("#/app/prospects")}>
-              <ListChecks className="h-4 w-4" /> Open call list
+            <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
+              <Plus className="h-4 w-4" /> New campaign
+            </Button>
+            <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
+              <ListChecks className="h-4 w-4" /> Work the call list
             </Button>
           </div>
         </header>
@@ -237,17 +210,15 @@ export function TodayView({
           <div className="flex justify-center py-16">
             <Spinner className="text-gold" />
           </div>
+        ) : !hasRealCampaign && !sampleCampaign && rows.length === 0 ? (
+          <WelcomeRail
+            navigate={navigate}
+            busy={busy === "sample"}
+            onAddSample={() => void toggleSample("add")}
+            briefLimit={accountUsage?.plan === "unlimited" ? undefined : accountUsage?.briefLimit ?? 20}
+          />
         ) : (
           <>
-            {!hasRealCampaign && !sampleCampaign && rows.length === 0 && (
-              <WelcomeRail
-                navigate={navigate}
-                busy={busy === "sample"}
-                onAddSample={() => void toggleSample("add")}
-                briefLimit={accountUsage?.plan === "unlimited" ? undefined : accountUsage?.briefLimit ?? 20}
-              />
-            )}
-
             {sampleCampaign && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm">
                 <span className="text-inkmuted">Sample workspace is loaded — fictional leads with full briefs.</span>
@@ -257,28 +228,12 @@ export function TodayView({
               </div>
             )}
 
-            {/* KPI strip — the workspace at a glance (renders even when empty) */}
-            <KpiStrip
-              stats={stats}
-              fallback={{ prospects: rows.length, researched, contacted: contactedFallback, hot }}
-            />
-
-            <div className="mw-priority">
-              <TodayCalls navigate={navigate} prospects={rows} />
-              {stats && <WeeklyActivity days={stats.weekly} />}
-            </div>
-
-            {/* Conversion funnel + campaign performance table (always visible) */}
-            <div className="ws-dash-band">
-              <FunnelCard stats={stats} />
-              <CampaignTable campaigns={activeCampaigns} navigate={navigate} />
-            </div>
-
             <div className="ws-home-grid">
               <div className="min-w-0 space-y-5">
-
+                <TodayCalls navigate={navigate} prospects={rows} />
                 <ResearchStrip campaigns={activeCampaigns} researching={researching} navigate={navigate} />
                 <SignalsCard signals={signals} navigate={navigate} />
+                <CampaignHealth campaigns={activeCampaigns} navigate={navigate} />
               </div>
 
               <aside className="min-w-0 space-y-4" aria-label="Plan, tools and overview">
@@ -309,250 +264,19 @@ export function TodayView({
                 <section className="ws-card p-3">
                   <h2 className="ws-section-title px-2 pt-1.5 pb-1">Intelligence &amp; tools</h2>
                   <nav aria-label="Intelligence and tools" className="mt-1 space-y-0.5">
-                    <RailLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-4 w-4" />} label="Insights" hint="Pipeline and usage" />
-                    <RailLink navigate={navigate} target="#/app/accounts" icon={<Target className="h-4 w-4" />} label="Accounts" hint="Companies and watchlist" />
-                    {SHOW_LEGACY_TOOLS && <><RailLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-4 w-4" />} label="Command Center" hint="Next best action" />
+                    <RailLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-4 w-4" />} label="Command Center" hint="Next best action" />
                     <RailLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-4 w-4" />} label="Insights" hint="Pipeline & usage" />
                     <RailLink navigate={navigate} target="#/app/playbooks" icon={<NotebookPen className="h-4 w-4" />} label="Playbooks" hint="GTM plays" />
                     <RailLink navigate={navigate} target="#/app/crm" icon={<BarChart3 className="h-4 w-4" />} label="CRM & Analytics" hint="Sync & funnel" />
-                    <RailLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-4 w-4" />} label="Sales Memory" hint="What worked" /></>}
+                    <RailLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-4 w-4" />} label="Sales Memory" hint="What worked" />
                   </nav>
                 </section>
-
-                <CampaignHealth campaigns={activeCampaigns} navigate={navigate} />
               </aside>
             </div>
           </>
         )}
       </div>
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* KPI strip — label, big number, sub-line with a color-coded rate     */
-/* ------------------------------------------------------------------ */
-
-function KpiStrip({
-  stats,
-  fallback,
-}: {
-  stats: StatsDto | null;
-  fallback: { prospects: number; researched: number; contacted: number; hot: number };
-}) {
-  const prospects = stats?.prospects ?? fallback.prospects;
-  const researched = stats?.researched ?? fallback.researched;
-  const contacted = stats?.contacted ?? fallback.contacted;
-  const hot = stats?.hot ?? fallback.hot;
-  const meetings = stats?.meetings ?? 0;
-  const researchRate = rateOf(researched, prospects, 80, 40);
-  const contactRate = rateOf(contacted, researched, 25, 10);
-
-  return (
-    <div className="ws-kpi-strip" role="list" aria-label="Workspace key metrics">
-      <Kpi icon={Users} label="Prospects" value={prospects} sub="Total sourced" />
-      <Kpi icon={FileCheck} label="Researched" value={researched} sub="AI briefs generated" rate={researchRate} />
-      <Kpi icon={Flame} label="Hot leads" value={hot} accent sub="Score of 85+" />
-      <Kpi icon={PhoneCall} label="Contacted" value={contacted} sub="Outreach started" rate={contactRate} />
-      <Kpi icon={CalendarCheck} label="Meetings" value={meetings} sub="Booked" />
-    </div>
-  );
-}
-
-function Kpi({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  accent,
-  rate,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: number;
-  sub: string;
-  accent?: boolean;
-  rate?: Rate;
-}) {
-  return (
-    <section role="listitem" className="ws-kpi">
-      <p className="ws-kpi-label"><Icon size={16} aria-hidden/>{label}</p>
-      <p className={cn("ws-kpi-value")} data-accent={accent ? "true" : undefined}>
-        {value}
-      </p>
-      <p className="ws-kpi-sub">
-        {sub}
-        {rate && <RateChip rate={rate} />}
-      </p>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Conversion funnel — Sourced → Researched → Contacted → Qualified    */
-/* → Meetings, with stage-to-stage conversion, Nooks-style.            */
-/* ------------------------------------------------------------------ */
-
-function FunnelCard({ stats }: { stats: StatsDto | null }) {
-  const funnel = stats?.funnel ?? [];
-  const base = funnel[0]?.value || 0;
-
-  return (
-    <section className="ws-card" aria-labelledby="funnel-heading">
-      <header className="ws-card-head">
-        <div className="min-w-0">
-          <h2 id="funnel-heading" className="inline-flex items-center gap-2 ws-section-title">
-            <TrendingUp className="size-4 text-gold" aria-hidden="true" /> Conversion funnel
-          </h2>
-          <p className="mt-0.5 text-xs text-inkfaint">How sourcing turns into booked meetings.</p>
-        </div>
-      </header>
-      <div className="divide-y divide-line py-1">
-        {funnel.length === 0
-          ? [0, 1, 2, 3, 4].map((row) => (
-              <div key={row} className="ws-funnel-row" aria-hidden="true">
-                <div className="min-w-0">
-                  <div className="h-3 w-24 rounded bg-ink/10" />
-                  <div className="ws-funnel-barwrap mt-2"><div className="h-full w-1/3 rounded-full bg-ink/10" /></div>
-                </div>
-                <span className="ws-funnel-count text-inkghost">–</span>
-              </div>
-            ))
-          : funnel.map((stage, i) => {
-              const prev = i === 0 ? null : funnel[i - 1].value;
-              const conv = i > 0 && prev !== null && prev > 0 ? Math.round((stage.value / prev) * 100) : null;
-              const width = base > 0 ? Math.min((stage.value / base) * 100, 100) : 0;
-              return (
-                <div key={stage.stage} className="ws-funnel-row">
-                  <div className="min-w-0">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="ws-funnel-stage">{stage.stage}</span>
-                      {conv !== null && (
-                        <span className="ws-conv-chip">
-                          <CornerDownRight className="size-3" aria-hidden="true" />
-                          {conv}%
-                        </span>
-                      )}
-                    </div>
-                    <div className="ws-funnel-barwrap mt-1.5" role="img" aria-label={`${stage.stage}: ${stage.value}`}>
-                      <div className="ws-funnel-bar" data-depth={i} style={{ width: `${width}%` }} />
-                    </div>
-                  </div>
-                  <span className="ws-funnel-count tabular-nums">{stage.value}</span>
-                </div>
-              );
-            })}
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Campaign performance table — one row per campaign, color-coded      */
-/* rates like the Nooks team stats table.                              */
-/* ------------------------------------------------------------------ */
-
-function CampaignTable({ campaigns, navigate }: { campaigns: CampaignSummaryDto[]; navigate: Navigate }) {
-  if (campaigns.length === 0) {
-    return (
-      <section className="ws-card flex flex-col items-start justify-center gap-2 p-6" aria-labelledby="perf-heading">
-        <h2 id="perf-heading" className="inline-flex items-center gap-2 ws-section-title">
-          <BarChart3 className="size-4 text-gold" aria-hidden="true" /> Performance by campaign
-        </h2>
-        <p className="text-sm text-inkmuted">
-          No campaigns yet — research and contact rates fill in here as soon as you source your first prospects.
-        </p>
-        <Button size="sm" className="mt-1" onClick={() => navigate("#/app/new")}>
-          <Plus className="h-3.5 w-3.5" /> Create your first campaign
-        </Button>
-      </section>
-    );
-  }
-  const rows = [...campaigns].sort((a, b) => b.prospectCount - a.prospectCount).slice(0, 6);
-  const total = rows.reduce(
-    (acc, campaign) => ({
-      prospects: acc.prospects + campaign.prospectCount,
-      researched: acc.researched + campaign.researched,
-      contacted: acc.contacted + campaign.contacted,
-      hot: acc.hot + campaign.hot,
-      scoreSum: acc.scoreSum + campaign.avgScore,
-    }),
-    { prospects: 0, researched: 0, contacted: 0, hot: 0, scoreSum: 0 },
-  );
-  const totalResearchRate = rateOf(total.researched, total.prospects, 80, 40);
-  const totalContactRate = rateOf(total.contacted, total.researched, 25, 10);
-
-  return (
-    <section className="ws-card" aria-labelledby="perf-heading">
-      <header className="ws-card-head">
-        <div className="min-w-0">
-          <h2 id="perf-heading" className="inline-flex items-center gap-2 ws-section-title">
-            <BarChart3 className="size-4 text-gold" aria-hidden="true" /> Performance by campaign
-          </h2>
-          <p className="mt-0.5 text-xs text-inkfaint">Research and outreach progress, worst rates flagged red.</p>
-        </div>
-        <Button variant="ghost" size="sm" className="min-h-9" onClick={() => navigate("#/app/campaigns")}>
-          View all
-        </Button>
-      </header>
-      <div className="ws-table-scroll">
-        <table className="ws-table">
-          <thead>
-            <tr>
-              <th scope="col">Campaign</th>
-              <th scope="col">Prospects</th>
-              <th scope="col">Researched</th>
-              <th scope="col">Contacted</th>
-              <th scope="col">Contact rate</th>
-              <th scope="col">Hot</th>
-              <th scope="col">Avg score</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((campaign) => {
-              const researchRate = rateOf(campaign.researched, campaign.prospectCount, 80, 40);
-              const contactRate = rateOf(campaign.contacted, campaign.researched, 25, 10);
-              return (
-                <tr key={campaign.id}>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}
-                      className="ws-table-campaign focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                      title={campaign.name}
-                    >
-                      {campaign.name}
-                    </button>
-                  </td>
-                  <td>{campaign.prospectCount}</td>
-                  <td>
-                    {campaign.researched} <RateChip rate={researchRate} />
-                  </td>
-                  <td>{campaign.contacted}</td>
-                  <td><RateChip rate={contactRate} /></td>
-                  <td className={campaign.hot > 0 ? "text-[var(--heat)]" : undefined}>
-                    {campaign.hot > 0 && <Flame className="mr-1 inline size-3.5" aria-hidden="true" />}
-                    {campaign.hot}
-                  </td>
-                  <td>{Math.round(campaign.avgScore)}</td>
-                </tr>
-              );
-            })}
-            <tr className="is-total">
-              <td>All campaigns</td>
-              <td>{total.prospects}</td>
-              <td>
-                {total.researched} <RateChip rate={totalResearchRate} />
-              </td>
-              <td>{total.contacted}</td>
-              <td><RateChip rate={totalContactRate} /></td>
-              <td>{total.hot}</td>
-              <td>{rows.length ? Math.round(total.scoreSum / rows.length) : 0}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }
 
@@ -735,7 +459,7 @@ function SignalsCard({ signals, navigate }: { signals: SignalDto[] | null; navig
 }
 
 /* ------------------------------------------------------------------ */
-/* Campaign list — compact rows for the right rail                     */
+/* Campaign health — compact one-line rows                             */
 /* ------------------------------------------------------------------ */
 
 function CampaignHealth({ campaigns, navigate }: { campaigns: CampaignSummaryDto[]; navigate: Navigate }) {
@@ -756,17 +480,17 @@ function CampaignHealth({ campaigns, navigate }: { campaigns: CampaignSummaryDto
             <button
               type="button"
               onClick={() => navigate(`#/app/campaigns/${campaign.id}`)}
-              className="ws-rail-row focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              className="ws-row focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12.5px] font-semibold text-ink">{campaign.name}</span>
-                <span className="block truncate text-[11px] text-inkfaint">
+                <span className="ws-row-title">{campaign.name}</span>
+                <span className="ws-row-meta">
                   {campaign.researched} of {campaign.prospectCount} researched
                   {campaign.hot > 0 ? ` · ${campaign.hot} hot` : ""}
                 </span>
               </span>
-              {campaign.hot > 0 && <Flame className="size-3.5 flex-none text-[var(--heat)]" aria-hidden="true" />}
-              <ChevronRight className="size-3.5 flex-none text-inkfaint" aria-hidden="true" />
+              {campaign.hot > 0 && <Flame className="size-4 flex-none text-[var(--heat)]" aria-hidden="true" />}
+              <ChevronRight className="size-4 shrink-0 text-inkmuted" aria-hidden="true" />
             </button>
           </li>
         ))}

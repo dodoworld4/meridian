@@ -88,7 +88,7 @@ export function FilterMultiSelect({
             )}
           </div>
           <div role="listbox" aria-multiselectable="true" aria-label={label} className={cn("overflow-y-auto p-1.5", maxHeightClass)}>
-            {options.map((opt) => {
+            {[...new Set([...options, ...selected])].map((opt) => {
               const active = selected.includes(opt);
               return (
                 <button

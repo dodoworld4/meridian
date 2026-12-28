@@ -31,6 +31,9 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FilterMultiSelect } from "@/components/meridian/app/filter-multi-select";
+import WebsiteIcpCard from "@/components/meridian/app/website-icp-card";
+import type { BuyerIcp } from "@/lib/campaign-intelligence";
+import { readResearchHandoff } from "@/lib/research-handoff";
 import { api, parseLeadFile, rowsToImport, type ParsedFile, type UserDto } from "@/lib/client-api";
 import type { IcpAnalysis as IcpAnalysisLocal } from "@/lib/types";
 import {
@@ -43,8 +46,7 @@ import {
   countFilters,
   type CampaignFilters,
 } from "@/lib/filters";
-import { useUiStore } from "@/components/meridian/app/store";
-
+import { buyerTargeting, effectiveBuyer, fillTargeting } from "@/lib/buyer-targeting";
 import { cn } from "@/lib/utils";
 
 interface WizardProps {
@@ -89,10 +91,12 @@ const EXAMPLES: { label: string; filters: CampaignFilters; notes: string }[] = [
 
 export default function CampaignWizard({ user, navigate }: WizardProps) {
   const plan = { name: "Per search", aiLeadsPerCampaign: 75, csvLeadsPerCampaign: 5000, integrations: true };
-  const setAutoResearch = useUiStore((s) => s.setAutoResearch);
+  const previousTargeting = useRef<ReturnType<typeof buyerTargeting> | undefined>(undefined);
 
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
+  const [buyerIcp, setBuyerIcp] = useState<BuyerIcp | null>(null);
+  const [reviewIcp, setReviewIcp] = useState(false);
   const [filters, setFilters] = useState<CampaignFilters>(EMPTY_FILTERS);
   const [notes, setNotes] = useState("");
   const [customBuyingSignals, setCustomBuyingSignals] = useState("");
@@ -112,16 +116,29 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
   const [sources, setSources] = useState<SourceKey[]>([]);
   const [aiCount, setAiCount] = useState(Math.min(10, plan.aiLeadsPerCampaign));
   const [integrationCount, setIntegrationCount] = useState(10);
+  const [apolloHiring, setApolloHiring] = useState(false);
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
-  const [researchAfter, setResearchAfter] = useState(true);
+  const [researchAfter, setResearchAfter] = useState(false);
 
   // Step 4
   const [launching, setLaunching] = useState(false);
   const [launchLog, setLaunchLog] = useState<string[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /* First-run: carry the free research run's buyer brief into the wizard. */
+  const handoffApplied = useRef(false);
+  useEffect(() => {
+    if (handoffApplied.current) return;
+    const handoff = readResearchHandoff();
+    if (!handoff) return;
+    handoffApplied.current = true;
+    setNotes((current) => current || handoff.brief);
+    setName((current) => current || "First prospect search");
+    setUnderstood("Your free research run is filled in below — adjust anything, then create the campaign.");
+  }, []);
 
   const countOptions = [5, 10, 15, 25, 50, 75].filter((n) => n <= plan.aiLeadsPerCampaign);
 
@@ -165,7 +182,11 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       setError("Give your campaign a name so you can find it later.");
       return;
     }
-    if (!hasAnyFilter(filters) && notes.trim().length < 40) {
+    if (reviewIcp) {
+      setError("Confirm your ICP card, or continue with the existing targeting fields.");
+      return;
+    }
+    if (!buyerIcp && !hasAnyFilter(filters) && notes.trim().length < 40) {
       setError(
         "Write a couple of sentences about what you sell in the brief box — or pick at least one targeting filter below."
       );
@@ -176,21 +197,22 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       /* If the user only wrote a brief and never picked filters, let the AI
          derive the targeting first — plain words in, structured plan out. */
       let effectiveFilters = filters;
-      if (!hasAnyFilter(filters) && notes.trim().length >= 40) {
+      if (!buyerIcp && !hasAnyFilter(filters) && notes.trim().length >= 40) {
         const parsedFilters = await runParse();
         if (parsedFilters) effectiveFilters = parsedFilters;
       }
 
       const campaignBrief = [notes.trim(), customBuyingSignals.trim() ? `\n\nCUSTOM BUYING SIGNALS TO PRIORITIZE:\n${customBuyingSignals.trim()}` : ""].join("");
+      const buyer = buyerIcp ? effectiveBuyer(buyerIcp, { filters: effectiveFilters, notes, signals: customBuyingSignals }) : undefined;
       let id = campaignId;
       if (campaignId) {
         /* Going back to Step 1 must UPDATE the campaign, not create a second
            one — the old code POSTed again and silently duplicated campaigns
            (burning the plan's active-campaign quota on the way). */
-        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters });
+        const { campaign } = await api.updateCampaign(campaignId, { name: name.trim(), brief: campaignBrief, filters: effectiveFilters, buyerIcp: buyer });
         id = campaign.id;
       } else {
-        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters);
+        const { campaign } = await api.createCampaign(name.trim(), campaignBrief, effectiveFilters, buyer);
         id = campaign.id;
         setCampaignId(campaign.id);
       }
@@ -237,11 +259,30 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
     setParsed((prev) => (prev ? { ...prev, mapping: { ...prev.mapping, [field]: column } } : prev));
   }
 
+  /* Land on the first completed brief once research finishes (only while the
+     user is still looking at this campaign). */
+  async function landOnFirstBrief(id: string) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      try {
+        const { prospects } = await api.getCampaign(id);
+        const ready = prospects.find((prospect) => prospect.briefJson && !prospect.briefPending);
+        if (ready) {
+          if (window.location.hash.startsWith(`#/app/campaigns/${id}`)) navigate(`#/app/prospects?open=${ready.id}`);
+          return;
+        }
+      } catch {
+        return;
+      }
+    }
+  }
+
   async function launch() {
     if (!campaignId) return;
     setLaunching(true);
     setError(null);
     try {
+
       if (sources.includes("csv")) {
         if (parsed && parsed.mapping.name) {
           const rows = rowsToImport(parsed.rows, parsed.mapping as Record<string, string | null>);
@@ -255,23 +296,27 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       for (const provider of ["apollo", "lusha"] as const) {
         if (sources.includes(provider)) {
           setLaunchLog((l) => [...l, `Syncing leads from ${provider === "apollo" ? "Apollo" : "Lusha"}…`]);
-          const res = await api.syncIntegration(campaignId, provider, integrationCount);
-          setLaunchLog((l) => [...l, `${provider === "apollo" ? "Apollo" : "Lusha"} sync done — ${res.inserted} leads added.`]);
+          const res = await api.syncIntegration(campaignId, provider, integrationCount, provider === "apollo" && apolloHiring);
+          setLaunchLog((l) => [...l, `${provider === "apollo" ? "Apollo" : "Lusha"} — ${res.inserted} of ${integrationCount} leads added.${res.warning ? " " + res.warning : ""}`]);
         }
       }
+      let researchQueued = false;
       if (sources.includes("ai")) {
-        setLaunchLog((l) => [...l, `Sourcing ${aiCount} leads with AI web search…`]);
         await api.sourceLeads(campaignId, aiCount, researchAfter);
-        setLaunchLog((l) => [...l, "AI sourcing queued. Follow progress in the campaign."]);
+        researchQueued = researchAfter;
+        setLaunchLog(l => [...l, "Searching for leads in the background."]);
+      } else if (researchAfter) {
+        await api.researchBatch(campaignId);
+        researchQueued = true;
       }
       setLaunchLog((l) => [...l, "Campaign ready. Opening it now…"]);
-      if (researchAfter && !sources.includes("ai")) setAutoResearch(campaignId);
-      setTimeout(() => navigate(`#/app/campaigns/${campaignId}`), 700);
+      const campaignToOpen = campaignId;
+      setTimeout(() => navigate(`#/app/campaigns/${campaignToOpen}`), 700);
+      if (researchQueued) void landOnFirstBrief(campaignToOpen);
     } catch (err) {
       setLaunchLog((l) => [...l, `Warning: ${err instanceof Error ? err.message : "a source failed"}`]);
       setLaunchLog((l) => [...l, "Campaign created — you can retry that source from the campaign page."]);
-      if (researchAfter && !sources.includes("ai")) setAutoResearch(campaignId);
-      setTimeout(() => navigate(`#/app/campaigns/${campaignId}`), 1400);
+      setError(err instanceof Error ? err.message : "Campaign saved. Retry the failed source.");
     } finally {
       setLaunching(false);
     }
@@ -292,7 +337,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         <div className="workspace-rings" aria-hidden="true"><i /><i /><i /></div>
         <div>
           <p className="mono-label">NEW CAMPAIGN</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Build your next call list</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Create a campaign for your next outreach</h1>
         </div>
         <Button variant="ghost" size="icon" aria-label="Close wizard" onClick={() => navigate("#/app/campaigns")}>
           <X className="h-4 w-4" />
@@ -300,7 +345,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       </header>
 
       {/* Stepper */}
-      <ol className="mt-7 flex items-center gap-2 sm:gap-3" aria-label="Wizard progress">
+      <ol className="wizard-progress mt-7 flex items-center gap-2 sm:gap-3" aria-label="Wizard progress">
         {steps.map((s, i) => (
           <li key={s.n} aria-current={step === s.n ? "step" : undefined} className="flex items-center gap-2 sm:gap-3">
             <div
@@ -315,7 +360,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
               )}
             >
               <span className="font-mono">{step > s.n ? <Check className="h-3 w-3" /> : `0${s.n}`}</span>
-              <span className="hidden sm:inline">{s.label}</span>
+              <span className={step === s.n ? "inline" : "sr-only sm:not-sr-only"}>{s.label}</span>
             </div>
             {i < steps.length - 1 && <div className={cn("h-px w-4 sm:w-8", step > s.n ? "bg-goldline" : "bg-line")} />}
           </li>
@@ -331,8 +376,8 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             <AlertCircle className="h-4 w-4 flex-none" /> {error}
           </span>
           {error.toLowerCase().includes("upgrade") && (
-            <Button size="sm" className="ml-auto" onClick={() => navigate("#/checkout?plan=solo")}>
-              Upgrade to Pro <ArrowUpRight className="h-3.5 w-3.5" />
+            <Button size="sm" className="ml-auto" onClick={() => navigate("#/pricing")}>
+              View plans <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           )}
         </div>
@@ -343,15 +388,31 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
         <div className="workspace-enter glass mt-6 rounded-xl p-5 sm:p-6">
           <h2 className="font-semibold tracking-tight">Tell Meridian who to target</h2>
           <p className="mt-1 text-sm text-inkmuted">
-            Describe your business in plain words — no special format needed. The AI reads it, picks your targeting and builds the research
-            plan. Prefer clicking? Fine-tune with the filters underneath.
+            Describe what you sell and who buys it. Start with an example or write your own brief, then review the targeting filters.
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5">
+            <WebsiteIcpCard confirmed={buyerIcp} onChange={setBuyerIcp} onReview={setReviewIcp} onConfirm={(value) => {
+              const next = buyerTargeting(value);
+              const filled = fillTargeting({ filters, notes, signals: customBuyingSignals }, next, previousTargeting.current);
+              previousTargeting.current = next;
+              setFilters(filled.filters);
+              setNotes(filled.notes);
+              setCustomBuyingSignals(filled.signals);
+              setUnderstood(null);
+              setBuyerIcp(value);
+              if (!name.trim()) {
+                const domain = value.website ? new URL(value.website).hostname.replace(/^www\./, "") : "";
+                setName(domain ? `${domain} outreach`.slice(0, 120) : "New outbound campaign");
+              }
+            }} />
+          </div>
+          <div className="wizard-examples mt-5 flex flex-wrap gap-2" role="group" aria-label="Example briefs">
             {EXAMPLES.map((ex) => (
               <button
                 key={ex.label}
                 type="button"
+                aria-pressed={notes === ex.notes}
                 onClick={() => {
                   if (!name.trim()) setName(`${ex.label} Outbound — ${new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" })}`);
                   setFilters({ ...EMPTY_FILTERS, ...ex.filters });
@@ -361,7 +422,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                 className="rounded-full border border-line2 px-3.5 py-1.5 text-xs text-inkmuted transition-colors hover:border-goldline hover:text-gold focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Sparkles className="mr-1.5 inline h-3 w-3 text-gold" />
-                Try an example: {ex.label}
+                {ex.label}
               </button>
             ))}
           </div>
@@ -386,7 +447,6 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="camp-notes" className="flex items-center gap-2 text-sm">
                   <Sparkles className="h-3.5 w-3.5 flex-none text-gold" /> Your business brief
-                  <span className="text-xs font-normal text-inkfaint">plain words, any format — the AI understands</span>
                 </Label>
                 <Button
                   type="button"
@@ -397,7 +457,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   disabled={briefParsing || notes.trim().length < 10}
                 >
                   {briefParsing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                  {briefParsing ? "Reading…" : understood ? "Re-read my brief" : "Let AI understand this"}
+                  {briefParsing ? "Reading…" : understood ? "Update targeting" : "Suggest targeting"}
                 </Button>
               </div>
               <Textarea
@@ -449,7 +509,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   <p className="text-[11px] text-inkfaint">{countFilters(filters)} selected — edit freely, they lock the AI to your picks.</p>
                 )}
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <FilterMultiSelect
                   label="Industries"
                   icon={<Building2 className="h-3.5 w-3.5" />}
@@ -526,7 +586,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
             </p>
             <Button onClick={() => void goToStep2()} disabled={creating || briefParsing}>
               {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
-              {creating ? (hasAnyFilter(filters) ? "Saving…" : "AI is setting up targeting…") : "Continue — let AI understand your targeting"}
+              {creating ? (hasAnyFilter(filters) ? "Saving…" : "Preparing targeting…") : "Save and review targeting"}
             </Button>
           </div>
         </div>
@@ -596,20 +656,20 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
       {/* ------------------------- STEP 3 ------------------------- */}
       {step === 3 && (
         <div className="workspace-enter mt-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-semibold tracking-tight">Add your prospects</h2>
-              <p className="mt-1 text-sm text-inkmuted">Start with prospects you already have from a list or sales database. Meridian will research and rank them. Web discovery is optional.</p>
+              <p className="mt-1 text-sm text-inkmuted">Import your existing list or use your Apollo / Lusha API key. Web discovery is optional. Adding leads uses no research briefs; run research separately to get fit reasoning, sources and an email draft.</p>
             </div>
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="flex items-center gap-2">
               <Checkbox id="research-after" checked={researchAfter} onCheckedChange={(v) => setResearchAfter(v === true)} />
               <Label htmlFor="research-after" className="text-xs text-inkmuted">
-                Deep-research leads after import
+                Also research after import (1 brief per lead)
               </Label>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {/* AI sourcing */}
             <SourceCard
               icon={<Globe className="h-4 w-4" />}
@@ -679,14 +739,15 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                       </button>
                     </div>
                     <div className="mt-2.5 space-y-1.5">
-                      {(["name", "company"] as const).map((field) => (
+                      {(["name", "company", "email", "phone"] as const).map((field) => (
                         <div key={field} className="flex items-center gap-2">
-                          <span className="w-28 flex-none text-[11px] text-inkfaint">{field === "name" ? "Prospect name" : "Company name"}</span>
-                          <Select value={parsed.mapping[field] || ""} onValueChange={(v) => updateMapping(field, v)}>
+                          <span className="w-28 flex-none text-[11px] text-inkfaint">{{ name: "Prospect name", company: "Company name", email: "Email", phone: "Phone number" }[field]}</span>
+                          <Select value={parsed.mapping[field] || ""} onValueChange={(v) => updateMapping(field, v === "skip" ? null : v)}>
                             <SelectTrigger className="h-7 flex-1 border-line2 bg-ink/5 text-xs">
                               <SelectValue placeholder="Map column…" />
                             </SelectTrigger>
                             <SelectContent>
+                              {(field === "email" || field === "phone") && <SelectItem value="skip">Not in file</SelectItem>}
                               {parsed.headers.map((h) => (
                                 <SelectItem key={h} value={h}>
                                   {h}
@@ -713,7 +774,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
               icon={<Database className="h-4 w-4" />}
               title="Apollo.io"
               badge={user.hasApollo ? "key connected" : "needs API key"}
-              description="Pull contacts with your Apollo credits (BYOK)."
+              description="Search current roles using your ICP. Importing named prospects uses Apollo enrichment credits."
               selected={sources.includes("apollo")}
               onToggle={() => toggleSource("apollo")}
               disabled={!plan.integrations}
@@ -749,14 +810,20 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {[5, 10, 25].map((n) => (
+                  {Array.from({ length: 25 }, (_, index) => index + 1).map((n) => (
                     <SelectItem key={n} value={String(n)}>
                       {n}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {!plan.integrations && <p className="text-xs text-destructive">Apollo &amp; Lusha integrations are available on Pro and Scale — upgrade in one click.</p>}
+              {sources.includes("apollo") && (
+                <label className="flex items-center gap-2 text-xs">
+                  <Checkbox checked={apolloHiring} onCheckedChange={(value) => setApolloHiring(value === true)} />
+                  Only companies with recent active job postings
+                </label>
+              )}
+              {!plan.integrations && <p className="text-xs text-destructive">Apollo &amp; Lusha integrations are available on Solo, Team and Scale — view plans to request access.</p>}
             </div>
           )}
 
