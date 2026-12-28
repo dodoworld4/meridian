@@ -85,7 +85,7 @@ export function Footer({ onNavigate }: { onNavigate: FooterNavigate }) {
           <div className="sm:col-span-2 lg:col-span-1">
             <MeridianLogo className="[&_svg]:text-lime [&_span:last-child]:text-everink" />
             <p className="mt-4 max-w-[300px] text-[13.5px] leading-relaxed text-evermuted">
-              An AI outbound-sales workforce for B2B teams — prospecting, research and
+              An AI outbound-sales workforce for B2B teams: prospecting, research and
               intent-based outreach in one layer.
             </p>
             <p className={cn(colLabel, "mt-6")}>

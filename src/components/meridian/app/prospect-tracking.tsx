@@ -79,8 +79,8 @@ export function ProspectContact({ prospect, disabled, onUpdate, onPhoneImported 
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-inkmuted">
           <div className="min-w-0 space-y-1 break-all">
-            <p>Email: {prospect.email || "—"}</p>
-            <p>Phone: {prospect.phone || "—"}</p>
+            <p>Email: {prospect.email || "-"}</p>
+            <p>Phone: {prospect.phone || "-"}</p>
           </div>
           <Button size="sm" type="button" variant="outline" disabled={blocked} onClick={() => setEditing(true)}>Edit contact</Button>
         </div>

@@ -161,7 +161,7 @@ export const PRICING_FOOTNOTES = {
     "Prices in USD per workspace. Annual billing is 12 months for the price of 10 (2 months free). Taxes may apply.",
   activation: "Paid plans are activated by Meridian after payment is confirmed.",
   afterTrial:
-    "After the 7-day trial, new research pauses until you choose a plan — your campaigns and saved briefs stay viewable.",
+    "After the 7-day trial, new research pauses until you choose a plan. Your campaigns and saved briefs stay viewable.",
   allowance:
     "Every plan's brief allowance is capped at price ÷ (4 × measured cost per brief), which holds a 75% gross-margin floor.",
 } as const;
