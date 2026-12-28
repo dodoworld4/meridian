@@ -45,7 +45,7 @@ export function SalesForm() {
       <div role="status" className="vos-shadow-soft rounded-3xl bg-white p-8 text-center">
         <h3 className="text-[22px] font-semibold tracking-tight text-[#0a0a0a]">Request received</h3>
         <p className="mt-3 text-[15px] text-[#4b5563]">
-          Thank you, we will review your note and reply to the email address you provided.
+          Thank you — we will review your note and reply to the email address you provided.
         </p>
       </div>
     );

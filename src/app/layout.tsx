@@ -5,17 +5,17 @@ import "./globals.css";
 import "./motion.css";
 import "@/components/meridian/landing/voiceos/voiceos.css";
 import "./desk.css";
-/* Workspace v4 "light modern", loaded last so it owns the workspace cascade. */
+/* Workspace v4 "light modern" — loaded last so it owns the workspace cascade. */
 import "./workspace.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ogImage, siteDescription, siteName, siteUrl } from "@/lib/site";
 
 /*
- * Meridian type system, the premium, editorial voice.
+ * Meridian type system — the premium, editorial voice.
  *   Fraunces: the display serif (high optical size) that carries every
- *     headline, price and the closing wordmark, the luxury voice of the
+ *     headline, price and the closing wordmark — the luxury voice of the
  *     brand, set warm and calm rather than loud;
- *   Instrument Sans: the neutral grotesk for body and UI, clean and
+ *   Instrument Sans: the neutral grotesk for body and UI — clean and
  *     quietly confident, never techy;
  *   IBM Plex Mono: hairline micro-labels with wide tracking.
  * The dashboard keeps the Halcyon stack (DM Sans + Instrument Serif).
@@ -29,7 +29,7 @@ const fraunces = Fraunces({
 });
 
 /*
- * Halcyon v2 type system, nk.studio's geometric voice leads:
+ * Halcyon v2 type system — nk.studio's geometric voice leads:
  * DM Sans drives display + body (nk.studio runs DM Sans end to end),
  * Instrument Sans stays as the humanist fallback, IBM Plex Mono keeps
  * the technical micro-labels, Instrument Serif remains for the .si
@@ -65,7 +65,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 /*
- * VoiceOS-style landing stack, Inter stands in for SF Pro on platforms
+ * VoiceOS-style landing stack — Inter stands in for SF Pro on platforms
  * without Apple system fonts; DM Mono carries the footer micro-labels.
  * Both are consumed only inside the scoped .vos landing wrapper.
  */
@@ -83,7 +83,7 @@ const dmMono = DM_Mono({
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
-  title: "Meridian | Know who to call. And why.",
+  title: "Meridian — Know who to call. And why.",
   description: siteDescription,
   applicationName: siteName,
   keywords: [
@@ -98,7 +98,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Meridian | Know who to call. And why.",
+    title: "Meridian — Know who to call. And why.",
     description: siteDescription,
     url: "/",
     siteName,
@@ -107,7 +107,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Meridian | Know who to call. And why.",
+    title: "Meridian — Know who to call. And why.",
     description: siteDescription,
     images: [ogImage.url],
   },

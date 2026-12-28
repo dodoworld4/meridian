@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import type { PlanTier } from "@/lib/entitlements";
 import Nav from "./nav";
 import Hero from "./hero";
 import MotionLayer from "./motion-layer";
+import { MarqueeBand } from "./marquee";
+import { IntegrationsStrip } from "./integrations";
+import { ResearchValue } from "./research-value";
+import { IcpRanking } from "./icp-ranking";
+import { SectionSteps } from "./steps";
+import { SectionPricing } from "./pricing";
+import { SectionDataTrust } from "./data-trust";
+import { SectionFaq } from "./faq";
+import { SectionFinalCta } from "./final-cta";
 import Footer from "./footer";
 import LightRaysBackdrop from "./light-rays-backdrop";
 /* voiceos.css is imported globally in src/app/layout.tsx so inner
@@ -14,19 +21,19 @@ import LightRaysBackdrop from "./light-rays-backdrop";
 
 const SECTION_ANCHORS = [
   "product",
+  "ranking",
+  "workflow",
+  "pricing",
+  "intelligence",
+  "pricing-faq",
+  "cta",
   "top",
-];
-
-const exploreLinks = [
-  { title: "Product", description: "Explore the research workspace.", href: "/research/product" },
-  { title: "How it works", description: "See how Meridian checks sources.", href: "/research/method" },
-  { title: "Managed research", description: "Request a reviewed prospect sample.", href: "/research/managed" },
-  { title: "Pricing", description: "Compare plans and allowances.", href: "/research/pricing" },
 ];
 
 export default function VoiceosLanding({
   signedIn,
   onNavigate,
+  onSelectPlan,
 }: {
   signedIn: boolean;
   onNavigate: (view: "pricing" | "login" | "signup" | "app") => void;
@@ -47,7 +54,7 @@ export default function VoiceosLanding({
   return (
     <div id="top" className="vos relative min-h-screen bg-white">
       {/* the hero's light-warp rays carried down the whole page, behind
-          every section (no particles, streaks only) */}
+          every section (no particles — streaks only) */}
       <LightRaysBackdrop />
       <div className="relative z-10">
         {/* bra-ko-inspired interaction chrome: adaptive cursor, magnetic
@@ -55,19 +62,15 @@ export default function VoiceosLanding({
         <MotionLayer />
         <Nav signedIn={signedIn} onNavigate={onNavigate} />
         <Hero signedIn={signedIn} onNavigate={onNavigate} />
-        <section id="product" aria-label="Explore Meridian" className="px-5 py-14 sm:px-8 sm:py-20">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="mb-6 text-2xl font-semibold tracking-tight text-[#101318] sm:text-3xl">Explore Meridian</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {exploreLinks.map((item) => (
-                <Link key={item.href} href={item.href} className="group rounded-2xl border border-[#e2e8f0] bg-white p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-[#126ff6]">
-                  <span className="flex items-center justify-between gap-3 font-semibold text-[#101318]">{item.title}<ArrowUpRight size={17} className="text-[#126ff6] transition-transform group-hover:translate-x-0.5" aria-hidden /></span>
-                  <span className="mt-2 block text-sm leading-relaxed text-[#475569]">{item.description}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+        <IntegrationsStrip />
+        <ResearchValue />
+        <IcpRanking />
+        <SectionSteps />
+        <SectionPricing onSelectPlan={onSelectPlan} />
+        <SectionDataTrust />
+        <MarqueeBand />
+        <SectionFaq />
+        <SectionFinalCta signedIn={signedIn} onNavigate={onNavigate} />
         <Footer onNavigate={onNavigate} />
       </div>
     </div>

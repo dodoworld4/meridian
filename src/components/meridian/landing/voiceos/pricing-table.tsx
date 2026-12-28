@@ -57,7 +57,7 @@ export function PricingTable({
         <div className="vos-shadow-soft flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#eef1f5] bg-white px-6 py-5">
           <div>
             <p className="text-[15.5px] font-semibold text-[#0a0a0a]">
-              {trial.name}, {TRIAL_DAYS} days, {trial.briefs} briefs
+              {trial.name} — {TRIAL_DAYS} days, {trial.briefs} briefs
             </p>
             <p className="mt-1 text-[13.5px] text-[#4b5563]">
               {trial.tagline} {PRICING_FOOTNOTES.afterTrial}
@@ -74,7 +74,7 @@ export function PricingTable({
         </div>
       </Reveal>
 
-      {/* billing toggle, annual by default */}
+      {/* billing toggle — annual by default */}
       <Reveal className="mt-6 flex justify-center">
         <div
           role="group"
@@ -155,7 +155,7 @@ export function PricingTable({
                 </p>
                 <p className="mt-1.5 h-4 text-[12px] text-[#6b7280]">
                   {cycle === "annual" ? (
-                    <span>${chargeTotalFor(id, "annual")} billed yearly, 2 months free</span>
+                    <span>${chargeTotalFor(id, "annual")} billed yearly — 2 months free</span>
                   ) : (
                     <span className="text-[#8a94a3]">billed monthly · cancel anytime</span>
                   )}

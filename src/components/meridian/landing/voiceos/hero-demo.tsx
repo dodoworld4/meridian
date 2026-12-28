@@ -18,7 +18,7 @@ import {
 import { LogoMark } from "./ui";
 
 /*
- * HeroDemo, a scripted, looping "product video" built from markup.
+ * HeroDemo — a scripted, looping "product video" built from markup.
  * It plays a real research run inside a mock of the actual workspace:
  * select leads → run research → sources stream in → fit scores land →
  * brief with evidence → draft email typed out. Mirrors the Apollo-style
@@ -44,14 +44,14 @@ const LEADS = [
 
 const ACTIVITY_LINES = [
   { t: "0:01", text: "Run started · 3 leads selected" },
-  { t: "0:14", text: "northgate.co/careers, 12 open SDR roles found" },
-  { t: "0:41", text: "News, Northgate raised $24M Series B" },
-  { t: "1:03", text: "LinkedIn, VP posted about rep ramp-up" },
+  { t: "0:14", text: "northgate.co/careers — 12 open SDR roles found" },
+  { t: "0:41", text: "News — Northgate raised $24M Series B" },
+  { t: "1:03", text: "LinkedIn — VP posted about rep ramp-up" },
   { t: "1:26", text: "Cross-checking signals against your ICP" },
 ];
 
 const EMAIL_LINE =
-  "Hi Sarah, saw Northgate is hiring 12 SDRs while ramping across three offices. How is onboarding holding up at that size?";
+  "Hi Sarah — saw Northgate is hiring 12 SDRs while ramping across three offices. How is onboarding holding up at that size?";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -249,7 +249,7 @@ export default function HeroDemo() {
                       ) : rowState === "busy" ? (
                         <Loader2 size={12} className="animate-spin text-[#126FF6]" />
                       ) : (
-                        <span className="font-mono text-[11px] text-[#d0d5dd]">-</span>
+                        <span className="font-mono text-[11px] text-[#d0d5dd]">—</span>
                       )}
                     </span>
 

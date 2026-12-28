@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { Reveal } from "./ui";
 
 /* FAQ questions carried over from the existing Meridian site.
-   Draft answers, verify against product behaviour before launch. */
+   Draft answers — verify against product behaviour before launch. */
 
 const faqs = [
   {
@@ -47,7 +47,7 @@ const faqs = [
   },
   {
     q: "Can I work from ChatGPT?",
-    a: "Yes, Meridian connects to ChatGPT so you can pull a brief into your chat and keep working where you already are.",
+    a: "Yes — Meridian connects to ChatGPT so you can pull a brief into your chat and keep working where you already are.",
   },
 ];
 
