@@ -231,14 +231,13 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     <section
       onKeyDown={handleKeyDown}
       aria-label="Prospect workspace"
-      className={cn("workspace-enter mx-auto flex max-w-[1680px] flex-col lg:h-[calc(100dvh_-_2.75rem)] lg:overflow-hidden lg:px-5 lg:py-3.5 xl:px-6", !prospectId && "px-4 py-4 sm:px-6")}
+      className={cn("workspace-enter mx-auto flex max-w-[1680px] flex-col lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden lg:px-6 lg:py-5 xl:px-8", !prospectId && "px-4 py-5 sm:px-6")}
     >
-      <header className={cn("flex flex-none flex-wrap items-end justify-between gap-3 border-b border-line pb-3", prospectId && "max-lg:hidden")}>
+      <header className={cn("flex flex-none flex-wrap items-end justify-between gap-3", prospectId && "max-lg:hidden")}>
         <div>
-          <p className="mono-label">Call list &amp; briefs</p>
-          <h1 className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] text-ink">Prospects</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
         </div>
-        <Button variant="outline" size="sm" className="h-8 rounded-md border-line2 bg-white px-3 text-xs font-medium hover:bg-bgbg" onClick={() => navigate("#/app/campaigns")}>
+        <Button variant="outline" size="sm" className="h-9" onClick={() => navigate("#/app/campaigns")}>
           Campaigns <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </Button>
       </header>

@@ -98,13 +98,10 @@ export default function PlaybooksView() {
   const matches = playbook?.matches.filter((match) => match.status === filter) ?? [];
 
   return (
-    <div className="desk-page space-y-5">
-      <header className="desk-page-header">
-        <div>
-          <p className="mono-label">GTM automation</p>
-          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Playbooks</h1>
-          <p className="mt-1 text-sm text-inkmuted">Save account research rules and review matches backed by public sources.</p>
-        </div>
+    <div className="desk-page space-y-4">
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">Playbooks</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Save account research rules and review matches backed by public sources.</p>
       </header>
       {error && <p role="alert" className="rounded-lg border border-destructive/50 p-3">{error}</p>}
       <p role="status" className={notice || busy === "loading" ? "text-sm" : "sr-only"}>

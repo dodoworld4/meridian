@@ -78,13 +78,9 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
 
   return (
     <div className="desk-page">
-      <div className="desk-page-header">
-        <div>
-          <p className="mono-label">Org-wide intelligence</p>
-          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Command Center</h1>
-          <p className="mt-1 text-sm text-inkmuted">Every campaign, reply and meeting in one picture — with AI telling you where to push this week.</p>
-        </div>
-      </div>
+      <p className="mono-label">ORG-WIDE</p>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Command Center</h1>
+      <p className="mt-1.5 text-sm text-inkmuted">Every campaign, reply and meeting in one picture — with AI telling you where to push this week.</p>
 
       {!hasAnyData ? (
         <div className="mt-8">
@@ -105,7 +101,7 @@ export default function CommandCenterView({ navigate }: { navigate: (hash: strin
           <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
             <StatCard label="Campaigns" value={t.campaigns} sub={`${t.prospects} prospects total`} icon={<Target className="h-3.5 w-3.5 text-inkfaint" />} />
             <StatCard label="Researched" value={t.researched} sub="AI briefs generated" icon={<CheckCircle2 className="h-3.5 w-3.5 text-inkfaint" />} />
-            <StatCard label="Hot leads" value={t.hot} accent sub="call these first" icon={<Flame className="h-3.5 w-3.5 text-[var(--heat)]" />} />
+            <StatCard label="Hot leads" value={t.hot} accent sub="call these first" icon={<Flame className="h-3.5 w-3.5 text-gold" />} />
             <StatCard label="Pipeline estimate" value={data.pipeline.label} sub={data.pipeline.basis} icon={<Wallet className="h-3.5 w-3.5 text-inkfaint" />} />
             <StatCard label="Outreach sent" value={t.outreach.sent ?? 0} sub={`${t.outreach.pending ?? 0} pending approval`} icon={<Send className="h-3.5 w-3.5 text-inkfaint" />} />
             <StatCard label="Replies" value={t.replies} sub={`${t.repliesByIntent.high_intent ?? 0} high intent`} icon={<MessageSquare className="h-3.5 w-3.5 text-inkfaint" />} />

@@ -78,7 +78,7 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      className="rounded-xl border-line2 bg-white shadow-[0_24px_64px_-24px_rgba(17,19,24,0.28)]"
+      className="rounded-2xl border-line2 bg-panel shadow-[0_30px_80px_-30px_rgba(20,21,26,0.35)]"
     >
       <CommandInput placeholder="Search campaigns, jump to a page…" />
       <CommandList className="max-h-[380px]">
@@ -143,7 +143,7 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
               <span className="truncate">{c.name}</span>
               <span className="ml-auto flex items-center gap-2 text-[10px] font-mono text-inkfaint">
                 {c.hot > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[var(--heat)]">
+                  <span className="inline-flex items-center gap-1 text-gold">
                     <Flame className="h-3 w-3" /> {c.hot}
                   </span>
                 )}
@@ -158,8 +158,8 @@ export default function CommandPalette({ open, onOpenChange, navigate, onLogout 
             <CommandSeparator />
             <CommandGroup heading="Actions" className={GROUP_CLS}>
               {hotLeads > 0 && (
-                <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/prospects")}>
-                  <Flame className="h-4 w-4 text-[var(--heat)]" /> Work your {hotLeads} hot lead{hotLeads === 1 ? "" : "s"}
+                <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/campaigns")}>
+                  <Flame className="h-4 w-4 text-gold" /> Work your {hotLeads} hot lead{hotLeads === 1 ? "" : "s"}
                 </CommandItem>
               )}
               <CommandItem className={ITEM_CLS} onSelect={() => run("#/app/campaigns")}>

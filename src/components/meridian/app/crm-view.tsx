@@ -145,11 +145,11 @@ export default function CrmView({ navigate }: { navigate: (hash: string) => void
 
   return (
     <div className="desk-page">
-      <div className="desk-page-header">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="mono-label">CRM &amp; analytics</p>
-          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Revenue statistics</h1>
-          <p className="mt-1 text-sm text-inkmuted">Every stage of your outbound pipeline — measured, not guessed.</p>
+          <p className="mono-label">CRM &amp; ANALYTICS</p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Revenue statistics</h1>
+          <p className="mt-1.5 text-sm text-inkmuted">Every stage of your outbound pipeline — measured, not guessed.</p>
         </div>
         <Badge variant="outline" className="border-goldline bg-goldsoft font-mono text-[10px] uppercase tracking-wider text-gold">
           live data
@@ -157,12 +157,12 @@ export default function CrmView({ navigate }: { navigate: (hash: string) => void
       </div>
 
       {/* KPI row */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Total leads" value={stats.prospects} icon={<Building2 className="h-3.5 w-3.5 text-inkfaint" />} sub={`${stats.campaigns} campaign${stats.campaigns === 1 ? "" : "s"}`} />
-        <Kpi label="Hot leads" value={stats.hot} accent icon={<Flame className="h-3.5 w-3.5 text-[var(--heat)]" />} sub="score 85+" />
+        <Kpi label="Hot leads" value={stats.hot} accent icon={<Flame className="h-3.5 w-3.5 text-gold" />} sub="score 85+" />
         <Kpi label="Emails in pipeline" value={derived.sent} icon={<Mail className="h-3.5 w-3.5 text-inkfaint" />} sub={`${command.totals.outreach.pending || 0} awaiting approval`} />
         <Kpi label="Replies" value={derived.replies} icon={<MessageSquare className="h-3.5 w-3.5 text-inkfaint" />} sub={`${derived.replyRate}% reply rate`} />
-        <Kpi label="Meetings booked" value={derived.meetings} icon={<CalendarCheck className="h-3.5 w-3.5 text-[var(--pos)]" />} sub={`${derived.meetingRate}% of qualified`} />
+        <Kpi label="Meetings booked" value={derived.meetings} accent icon={<CalendarCheck className="h-3.5 w-3.5 text-gold" />} sub={`${derived.meetingRate}% of qualified`} />
         <Kpi label="Avg fit score" value={stats.avgScore} suffix="/100" icon={<Gauge className="h-3.5 w-3.5 text-inkfaint" />} sub="across all leads" />
       </div>
 

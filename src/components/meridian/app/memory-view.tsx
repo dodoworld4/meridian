@@ -243,15 +243,11 @@ export default function MemoryView() {
 
   return (
     <div className="desk-page">
-      <div className="desk-page-header">
-        <div>
-          <p className="mono-label">Compounding knowledge</p>
-          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Sales Memory</h1>
-          <p className="mt-1 max-w-2xl text-sm text-inkmuted">
-            Every reply and meeting makes the next outreach smarter — learnings surface automatically and compound across campaigns.
-          </p>
-        </div>
-      </div>
+      <p className="mono-label">SALES MEMORY</p>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Sales Memory</h1>
+      <p className="mt-1.5 max-w-2xl text-sm text-inkmuted">
+        Every reply and meeting makes the next outreach smarter — learnings surface automatically and compound across campaigns.
+      </p>
 
       {/* Stat chips */}
       <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

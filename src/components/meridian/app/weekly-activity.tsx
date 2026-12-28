@@ -22,15 +22,11 @@ export function WeeklyActivity({ days }: { days: { day: string; count: number }[
   const selected = active ? index! : days.length - 1;
 
   return (
-    <div className="weekly-activity">
+    <div className="weekly-activity glass">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="mono-label flex items-center gap-1.5">
-          <ChartSpline size={12} aria-hidden />
-          Leads added
-        </h3>
-        <span className="font-mono text-[11px] tabular-nums text-ink">
-          <span className="text-inkfaint">{active ? active.day : "7d"} · </span>
-          <strong>{active?.count ?? total}</strong>
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><ChartSpline size={16} aria-hidden />Leads added</h3>
+        <span className="text-xs text-inkmuted tabular-nums">
+          {active ? active.day : "Last 7 days"} · <strong className="text-ink">{active?.count ?? total}</strong>
         </span>
       </div>
       {days.length > 0 && <div className="weekly-plot">

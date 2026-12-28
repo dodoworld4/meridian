@@ -3,31 +3,32 @@
 import dynamicImport from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import {
+  LayoutDashboard,
   Target,
   Plug,
   Settings,
   LogOut,
   Plus,
   ChevronRight,
-  ChevronDown,
   Loader2,
+  Sparkles,
   CheckCircle2,
+  ListChecks,
   ArrowUpRight,
-  Ellipsis,
+  Menu,
   Pencil,
   X,
   Search,
   ShieldCheck,
+  TrendingUp,
+  CalendarDays,
   KeyRound,
   MonitorSmartphone,
   History,
+  BrainCircuit,
   Users,
   Brain,
-  BrainCircuit,
   BarChart3,
-  Home,
-  NotebookPen,
-  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,11 +45,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { MeridianLogo, MeridianMark } from "@/components/meridian/landing/logo";
-import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, initialsOf } from "@/components/meridian/app/ui-bits";
-import { TodayView, InsightsView } from "@/components/meridian/app/today-view";
+import { MeridianLogo } from "@/components/meridian/landing/logo";
+import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner } from "@/components/meridian/app/ui-bits";
+import { WorkspaceMetrics } from "./workspace-metrics";
+import ResearchHandoffCard from "./research-handoff-card";
+import { InsightsView } from "./today-view";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
@@ -58,25 +60,22 @@ import { cn } from "@/lib/utils";
 import { navigateHash } from "@/lib/hash-nav";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
-export type AppRoute = "today" | "insights" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
-
-const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
-  pilot: "Pilot results",
-  today: "Home",
-  insights: "Insights",
-  campaigns: "Campaigns",
-  new: "New campaign",
-  campaign: "Campaign",
-  integrations: "Integrations",
-  settings: "Settings",
-  command: "Command Center",
-  waitlist: "Waitlist",
-  memory: "Sales Memory",
-  crm: "CRM & Analytics",
-  meeting: "Meeting",
-  playbooks: "Playbooks",
-  prospects: "Prospects",
-};
+export type AppRoute =
+  | "today"
+  | "insights"
+  | "campaigns"
+  | "new"
+  | "campaign"
+  | "integrations"
+  | "settings"
+  | "command"
+  | "waitlist"
+  | "memory"
+  | "crm"
+  | "meeting"
+  | "playbooks"
+  | "prospects"
+  | "pilot";
 
 interface AppViewProps {
   user: UserDto;
@@ -89,25 +88,38 @@ interface AppViewProps {
   navigate: (hash: string) => void;
 }
 
-export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, prospectFromToday, navigate }: AppViewProps) {
+export default function AppView({
+  user,
+  onUserUpdated,
+  onLogout,
+  route,
+  campaignId,
+  prospectId,
+  prospectFromToday,
+  navigate,
+}: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
+  const [accountUsage, setAccountUsage] = useState<{
+    activeCampaigns: number;
+    campaignLimit: number;
+    briefsUsed: number;
+    briefLimit: number;
+    plan: string;
+    active: boolean;
+  } | null>(null);
+
   const refreshUsage = useCallback(() => {
     void fetch("/api/campaigns", { cache: "no-store" })
-      .then(async (response) => { if (response.ok) setAccountUsage((await response.json()).usage); })
+      .then(async (response) => {
+        if (response.ok) setAccountUsage((await response.json()).usage);
+      })
       .catch(() => undefined);
   }, []);
-  useEffect(() => { refreshUsage(); }, [route, refreshUsage]);
 
-  // Discard the retired workspace preference on browsers that previously saved it.
   useEffect(() => {
-    try {
-      window.localStorage.removeItem("hx-ambience");
-    } catch {
-      // Browser storage may be disabled.
-    }
-  }, []);
+    refreshUsage();
+  }, [route, refreshUsage]);
 
   // Cmd+K / Ctrl+K opens the command palette
   useEffect(() => {
@@ -121,273 +133,216 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /* Workspace v5 IA: full workspace directly reachable in 1 click across
-     three clear groups (Work, Intelligence, Workspace). */
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "Intelligence" | "Workspace" }[] = [
-    { key: "today", label: "Home", icon: <Home className="h-4 w-4" />, target: "#/app", group: "Work" },
-    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Work" },
-    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Work" },
-    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", group: "Intelligence" },
-    { key: "insights", label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Intelligence" },
-    { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
-    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", group: "Intelligence" },
-    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", group: "Intelligence" },
-    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "Workspace" },
-    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "Workspace" },
+  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; isNew?: boolean }[] = [
+    { key: "today", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, target: "#/app" },
+    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects" },
+    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", isNew: true },
+    { key: "playbooks", label: "Playbooks", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/playbooks" },
+    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", isNew: true },
+    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns" },
+    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", isNew: true },
+    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations" },
+    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings" },
     ...(user.pilot
-      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Workspace" as const }]
+      ? [{ key: "pilot" as const, label: "Pilot results", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/pilot" }]
       : []),
   ];
-  const NAV_GROUPS = ["Work", "Intelligence", "Workspace"] as const;
-  const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
-  const mobileProspect = route === "prospects" && Boolean(prospectId);
-  const mobileItems = navItems.filter(({ key }) => key === "prospects" || key === "campaigns" || (!isMember && key === "today"));
+  const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
   useEffect(() => {
-    if (isMember && !["campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
+    if (isMember && !["campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) {
+      navigate("#/app/campaigns");
+    }
   }, [isMember, route, navigate]);
 
+  const visibleNavItems = navItems.filter((item) => !isMember || memberAllowedKeys.includes(item.key));
+
   const sidebar = (
-    <div className="ws-rail">
-      {/* workspace switcher */}
-      <div className="flex-none px-2.5 pt-2.5 pb-1.5">
+    <div className="flex h-full flex-col bg-everbg text-everink">
+      <div className="px-5 pt-6">
         <button
           type="button"
           onClick={() => {
             navigate("#/app");
             setMobileNavOpen(false);
           }}
-          className="ws-switch focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label="Go to Queue"
+          className="focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label="Go to overview"
         >
-          <MeridianMark size={18} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-semibold leading-tight text-ink">Meridian</span>
-            <span className="block truncate text-[10.5px] leading-tight text-inkfaint">{user.company || "Workspace"}</span>
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 flex-none text-inkghost" />
+          <MeridianLogo />
         </button>
       </div>
-
-      {/* single quick-jump search */}
-      <div className="flex-none px-2.5 pb-1">
+      <nav className="mt-7 flex-1 space-y-1 overflow-y-auto px-3" aria-label="Application navigation">
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="ws-rail-search focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex w-full items-center gap-3 rounded-full border border-everline bg-[rgba(235,228,244,0.05)] px-3 py-2 text-sm text-evermuted transition-colors hover:bg-[rgba(235,228,244,0.07)] hover:text-everink focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <Search className="h-3.5 w-3.5 flex-none text-inkghost" />
-          <span className="truncate">Search…</span>
-          <kbd>⌘K</kbd>
+          <Search className="h-4 w-4" />
+          Search
+          <kbd className="ml-auto rounded-md border border-everline bg-[rgba(235,228,244,0.06)] px-1.5 py-0.5 font-mono text-[9px] text-evermuted">⌘K</kbd>
         </button>
-      </div>
-
-      <nav className="ws-side-scroll px-2.5 pb-3" aria-label="Application navigation">
-        {NAV_GROUPS.map((group) => {
-          const items = navItems.filter(
-            (item) => item.group === group && (!isMember || memberAllowedKeys.includes(item.key)),
-          );
-          if (items.length === 0) return null;
+        <div className="h-2" aria-hidden />
+        {visibleNavItems.map((item) => {
+          const active =
+            (route === "today" && item.key === "today") ||
+            ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns") ||
+            route === item.key;
           return (
-            <div key={group}>
-              <p className="ws-nav-group">{group === "Work" ? "Today" : group}</p>
-              <div className="space-y-0.5">
-                {items.map((item) => {
-                  const active =
-                    route === item.key ||
-                    ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns");
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        navigate(item.target);
-                        setMobileNavOpen(false);
-                      }}
-                      className="ws-nav-item focus-visible:outline-2 focus-visible:outline-ring"
-                      data-active={active ? "true" : "false"}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      <span className="ws-nav-icon">{item.icon}</span>
-                      <span className="truncate">{item.key === "today" ? "Queue" : item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => {
+                navigate(item.target);
+                setMobileNavOpen(false);
+              }}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                active
+                  ? "bg-lime font-semibold text-limeink shadow-[0_8px_24px_-10px_rgba(95,47,180,0.6)]"
+                  : "text-evermuted hover:bg-[rgba(235,228,244,0.07)] hover:text-everink",
+              )}
+              aria-current={active ? "page" : undefined}
+            >
+              {item.icon}
+              {item.label}
+              {item.isNew && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "ml-auto rounded-full border-transparent px-1.5 py-0 font-mono text-[9px] uppercase tracking-widest",
+                    active ? "bg-white/20 text-white" : "bg-lime/25 text-gold",
+                  )}
+                >
+                  new
+                </Badge>
+              )}
+              {item.key === "campaigns" && route === "new" && (
+                <Badge className="ml-auto rounded-full bg-everbg text-[10px] text-gold">NEW</Badge>
+              )}
+            </button>
           );
         })}
         {canSeeOwnerDashboard(user) && (
-          <a href="/owner" className="ws-nav-item mt-0.5 focus-visible:outline-2 focus-visible:outline-ring">
-            <span className="ws-nav-icon"><ShieldCheck className="h-4 w-4" aria-hidden /></span>
-            <span className="truncate">Owner Dashboard</span>
+          <a href="/owner" className="flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-everink hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ring">
+            <ShieldCheck className="h-4 w-4" aria-hidden /> Owner Dashboard
           </a>
         )}
       </nav>
-
-      {/* quiet plan usage meter */}
-      <div className="ws-plan flex-none">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-inkmuted">Capacity</span>
-          <span className="ws-plan-chip">{accountUsage?.plan || "Trial"}</span>
+      <div className="px-3 pb-4">
+        <div className="glass-ever rounded-2xl p-4">
+          <p className="mono-label text-[9px] text-evermuted!">CURRENT PLAN</p>
+          <p className="mt-1.5 font-semibold capitalize tracking-tight text-everink">
+            {accountUsage?.plan || user.plan || "Trial"}
+          </p>
+          <div className="mt-3 space-y-3">
+            <UsageBar
+              label="Briefs"
+              used={accountUsage?.briefsUsed ?? 0}
+              limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20}
+            />
+            <UsageBar
+              label="Campaigns"
+              used={accountUsage?.activeCampaigns ?? 0}
+              limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1}
+            />
+          </div>
+          {accountUsage && !accountUsage.active && (
+            <p className="mt-2 text-[11px] text-warning">Plan expired — existing data is still available.</p>
+          )}
+          {!isMember && (
+            <Button
+              size="sm"
+              className="btn-lime mt-3 w-full rounded-full"
+              onClick={() => navigate("#/app/settings?tab=plan")}
+            >
+              Manage plan <ArrowUpRight className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
-        <div className="mt-2 space-y-2">
-          <UsageBar
-            label="Briefs"
-            used={accountUsage?.briefsUsed ?? 0}
-            limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20}
-          />
-          <UsageBar
-            label="Campaigns"
-            used={accountUsage?.activeCampaigns ?? 0}
-            limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1}
-          />
-        </div>
-        {accountUsage && !accountUsage.active && (
-          <p className="mt-1.5 text-[10.5px] text-warning">Plan expired — existing data is still available.</p>
-        )}
-        {!isMember && (
-          <button
-            type="button"
-            onClick={() => navigate("#/pricing")}
-            className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-inkfaint transition-colors hover:text-ink"
-          >
-            Manage plan <ArrowUpRight className="h-3 w-3" />
-          </button>
-        )}
-      </div>
-
-      {/* minimal user footer */}
-      <div className="flex-none border-t border-line px-2.5 py-2">
-        <div className="flex items-center gap-2">
-          <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-ink text-[10px] font-semibold text-white">
-            {initialsOf(user.name || user.email)}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12px] font-medium leading-tight text-ink">{user.name || "Your account"}</span>
-            <span className="block truncate text-[10.5px] leading-tight text-inkfaint">{user.email}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="Log out"
-            title="Log out"
-            className="grid h-6 w-6 flex-none place-items-center rounded text-inkfaint transition-colors hover:bg-black/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="mt-3 flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm text-evermuted transition-colors hover:bg-[rgba(235,228,244,0.07)] hover:text-everink focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <LogOut className="h-4 w-4" /> Log out
+        </button>
       </div>
     </div>
   );
 
   return (
-    <div className="meridian-app meridian-workspace flex min-h-dvh">
-      {/* Quiet sticky left rail */}
-      <aside className="hidden w-[224px] flex-none lg:sticky lg:top-0 lg:block lg:h-dvh">
+    <div className="meridian-app flex min-h-screen bg-bgbg">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-[248px] flex-none border-r border-everline bg-everbg lg:sticky lg:top-0 lg:block lg:h-screen">
         {sidebar}
       </aside>
 
-      {/* Main */}
-      <main className={cn("min-w-0 flex-1", mobileProspect ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(4rem+env(safe-area-inset-bottom))]", "lg:pb-0")}>
-        {!mobileProspect && (
-          <header className="flex min-h-12 items-center justify-between gap-3 border-b border-line bg-white px-4 pt-[env(safe-area-inset-top)] lg:hidden">
-            <div className="flex min-w-0 items-center gap-2">
-              <MeridianLogo markOnly size={20} />
-              <span className="truncate text-sm font-semibold text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
-            </div>
-            <Button variant="ghost" size="icon" className="size-9" onClick={() => setPaletteOpen(true)} aria-label="Search workspace">
-              <Search className="size-4" />
-            </Button>
-          </header>
-        )}
-
-        {/* Slim 44px Linear-style sticky topbar */}
-        <header className="ws-topbar max-lg:hidden">
-          <div className="flex min-w-0 items-center gap-2 text-[12.5px]">
-            <button
-              type="button"
-              onClick={() => navigate("#/app")}
-              className="text-inkfaint transition-colors hover:text-ink"
-            >
-              {user.company || "Meridian"}
-            </button>
-            <span aria-hidden className="text-inkghost">/</span>
-            <span className="truncate font-medium text-ink">
-              {route === "today" ? "Execution queue" : ROUTE_TITLES[route] ?? "Workspace"}
-            </span>
-          </div>
-
-          <div className="flex flex-none items-center gap-2">
-            {accountUsage && (
-              <span className="ws-status-pill" title="Briefs used this month">
-                <span className="md-dot" data-tone="pos" aria-hidden="true" />
-                {accountUsage.plan === "unlimited"
-                  ? `${accountUsage.briefsUsed} briefs · Unlimited`
-                  : `${accountUsage.briefsUsed} / ${accountUsage.briefLimit} briefs`}
-              </span>
-            )}
-            {!isMember && route !== "new" && (
-              <Button size="sm" className="h-7 px-2.5 text-xs font-medium" onClick={() => navigate("#/app/new")}>
-                <Plus className="h-3.5 w-3.5" /> New campaign
+      {/* Mobile top bar + sheet */}
+      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-everline bg-everbg/95 px-4 text-everink backdrop-blur lg:hidden">
+        <div className="flex items-center gap-3">
+          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="text-everink hover:bg-[rgba(235,228,244,0.08)] hover:text-everink" aria-label="Open navigation menu">
+                <Menu className="h-5 w-5" />
               </Button>
-            )}
-          </div>
-        </header>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[280px] border-everline bg-everbg p-0 [&>button]:hidden">
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
+              {sidebar}
+            </SheetContent>
+          </Sheet>
+          <MeridianLogo markOnly />
+        </div>
+        <Button size="sm" className="btn-lime rounded-full" onClick={() => navigate("#/app/new")}>
+          <Plus className="h-3.5 w-3.5" /> Campaign
+        </Button>
+      </div>
 
-        <div className="relative">
+      {/* Main */}
+      <main className="min-w-0 flex-1 pb-16 lg:pb-0">
+        <div className="relative pt-16 lg:pt-0">
+          <div className="tool-aurora" aria-hidden />
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            {route === "today" && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
-            {route === "prospects" && <ProspectsWorkspace navigate={navigate} prospectId={prospectId ?? null} fromToday={Boolean(prospectFromToday)} />}
+            {route === "today" && (
+              <>
+                <ResearchHandoffCard navigate={navigate} />
+                <Overview user={user} navigate={navigate} />
+              </>
+            )}
             {route === "insights" && <InsightsView navigate={navigate} />}
-            {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}
+            {route === "prospects" && (
+              <ProspectsWorkspace
+                navigate={navigate}
+                prospectId={prospectId ?? null}
+                fromToday={Boolean(prospectFromToday)}
+              />
+            )}
+            {route === "pilot" && (user.pilot ? <PilotView /> : <Overview user={user} navigate={navigate} />)}
             {route === "command" && <CommandCenterView navigate={navigate} />}
             {route === "playbooks" && <PlaybooksView />}
             {route === "crm" && <CrmLazy navigate={navigate} />}
             {route === "meeting" && campaignId && <MeetingRoomLazy bookingId={campaignId} navigate={navigate} />}
             {route === "campaigns" && <CampaignsList navigate={navigate} />}
             {route === "waitlist" && user.isOwner === true && <WaitlistView />}
-            {route === "waitlist" && user.isOwner !== true && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
+            {route === "waitlist" && user.isOwner !== true && <Overview user={user} navigate={navigate} />}
             {route === "memory" && <MemoryLazy />}
             {route === "integrations" && <IntegrationsView user={user} onUserUpdated={onUserUpdated} />}
-            {route === "settings" && (isMember ? <div className="p-6"><TeamTab user={user} /></div> : <SettingsView user={user} onUserUpdated={onUserUpdated} navigate={navigate} onLogout={onLogout} />)}
-            {route === "new" && (
-              <WizardLazy navigate={navigate} user={user} />
+            {route === "settings" && (
+              isMember ? (
+                <div className="p-6"><TeamTab user={user} /></div>
+              ) : (
+                <SettingsView user={user} onUserUpdated={onUserUpdated} navigate={navigate} onLogout={onLogout} />
+              )
             )}
-            {/* key forces a remount when switching campaigns — without it the
-                bulk-selection set, filters and research loop leak across
-                campaigns (state is stored in plain useState, not a store). */}
-            {route === "campaign" && campaignId && <CampaignLazy key={campaignId} campaignId={campaignId} user={user} navigate={navigate} />}
+            {route === "new" && <WizardLazy navigate={navigate} user={user} />}
+            {route === "campaign" && campaignId && (
+              <CampaignLazy key={campaignId} campaignId={campaignId} user={user} navigate={navigate} />
+            )}
           </div>
         </div>
       </main>
-
-      {!mobileProspect && (
-        <nav aria-label="Mobile workspace navigation" className="ws-mobilebar">
-          {mobileItems.map((item) => {
-            const active = route === item.key || (item.key === "campaigns" && (route === "campaign" || route === "new"));
-            return (
-              <button key={item.key} type="button" onClick={() => navigate(item.target)} aria-current={active ? "page" : undefined}
-                className="ws-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" data-active={active ? "true" : "false"}>
-                <span>{item.icon}</span>
-                {item.label}
-              </button>
-            );
-          })}
-          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetTrigger asChild>
-              <button type="button" className="ws-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-                <span><Ellipsis className="size-5" aria-hidden="true" /></span> More
-              </button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-[min(18rem,100vw)] overflow-y-auto border-line bg-white p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-              <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-              {sidebar}
-            </SheetContent>
-          </Sheet>
-        </nav>
-      )}
 
       <CommandPaletteLazy
         open={paletteOpen}
@@ -403,30 +358,16 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 const IntegrationsView = dynamicImport(() => import("@/components/meridian/app/integrations-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 const CommandCenterView = dynamicImport(() => import("@/components/meridian/app/command-center-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 const PlaybooksView = dynamicImport(() => import("@/components/meridian/app/playbooks-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
-const PilotView = dynamicImport(() => import("@/components/meridian/app/pilot-results-view").then((module) => module.PilotResultsView), { loading: () => <Spinner className="mx-auto mt-16" /> });
+const PilotView = dynamicImport(() => import("@/components/meridian/app/pilot-results-view").then((m) => m.PilotResultsView), { loading: () => <Spinner className="mx-auto mt-16" /> });
 const WaitlistView = dynamicImport(() => import("@/components/meridian/app/waitlist-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 
-const ProspectsWorkspace = dynamicImport(() => import("@/components/meridian/app/prospects-workspace"), {
-  loading: () => <ViewLoader />,
-});
-const WizardLazy = dynamicImport(() => import("@/components/meridian/app/campaign-wizard"), {
-  loading: () => <ViewLoader />,
-});
-const CampaignLazy = dynamicImport(() => import("@/components/meridian/app/campaign-detail"), {
-  loading: () => <ViewLoader />,
-});
-const CommandPaletteLazy = dynamicImport(() => import("@/components/meridian/app/command-palette"), {
-  loading: () => null,
-});
-const MemoryLazy = dynamicImport(() => import("@/components/meridian/app/memory-view"), {
-  loading: () => <ViewLoader />,
-});
-const CrmLazy = dynamicImport(() => import("@/components/meridian/app/crm-view"), {
-  loading: () => <ViewLoader />,
-});
-const MeetingRoomLazy = dynamicImport(() => import("@/components/meridian/app/meeting-room"), {
-  loading: () => <ViewLoader />,
-});
+const ProspectsWorkspace = dynamicImport(() => import("@/components/meridian/app/prospects-workspace"), { loading: () => <ViewLoader /> });
+const WizardLazy = dynamicImport(() => import("@/components/meridian/app/campaign-wizard"), { loading: () => <ViewLoader /> });
+const CampaignLazy = dynamicImport(() => import("@/components/meridian/app/campaign-detail"), { loading: () => <ViewLoader /> });
+const CommandPaletteLazy = dynamicImport(() => import("@/components/meridian/app/command-palette"), { loading: () => null });
+const MemoryLazy = dynamicImport(() => import("@/components/meridian/app/memory-view"), { loading: () => <ViewLoader /> });
+const CrmLazy = dynamicImport(() => import("@/components/meridian/app/crm-view"), { loading: () => <ViewLoader /> });
+const MeetingRoomLazy = dynamicImport(() => import("@/components/meridian/app/meeting-room"), { loading: () => <ViewLoader /> });
 
 function ViewLoader() {
   return (
@@ -437,7 +378,273 @@ function ViewLoader() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Campaigns list                                                      */
+/* Dec 10 Overview                                                     */
+/* ------------------------------------------------------------------ */
+
+function Overview({ user, navigate }: { user: UserDto; navigate: (hash: string) => void }) {
+  const [stats, setStats] = useState<StatsDto | null>(null);
+  const [plan, setPlan] = useState<PlanDto | null>(null);
+  const [campaigns, setCampaigns] = useState<CampaignSummaryDto[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .getStats()
+      .then((s) => {
+        if (!alive) return;
+        setStats(s.stats);
+        setPlan(s.plan);
+      })
+      .catch(() => undefined);
+    api
+      .listCampaigns()
+      .then((c) => {
+        if (alive) setCampaigns(c.campaigns);
+      })
+      .catch(() => {
+        if (alive) setCampaigns([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const firstName = (user.name || user.email).split(" ")[0];
+
+  return (
+    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+      <header className="workspace-banner workspace-enter rounded-2xl border border-line p-5 sm:p-7">
+        <div className="workspace-rings" aria-hidden="true"><i /><i /><i /></div>
+        <p className="mono-label">OVERVIEW</p>
+        <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">
+          {greeting}, {firstName}.
+        </h1>
+        <p className="mt-1.5 text-sm text-inkmuted">Track your campaigns and pick up your prospect research.</p>
+      </header>
+
+      <WorkspaceMetrics stats={stats} campaignLimit={plan?.campaigns} />
+
+      {/* Pipeline analytics */}
+      {stats && <PipelineAnalytics stats={stats} />}
+
+      {/* Quick actions */}
+      <div className="workspace-stagger mt-6 grid gap-3 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => navigate("#/app/new")}
+          className="workspace-action group rounded-2xl border border-goldline bg-goldsoft p-4 text-left transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Sparkles className="h-4 w-4 text-gold" />
+          <p className="mt-2.5 font-medium tracking-tight">New campaign</p>
+          <p className="mt-1 text-xs text-inkmuted">Describe your ICP — AI does the rest</p>
+          <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-gold transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate("#/app/prospects")}
+          className="workspace-action group rounded-2xl border border-line bg-panel p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <ListChecks className="h-4 w-4 text-inkmuted" />
+          <p className="mt-2.5 font-medium tracking-tight">Work your prospects</p>
+          <p className="mt-1 text-xs text-inkmuted">Review briefs and start dialing</p>
+          <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-inkfaint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate("#/app/integrations")}
+          className="workspace-action group rounded-2xl border border-line bg-panel p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Plug className="h-4 w-4 text-inkmuted" />
+          <p className="mt-2.5 font-medium tracking-tight">Connect data</p>
+          <p className="mt-1 text-xs text-inkmuted">Apollo &amp; Lusha with your own keys</p>
+          <ArrowUpRight className="mt-2 h-3.5 w-3.5 text-inkfaint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </button>
+      </div>
+
+      {/* Plan usage */}
+      {plan && stats && (
+        <div className="glass mt-6 rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-medium capitalize tracking-tight">{plan.name} plan usage</p>
+            <Badge variant="outline" className="border-goldline bg-goldsoft font-mono text-[10px] uppercase tracking-wider text-gold">
+              {plan.name}
+            </Badge>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <UsageBar
+              label="Briefs this month"
+              used={stats.briefsUsedThisMonth}
+              limit={stats.briefsLimit >= 999 ? 999 : stats.briefsLimit}
+            />
+            <UsageBar
+              label="Active campaigns"
+              used={stats.campaigns}
+              limit={plan.campaigns >= 999 ? 999 : plan.campaigns}
+            />
+            <UsageBar label="Avg priority score" used={stats.avgScore} limit={100} />
+          </div>
+        </div>
+      )}
+
+      {/* Recent campaigns */}
+      <div className="mt-8">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold tracking-tight">Recent campaigns</h2>
+          <Button variant="ghost" size="sm" className="text-inkmuted" onClick={() => navigate("#/app/campaigns")}>
+            View all <ChevronRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+        <div className="mt-4 space-y-3">
+          {campaigns === null ? (
+            <div className="flex justify-center py-10">
+              <Spinner className="text-gold" />
+            </div>
+          ) : campaigns.length === 0 ? (
+            <EmptyState
+              icon={<Target className="h-5 w-5" />}
+              title="No campaigns yet"
+              description="Create your first campaign — describe what you sell and let AI build your researched call list."
+              action={
+                <Button onClick={() => navigate("#/app/new")}>
+                  <Plus className="h-4 w-4" /> New campaign
+                </Button>
+              }
+            />
+          ) : (
+            campaigns.slice(0, 3).map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => navigate(`#/app/campaigns/${c.id}`)}
+                className="glass flex w-full items-center justify-between gap-4 rounded-2xl p-4 text-left transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium tracking-tight">{c.name}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-inkfaint">
+                    <span>{c.prospectCount} prospects</span>
+                    <span className="text-gold">{c.hot} hot</span>
+                    <span>{c.researched} researched</span>
+                    {c.sourceMix && <SourceChip source={c.sourceMix.split(",")[0]?.trim() || "ai"} />}
+                  </div>
+                </div>
+                <div className="flex flex-none items-center gap-2">
+                  {c.hot > 0 && <TierBadge tier="hot" />}
+                  <ChevronRight className="h-4 w-4 text-inkfaint" />
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Pipeline analytics (funnel, score distribution, weekly cadence)     */
+/* ------------------------------------------------------------------ */
+
+function PipelineAnalytics({ stats }: { stats: StatsDto }) {
+  const total = stats.funnel[0]?.value || 0;
+  const funnel = stats.funnel;
+
+  return (
+    <div className="mt-6 grid gap-3 lg:grid-cols-3">
+      {/* Conversion funnel */}
+      <div className="glass rounded-2xl p-5 lg:col-span-1">
+        <div className="flex items-center justify-between">
+          <p className="mono-label text-[9px]">PIPELINE FUNNEL</p>
+          <TrendingUp className="h-3.5 w-3.5 text-inkfaint" />
+        </div>
+        <div className="mt-4 space-y-3">
+          {funnel.map((f, i) => {
+            const prev = i === 0 ? null : funnel[i - 1].value;
+            const conv = prev && prev > 0 ? Math.round((f.value / prev) * 100) : 100;
+            const width = total > 0 ? Math.max((f.value / total) * 100, 6) : 6;
+            return (
+              <div key={f.stage}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-inkmuted">{f.stage}</span>
+                  <span className="font-mono tabular-nums text-inkfaint">
+                    {f.value}
+                    {i > 0 && prev !== null && prev > 0 ? <span className="ml-1.5 text-gold">{conv}%</span> : ""}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/10">
+                  <div
+                    className={cn("h-full rounded-full transition-all", i === funnel.length - 1 ? "bg-gold" : "bg-gold/50")}
+                    style={{ width: `${width}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {funnel[0]?.value === 0 && (
+          <p className="mt-3 text-xs text-inkfaint">Add leads to a campaign to see your funnel.</p>
+        )}
+      </div>
+
+      {/* Score distribution */}
+      <div className="glass rounded-2xl p-5 lg:col-span-1">
+        <p className="mono-label text-[9px]">PRIORITY SCORE SPREAD</p>
+        <div className="mt-4 flex h-[120px] items-stretch gap-2.5">
+          {stats.scoreDistribution.map((d) => {
+            const max = Math.max(...stats.scoreDistribution.map((x) => x.count), 1);
+            const pct = Math.max((d.count / max) * 100, d.count > 0 ? 8 : 3);
+            const isHot = d.bucket === "85-100";
+            return (
+              <div key={d.bucket} className="flex flex-1 flex-col items-center gap-1.5" title={`${d.label}: ${d.count}`}>
+                <span className={cn("font-mono text-[10px] tabular-nums", isHot && d.count > 0 ? "text-gold" : "text-inkfaint")}>{d.count || ""}</span>
+                <div className="flex w-full flex-1 items-end">
+                  <div
+                    className={cn("w-full rounded-t-md transition-all", isHot ? "bg-gold/80" : "bg-ink/15")}
+                    style={{ height: `${pct}%` }}
+                  />
+                </div>
+                <span className="font-mono text-[8.5px] text-inkfaint">{d.bucket}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[10px] text-inkfaint">85+ = call today. 75-84 = call this week.</p>
+      </div>
+
+      {/* Weekly cadence */}
+      <div className="glass rounded-2xl p-5 lg:col-span-1">
+        <div className="flex items-center justify-between">
+          <p className="mono-label text-[9px]">LEADS ADDED · LAST 7 DAYS</p>
+          <CalendarDays className="h-3.5 w-3.5 text-inkfaint" />
+        </div>
+        <div className="mt-4 flex h-[120px] items-stretch gap-1.5">
+          {stats.weekly.map((d, i) => {
+            const max = Math.max(...stats.weekly.map((x) => x.count), 1);
+            const pct = Math.max((d.count / max) * 100, d.count > 0 ? 10 : 4);
+            const isToday = i === stats.weekly.length - 1;
+            return (
+              <div key={`${d.day}-${i}`} className="flex flex-1 flex-col items-center gap-1.5" title={`${d.count} leads`}>
+                <span className={cn("font-mono text-[10px] tabular-nums", isToday && d.count > 0 ? "text-gold" : "text-inkfaint")}>{d.count || ""}</span>
+                <div className="flex w-full flex-1 items-end">
+                  <div
+                    className={cn("w-full rounded-t-md transition-all", isToday && d.count > 0 ? "bg-gold/80" : "bg-ink/15")}
+                    style={{ height: `${pct}%` }}
+                  />
+                </div>
+                <span className="font-mono text-[8.5px] text-inkfaint">{d.day.slice(0, 2)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[10px] text-inkfaint">Steady sourcing beats burst-and-stall.</p>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Campaigns list (Dec 10 layout)                                      */
 /* ------------------------------------------------------------------ */
 
 function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
@@ -445,33 +652,22 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<CampaignSummaryDto | null>(null);
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("recent");
-  const query = search.trim().toLowerCase();
-  const matches = campaigns?.filter(c => `${c.name} ${c.brief}`.toLowerCase().includes(query)) ?? [];
-  if (sort === "hot") matches.sort((a, b) => b.hot - a.hot);
-  if (sort === "score") matches.sort((a, b) => (b.avgScore ?? 0) - (a.avgScore ?? 0));
 
-  const [loadFailed, setLoadFailed] = useState(false);
-  const load = useCallback((stillHere: () => boolean = () => true) => api.listCampaigns().then(({ campaigns }) => {
-    if (!stillHere()) return;
-    setCampaigns(campaigns);
-    setLoadFailed(false);
-  }, () => {
-    if (stillHere()) setLoadFailed(true);
-  }), []);
+  const load = useCallback(async () => {
+    try {
+      const { campaigns } = await api.listCampaigns();
+      setCampaigns(campaigns);
+    } catch {
+      setCampaigns([]);
+    }
+  }, []);
+
   useEffect(() => {
-    let active = true;
-    void load(() => active);
-    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
   }, [load]);
 
   const confirmTarget = campaigns?.find((c) => c.id === confirmId) || null;
-  const totalLeads = campaigns?.reduce((sum, c) => sum + c.prospectCount, 0) ?? 0;
-  const totalHot = campaigns?.reduce((sum, c) => sum + c.hot, 0) ?? 0;
-  const avgScoreAll = campaigns && campaigns.length
-    ? Math.round(campaigns.reduce((sum, c) => sum + (c.avgScore || 0), 0) / campaigns.length)
-    : 0;
 
   async function remove(id: string) {
     setDeleting(id);
@@ -487,61 +683,19 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
   }
 
   return (
-    <div className="desk-page">
-      <div className="desk-page-header">
+    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="mono-label">Outbound workspace</p>
-          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Campaigns</h1>
-          <p className="mt-1 text-sm text-inkmuted">Organize target buyers, sourcing runs, AI briefs, and outreach sequences.</p>
+          <p className="mono-label">PIPELINE</p>
+          <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">Campaigns</h1>
         </div>
-        <Button className="h-10 rounded-lg px-4 text-[13px] font-semibold shadow-sm" onClick={() => navigate("#/app/new")}>
+        <Button onClick={() => navigate("#/app/new")}>
           <Plus className="h-4 w-4" /> New campaign
         </Button>
       </div>
 
-      {campaigns && campaigns.length > 0 && (
-        <div className="ws-summary-strip">
-          <div className="glass p-3.5">
-            <p className="mono-label">Campaigns</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-ink">{campaigns.length}</p>
-          </div>
-          <div className="glass p-3.5">
-            <p className="mono-label">Total leads</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-ink">{totalLeads.toLocaleString()}</p>
-          </div>
-          <div className="glass p-3.5">
-            <p className="mono-label flex items-center gap-1.5"><span className="md-dot" data-tone="amber" aria-hidden="true" />Hot 85+</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-[var(--heat)]">{totalHot.toLocaleString()}</p>
-          </div>
-          <div className="glass p-3.5">
-            <p className="mono-label">Avg score</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-ink">{avgScoreAll || "—"}</p>
-          </div>
-        </div>
-      )}
-
-      {campaigns && campaigns.length > 0 && <div className="campaign-tools !mt-0 !mb-3">
-        <label className="relative min-w-0 flex-1">
-          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-inkghost" />
-          <Input className="h-9 rounded-md border-line bg-white pl-9 text-[13px]" type="search" placeholder="Search by name or brief…" aria-label="Search campaigns"
-            value={search} onChange={event => setSearch(event.target.value)} />
-        </label>
-        <select className="h-9 max-w-full rounded-md border border-line bg-white px-3 text-[12.5px] font-medium text-ink" aria-label="Sort campaigns"
-          value={sort} onChange={event => setSort(event.target.value)}>
-          <option value="recent">Most recent</option>
-          <option value="hot">Most hot leads</option>
-          <option value="score">Highest average score</option>
-        </select>
-        <span role="status" className="font-mono text-[11px] text-inkfaint">{matches.length} / {campaigns.length}</span>
-      </div>}
-
-      <div className="ws-card mt-3 divide-y divide-line">
-        {loadFailed ? (
-          <div role="alert" className="py-10 text-center">
-            <p className="mb-3">Couldn’t load campaigns. Check your connection and try again.</p>
-            <Button variant="outline" onClick={() => void load()}>Retry</Button>
-          </div>
-        ) : campaigns === null ? (
+      <div className="mt-7 space-y-3">
+        {campaigns === null ? (
           <div className="flex justify-center py-16">
             <Spinner className="text-gold" />
           </div>
@@ -549,7 +703,7 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
           <EmptyState
             icon={<Target className="h-5 w-5" />}
             title="No campaigns yet"
-            description="A campaign keeps your target buyer, lead list, research and email drafts together. Create one, add leads, then run research when you are ready."
+            description="A campaign holds your target buyer, lead list, research briefs and outreach drafts."
             action={
               <Button onClick={() => navigate("#/app/new")}>
                 <Plus className="h-4 w-4" /> Create your first campaign
@@ -557,46 +711,41 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
             }
           />
         ) : (
-          matches.length === 0 ? <div className="py-12 text-center">
-            <p className="mb-3">No campaigns match your search.</p>
-            <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>
-          </div> : matches.map((c) => {
-            const researchPct = c.prospectCount > 0 ? Math.min(100, Math.round((100 * c.researched) / c.prospectCount)) : 0;
-            return (
-            <div key={c.id} className="desk-campaign-row transition-colors hover:bg-[#f9fafb]">
+          campaigns.map((c) => (
+            <div key={c.id} className="glass rounded-2xl p-5 transition-colors hover:border-line2">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => navigate(`#/app/campaigns/${c.id}`)}
-                  className="min-h-10 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-ring"
+                  className="min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="ws-status-dot" data-status={c.status} aria-hidden="true" />
-                    <h3 className="truncate text-[13.5px] font-semibold tracking-tight text-ink">{c.name}</h3>
-                    <span className="text-[11px] capitalize text-inkfaint">{c.status}</span>
-                  </span>
-                  <span className="mt-0.5 block line-clamp-1 pl-3.5 text-[12px] text-inkmuted">{c.brief}</span>
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="truncate font-semibold tracking-tight">{c.name}</h3>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "flex-none rounded-full font-mono text-[9.5px] uppercase tracking-wider",
+                        c.status === "active" ? "border-goldline bg-goldsoft text-gold" : "border-line text-inkfaint",
+                      )}
+                    >
+                      {c.status}
+                    </Badge>
+                  </div>
+                  <p className="mt-1.5 line-clamp-2 text-sm text-inkmuted">{c.brief}</p>
                 </button>
-                <div className="desk-campaign-actions flex flex-wrap items-center gap-1">
-                  {/* Edit name / brief / targeting without opening the campaign */}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-inkfaint hover:bg-bg2 hover:text-gold"
-                    onClick={() => setEditTarget(c)}
-                    aria-label={`Edit campaign ${c.name}`}
-                  >
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="sm" className="text-inkfaint hover:text-gold" onClick={() => setEditTarget(c)} aria-label={`Edit campaign ${c.name}`}>
                     <Pencil className="h-3.5 w-3.5" />
-                    <span className="sr-only">Edit campaign</span>
                   </Button>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-inkfaint hover:bg-[var(--neg-soft)] hover:text-destructive" onClick={() => setConfirmId(c.id)} disabled={deleting === c.id}>
+                  <Button variant="ghost" size="sm" className="text-inkfaint hover:text-destructive" onClick={() => setConfirmId(c.id)} disabled={deleting === c.id}>
                     {deleting === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
-                    <span className="sr-only">Delete campaign</span>
                   </Button>
-                  <Button variant="outline" size="sm" className="h-8 rounded-lg border-line2 bg-panel px-2.5 text-xs font-semibold hover:bg-goldsoft hover:text-gold2" onClick={() => navigate(`#/app/campaigns/${c.id}`)}>
+                  <Button variant="outline" size="sm" className="rounded-full border-line2" onClick={() => navigate(`#/app/campaigns/${c.id}`)}>
                     Open <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
-              <div className="desk-campaign-stats">
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 sm:grid-cols-6">
                 <ListStat label="Leads" value={c.prospectCount} />
                 <ListStat label="Hot" value={c.hot} accent />
                 <ListStat label="Warm" value={c.warm} />
@@ -604,22 +753,11 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
                 <ListStat label="Contacted" value={c.contacted} />
                 <ListStat label="Avg score" value={c.avgScore || "—"} />
               </div>
-              {c.prospectCount > 0 && (
-                <div className="desk-campaign-progress flex items-center gap-2.5">
-                  <div className="campaign-progress mt-0 flex-1" role="progressbar"
-                    aria-label={`Leads researched in ${c.name}`} aria-valuemin={0} aria-valuemax={c.prospectCount} aria-valuenow={c.researched}>
-                    <span style={{ width: `${researchPct}%` }} />
-                  </div>
-                  <span className="flex-none font-mono text-[10px] font-medium tabular-nums text-inkfaint">{researchPct}% researched</span>
-                </div>
-              )}
             </div>
-            );
-          })
+          ))
         )}
       </div>
 
-      {/* Edit campaign dialog (name / brief / targeting) */}
       <CampaignEditDialog
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
@@ -627,19 +765,16 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
         onSaved={() => load()}
       />
 
-      {/* Delete confirmation */}
       <AlertDialog open={Boolean(confirmId)} onOpenChange={(o) => !o && setConfirmId(null)}>
         <AlertDialogContent className="border-line bg-popover">
           <AlertDialogHeader>
             <AlertDialogTitle className="tracking-tight">Delete this campaign?</AlertDialogTitle>
             <AlertDialogDescription className="text-inkmuted">
-              {confirmTarget ? `"${confirmTarget.name}" and its ${confirmTarget.prospectCount} leads, briefs and research will be permanently removed. This cannot be undone.` : ""}
+              {confirmTarget ? `"${confirmTarget.name}" and its ${confirmTarget.prospectCount} leads, briefs and research will be permanently removed.` : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-line2 bg-transparent text-inkmuted hover:bg-ink/5 hover:text-ink">
-              Keep campaign
-            </AlertDialogCancel>
+            <AlertDialogCancel className="border-line2 bg-transparent text-inkmuted">Keep campaign</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(e) => {
@@ -659,8 +794,8 @@ function CampaignsList({ navigate }: { navigate: (hash: string) => void }) {
 function ListStat({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
   return (
     <div>
-      <p className="mono-label">{label}</p>
-      <p className={cn("mt-1 text-base font-semibold tabular-nums", accent && Number(value) > 0 && "text-[var(--heat)]")}>{value}</p>
+      <p className="mono-label text-[9px]">{label}</p>
+      <p className={cn("mt-1 font-semibold tabular-nums", accent && Number(value) > 0 && "text-gold")}>{value}</p>
     </div>
   );
 }
@@ -674,35 +809,16 @@ const AUDIT_LABELS: Record<string, string> = {
   "auth.login.success": "Signed in",
   "auth.login.failed": "Failed sign-in attempt",
   "auth.login.rate_limited": "Sign-in temporarily locked",
-  "auth.demo_login": "Demo session started",
   "auth.logout": "Signed out",
   "auth.logout_all": "Signed out of all devices",
   "auth.password_changed": "Password changed",
   "account.profile_updated": "Profile updated",
   "account.plan_changed": "Plan changed",
   "integrations.keys_saved": "Integration keys updated",
-  "integrations.sync": "Data provider sync",
   "campaign.created": "Campaign created",
   "campaign.updated": "Campaign updated",
   "campaign.deleted": "Campaign deleted",
-  "campaign.imported": "CSV/Excel leads imported",
-  "campaign.ai_sourced": "AI-sourced leads added",
-  "campaign.exported": "CSV export downloaded",
-  "campaign.analyzed": "ICP analyzed",
-  "campaign.bulk_action": "Bulk lead action",
   "research.batch": "AI research batch",
-  "prospect.deleted": "Lead removed",
-  "prospect.status_changed": "Lead status changed",
-  "outreach.generated": "Outreach drafts generated",
-  "outreach.updated": "Outreach updated",
-  "outreach.sent": "Outreach sent (demo)",
-  "outreach.deleted": "Outreach deleted",
-  "reply.action": "Reply action taken",
-  "reply.seeded": "Replies received (demo)",
-  "meeting.logged": "Meeting logged + summarized",
-  "waitlist.submitted": "Waitlist application received",
-  "waitlist.status_changed": "Waitlist lead triaged",
-  "security.rate_limited": "Rate limit hit",
 };
 
 function canSeeOwnerDashboard(user: UserDto) {
@@ -729,9 +845,6 @@ function SettingsView({
   })();
   const [tab, setTab] = useState(initialTab);
 
-  /* Deep links like #/app/settings?tab=plan can arrive while settings is already
-     mounted ("Manage plan" button, command palette). The component isn't remounted
-     because the route string is the same, so sync the tab from the hash here. */
   useEffect(() => {
     const sync = () => {
       const h = window.location.hash;
@@ -744,55 +857,32 @@ function SettingsView({
   }, []);
 
   return (
-    <div className="desk-page">
-      <div className="desk-page-header">
-        <div>
-          <p className="mono-label">Account &amp; preferences</p>
-          <h1 className="mt-1 text-[24px] font-bold tracking-[-0.025em] text-ink">Settings</h1>
-          <p className="mt-1 text-sm text-inkmuted">Manage your profile, billing plan, team members, developer keys, and security.</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-8">
+      <p className="mono-label">ACCOUNT</p>
+      <h1 className="mt-2 text-[clamp(22px,2.4vw,30px)] font-semibold tracking-[-0.02em] text-ink">Settings</h1>
 
-      <Tabs value={tab} onValueChange={setTab} className="mt-5">
-        <TabsList className="desk-tabs">
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="plan">Plan &amp; billing</TabsTrigger>
-          <TabsTrigger value="team" className="gap-1.5">
-            <Users className="h-3.5 w-3.5" /> Team
-          </TabsTrigger>
-          <TabsTrigger value="developer" className="gap-1.5">
-            <Brain className="h-3.5 w-3.5" /> Developer
-          </TabsTrigger>
-          <TabsTrigger value="security" className="gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5" /> Security
-          </TabsTrigger>
+      <Tabs value={tab} onValueChange={setTab} className="mt-6">
+        <TabsList className="flex h-auto flex-wrap gap-1 bg-transparent p-0">
+          <TabsTrigger value="profile" className="rounded-full">Profile</TabsTrigger>
+          <TabsTrigger value="plan" className="rounded-full">Plan &amp; billing</TabsTrigger>
+          <TabsTrigger value="team" className="gap-1.5 rounded-full"><Users className="h-3.5 w-3.5" /> Team</TabsTrigger>
+          <TabsTrigger value="developer" className="gap-1.5 rounded-full"><Brain className="h-3.5 w-3.5" /> Developer</TabsTrigger>
+          <TabsTrigger value="security" className="gap-1.5 rounded-full"><ShieldCheck className="h-3.5 w-3.5" /> Security</TabsTrigger>
           {canSeeOwnerDashboard(user) && (
-            <TabsTrigger value="owner" className="gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Owner Dashboard
-            </TabsTrigger>
+            <TabsTrigger value="owner" className="gap-1.5 rounded-full"><ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Owner Dashboard</TabsTrigger>
           )}
         </TabsList>
 
-        <TabsContent value="profile">
-          <ProfileTab user={user} onUserUpdated={onUserUpdated} />
-        </TabsContent>
-        <TabsContent value="plan">
-          <AccountPlanTab navigate={navigate} />
-        </TabsContent>
-        <TabsContent value="team">
-          <TeamTab user={user} />
-        </TabsContent>
-        <TabsContent value="developer">
-          <DeveloperTab />
-        </TabsContent>
-        <TabsContent value="security">
-          <SecurityTab user={user} onLogout={onLogout} />
-        </TabsContent>
+        <TabsContent value="profile"><ProfileTab user={user} onUserUpdated={onUserUpdated} /></TabsContent>
+        <TabsContent value="plan"><AccountPlanTab navigate={navigate} /></TabsContent>
+        <TabsContent value="team"><TeamTab user={user} /></TabsContent>
+        <TabsContent value="developer"><DeveloperTab /></TabsContent>
+        <TabsContent value="security"><SecurityTab user={user} onLogout={onLogout} /></TabsContent>
         {canSeeOwnerDashboard(user) && (
-          <TabsContent value="owner" className="mt-5 rounded-xl border border-line bg-panel p-5">
+          <TabsContent value="owner" className="glass mt-4 rounded-2xl p-5">
             <h2 className="text-lg font-semibold text-ink">Owner dashboard</h2>
             <p className="mt-1 text-sm text-inkmuted">Find registered users, review the waitlist, and manage account plans.</p>
-            <Button asChild className="mt-4">
+            <Button asChild className="mt-4 rounded-full">
               <a href="/owner">Open Owner Dashboard <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></a>
             </Button>
           </TabsContent>
@@ -829,44 +919,29 @@ function ProfileTab({ user, onUserUpdated }: { user: UserDto; onUserUpdated: (u:
       <form onSubmit={saveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="settings-name">Full name</Label>
-          <Input id="settings-name" className="border-line2 bg-panel" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Cooper" />
+          <Input id="settings-name" className="border-line2 bg-ink/5" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Cooper" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="settings-company">Company</Label>
-          <Input id="settings-company" className="border-line2 bg-panel" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc" />
+          <Input id="settings-company" className="border-line2 bg-ink/5" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc" />
         </div>
         <div className="sm:col-span-2">
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" className="rounded-full" disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {saved ? "Saved" : "Save changes"}
           </Button>
         </div>
       </form>
-
       <button
         type="button"
         onClick={() => navigateHash("#/app/integrations")}
-        className="mt-4 text-xs text-inkmuted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        className="mt-4 text-xs text-inkmuted underline-offset-4 hover:text-ink hover:underline"
       >
-        Manage Apollo & Lusha integrations →
+        Manage Apollo &amp; Lusha integrations →
       </button>
     </div>
   );
 }
-
-/* ---------------- Security tab ---------------- */
-
-const SECURITY_POSTURE: { label: string; detail: string }[] = [
-  { label: "Password hashing (scrypt)", detail: "Random per-user salt, constant-time comparison — passwords are never stored or logged in plain text." },
-  { label: "Signed HTTP-only sessions", detail: "HMAC-SHA256 signed session cookies; JavaScript can never read them." },
-  { label: "Session revocation", detail: "Changing your password or signing out remotely invalidates every issued session instantly." },
-  { label: "Brute-force & rate limiting", detail: "Sliding-window limits on sign-in, sign-up, AI sourcing, imports and exports; per-account lockout after repeated failures." },
-  { label: "CSRF origin checks", detail: "Every state-changing request is verified against the request origin." },
-  { label: "Security headers", detail: "Content-Security-Policy, frame-deny, nosniff and referrer hardening applied to every response." },
-  { label: "Strict input validation", detail: "Every API payload is schema-validated; row counts, lengths and enum values are capped server-side." },
-  { label: "Per-user data isolation", detail: "Campaigns, leads and briefs are scoped to your account on every query — cross-account access is impossible by construction." },
-  { label: "Audit trail", detail: "Security-relevant events are recorded below so you always know what happened, when, and from where." },
-];
 
 function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }) {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -880,13 +955,8 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
 
   useEffect(() => {
     let alive = true;
-    api
-      .getAudit(50)
-      .then((r) => alive && setLogs(r.logs))
-      .catch(() => alive && setLogs([]));
-    return () => {
-      alive = false;
-    };
+    api.getAudit(50).then((r) => alive && setLogs(r.logs)).catch(() => alive && setLogs([]));
+    return () => { alive = false; };
   }, []);
 
   const pwChecks = {
@@ -912,7 +982,6 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setTimeout(() => setPwSaved(false), 4000);
       api.getAudit(50).then((r) => setLogs(r.logs)).catch(() => undefined);
     } catch (err) {
       setPwError(err instanceof Error ? err.message : "Could not change password.");
@@ -933,125 +1002,64 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
 
   return (
     <div className="mt-4 space-y-6">
-      {/* Password */}
       <div className="glass rounded-2xl p-5 sm:p-6">
         <h2 className="font-semibold tracking-tight">Password</h2>
-        <p className="mt-1 text-xs text-inkfaint">
-          Changing your password signs out every other device instantly. Use at least 8 characters with a letter, a number, and a special character.
-        </p>
         <form onSubmit={changePassword} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="pw-current">Current password</Label>
-            <Input
-              id="pw-current"
-              type="password"
-              required
-              autoComplete="current-password"
-              className="border-line2 bg-panel"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-            />
+            <Input id="pw-current" type="password" required autoComplete="current-password" className="border-line2 bg-ink/5" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pw-new">New password</Label>
-            <Input
-              id="pw-new"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              className="border-line2 bg-panel"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
+            <Input id="pw-new" type="password" required minLength={8} autoComplete="new-password" className="border-line2 bg-ink/5" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             {newPassword.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 <PwCheck ok={pwChecks.length} label="8+ chars" />
                 <PwCheck ok={pwChecks.letter} label="letter" />
                 <PwCheck ok={pwChecks.number} label="number" />
-                <PwCheck ok={pwChecks.special} label="special character" />
+                <PwCheck ok={pwChecks.special} label="special" />
                 <PwCheck ok={pwChecks.match} label="match" />
               </div>
             )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pw-confirm">Confirm new password</Label>
-            <Input
-              id="pw-confirm"
-              type="password"
-              required
-              autoComplete="new-password"
-              className="border-line2 bg-panel"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
+            <Input id="pw-confirm" type="password" required autoComplete="new-password" className="border-line2 bg-ink/5" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
           </div>
           <div className="flex items-center gap-3 sm:col-span-2">
-            <Button type="submit" disabled={changing || !pwChecks.length || !pwChecks.letter || !pwChecks.number || !pwChecks.special || !pwChecks.match}>
+            <Button type="submit" className="rounded-full" disabled={changing || !pwChecks.length || !pwChecks.letter || !pwChecks.number || !pwChecks.special || !pwChecks.match}>
               {changing ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               Update password
             </Button>
             {pwSaved && <span className="text-xs text-gold">Password updated — other devices signed out.</span>}
           </div>
-          {pwError && (
-            <p role="alert" className="sm:col-span-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
-              {pwError}
-            </p>
-          )}
+          {pwError && <p role="alert" className="sm:col-span-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">{pwError}</p>}
         </form>
       </div>
 
-      {/* Sessions */}
       <div className="glass rounded-2xl p-5 sm:p-6">
         <h2 className="font-semibold tracking-tight">Sessions</h2>
-        <div className="mt-2 space-y-1.5 text-xs text-inkmuted">
-          <p>
-            Current session: {user.email} {user.lastLoginAt ? `· last sign-in ${new Date(user.lastLoginAt).toLocaleString()}` : ""}
-          </p>
-        </div>
+        <p className="mt-2 text-xs text-inkmuted">Current session: {user.email}</p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4">
           <div>
-            <p className="text-sm font-medium tracking-tight">Sign out of all devices</p>
-            <p className="mt-1 text-xs text-inkmuted">Lost a laptop? Revokes every active session immediately — including this one.</p>
+            <p className="text-sm font-medium">Sign out of all devices</p>
+            <p className="mt-1 text-xs text-inkmuted">Revokes every active session immediately.</p>
           </div>
-          <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" disabled={revoking} onClick={() => void revokeAll()}>
+          <Button variant="outline" className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/10" disabled={revoking} onClick={() => void revokeAll()}>
             {revoking ? <Loader2 className="h-4 w-4 animate-spin" /> : <MonitorSmartphone className="h-4 w-4" />}
             Sign out everywhere
           </Button>
         </div>
       </div>
 
-      {/* Posture */}
-      <div className="glass rounded-2xl p-5 sm:p-6">
-        <h2 className="font-semibold tracking-tight">Your security posture</h2>
-        <p className="mt-1 text-xs text-inkfaint">Active protections on this workspace.</p>
-        <ul className="mt-4 space-y-2.5">
-          {SECURITY_POSTURE.map((item) => (
-            <li key={item.label} className="flex items-start gap-3 rounded-lg border border-line bg-ink/[0.03] px-3.5 py-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-gold" />
-              <div>
-                <p className="text-sm font-medium tracking-tight">{item.label}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-inkmuted">{item.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Audit log */}
       <div className="glass rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold tracking-tight">Audit log</h2>
-          <Badge variant="outline" className="border-line font-mono text-[9px] uppercase tracking-widest text-inkfaint">
-            last 50 events
-          </Badge>
+          <Badge variant="outline" className="border-line font-mono text-[9px] uppercase tracking-widest text-inkfaint">last 50 events</Badge>
         </div>
-        <p className="mt-1 text-xs text-inkfaint">Every security-relevant action on your account, newest first.</p>
         <div className="mt-4 max-h-96 overflow-y-auto rounded-2xl border border-line">
           {logs === null ? (
-            <div className="flex justify-center py-10">
-              <Spinner className="text-gold" />
-            </div>
+            <div className="flex justify-center py-10"><Spinner className="text-gold" /></div>
           ) : logs.length === 0 ? (
             <p className="px-4 py-8 text-center text-xs text-inkfaint">No events recorded yet.</p>
           ) : (
@@ -1063,10 +1071,7 @@ function SecurityTab({ user, onLogout }: { user: UserDto; onLogout: () => void }
                     <p className="font-medium text-ink">{AUDIT_LABELS[log.action] || log.action}</p>
                     {log.detail && <p className="mt-0.5 truncate text-inkfaint">{log.detail}</p>}
                   </div>
-                  <div className="flex-none text-right">
-                    <p className="text-inkfaint">{new Date(log.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-                    {log.ip && <p className="mt-0.5 font-mono text-[9px] text-inkfaint">{log.ip}</p>}
-                  </div>
+                  <p className="flex-none text-inkfaint">{new Date(log.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
                 </li>
               ))}
             </ul>
