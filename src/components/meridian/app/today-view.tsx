@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Users, CalendarCheck, PhoneCall, FileCheck, type LucideIcon,
   ArrowUpRight,
   BarChart3,
   Brain,
@@ -217,11 +218,9 @@ export function TodayView({
             <p className="ws-hero-sub">{summaryLine}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button className="min-h-11" onClick={() => navigate("#/app/new")}>
-              <Plus className="h-4 w-4" /> New campaign
-            </Button>
-            <Button variant="outline" className="min-h-11 bg-panel" onClick={() => navigate("#/app/prospects")}>
-              <ListChecks className="h-4 w-4" /> Work the call list
+            <Button variant="outline" className="mw-mobile-create" onClick={()=>navigate("#/app/new")}><Plus size={16}/>New campaign</Button>
+            <Button className="min-h-11" onClick={() => navigate("#/app/prospects")}>
+              <ListChecks className="h-4 w-4" /> Open call list
             </Button>
           </div>
         </header>
@@ -264,6 +263,11 @@ export function TodayView({
               fallback={{ prospects: rows.length, researched, contacted: contactedFallback, hot }}
             />
 
+            <div className="mw-priority">
+              <TodayCalls navigate={navigate} prospects={rows} />
+              {stats && <WeeklyActivity days={stats.weekly} />}
+            </div>
+
             {/* Conversion funnel + campaign performance table (always visible) */}
             <div className="ws-dash-band">
               <FunnelCard stats={stats} />
@@ -272,8 +276,7 @@ export function TodayView({
 
             <div className="ws-home-grid">
               <div className="min-w-0 space-y-5">
-                <TodayCalls navigate={navigate} prospects={rows} />
-                {stats && <WeeklyActivity days={stats.weekly} />}
+
                 <ResearchStrip campaigns={activeCampaigns} researching={researching} navigate={navigate} />
                 <SignalsCard signals={signals} navigate={navigate} />
               </div>
@@ -347,22 +350,24 @@ function KpiStrip({
 
   return (
     <div className="ws-kpi-strip" role="list" aria-label="Workspace key metrics">
-      <Kpi label="Prospects" value={prospects} sub="sourced in this workspace" />
-      <Kpi label="Researched" value={researched} sub="AI briefs generated" rate={researchRate} />
-      <Kpi label="Hot leads" value={hot} accent sub="priority 85+ · call these first" />
-      <Kpi label="Contacted" value={contacted} sub="of researched briefs" rate={contactRate} />
-      <Kpi label="Meetings" value={meetings} sub="booked from qualified" />
+      <Kpi icon={Users} label="Prospects" value={prospects} sub="Total sourced" />
+      <Kpi icon={FileCheck} label="Researched" value={researched} sub="AI briefs generated" rate={researchRate} />
+      <Kpi icon={Flame} label="Hot leads" value={hot} accent sub="Score of 85+" />
+      <Kpi icon={PhoneCall} label="Contacted" value={contacted} sub="Outreach started" rate={contactRate} />
+      <Kpi icon={CalendarCheck} label="Meetings" value={meetings} sub="Booked" />
     </div>
   );
 }
 
 function Kpi({
+  icon: Icon,
   label,
   value,
   sub,
   accent,
   rate,
 }: {
+  icon: LucideIcon;
   label: string;
   value: number;
   sub: string;
@@ -371,7 +376,7 @@ function Kpi({
 }) {
   return (
     <section role="listitem" className="ws-kpi">
-      <p className="ws-kpi-label">{label}</p>
+      <p className="ws-kpi-label"><Icon size={16} aria-hidden/>{label}</p>
       <p className={cn("ws-kpi-value")} data-accent={accent ? "true" : undefined}>
         {value}
       </p>
