@@ -24,7 +24,6 @@ type DetailTab = "brief" | ActionsTab;
 
 const TABS: { key: DetailTab; label: string }[] = [
   { key: "brief", label: "Brief" },
-  { key: "outreach", label: "Outreach" },
   { key: "pipeline", label: "Pipeline" },
 ];
 
@@ -208,7 +207,7 @@ export default function ProspectDetail({
         <div
           role="group"
           aria-label="Prospect sections"
-          className="mt-4 grid grid-cols-3 gap-1 sm:flex"
+          className="mt-4 grid grid-cols-2 gap-1 sm:flex"
         >
           {TABS.map((item) => {
             const active = tab === item.key;
@@ -246,9 +245,7 @@ export default function ProspectDetail({
       <div className="desk-scroll desk-record-body min-h-0 min-w-0 flex-1 lg:overflow-y-auto">
         {tab === "brief" && canEdit && (
           <div className="flex flex-wrap gap-2 border-b border-line px-5 py-3 sm:px-6">
-            <Button className="min-h-11 bg-gold2 text-white hover:bg-gold2/90" onClick={() => setTab("outreach")}>
-              <Mail className="size-4" aria-hidden="true" /> Draft email
-            </Button>
+
             <Button variant="outline" className="min-h-11" onClick={() => setTab("pipeline")}>
               <ListChecks className="size-4" aria-hidden="true" /> Log outcome
             </Button>

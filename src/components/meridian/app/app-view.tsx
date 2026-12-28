@@ -47,6 +47,8 @@ import {
 import { MeridianLogo, MeridianMark } from "@/components/meridian/landing/logo";
 import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, initialsOf } from "@/components/meridian/app/ui-bits";
 import { TodayView, InsightsView } from "@/components/meridian/app/today-view";
+import WorkspaceShell from "./workspace-shell";
+import AccountsWorkspace from "./accounts-workspace";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto } from "@/lib/client-api";
 import TeamTab from "@/components/meridian/app/account-team-tab";
@@ -56,7 +58,7 @@ import { cn } from "@/lib/utils";
 import { navigateHash } from "@/lib/hash-nav";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
-export type AppRoute = "today" | "insights" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
+export type AppRoute = "accounts" | "today" | "insights" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
 
 const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
   pilot: "Pilot results",
@@ -88,8 +90,6 @@ interface AppViewProps {
 }
 
 export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, prospectFromToday, navigate }: AppViewProps) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
   const refreshUsage = useCallback(() => {
     void fetch("/api/campaigns", { cache: "no-store" })
@@ -107,246 +107,15 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     }
   }, []);
 
-  // Cmd+K / Ctrl+K opens the command palette
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  /* Workspace v4 IA: four zones. Deep tools (Command Center, Playbooks, CRM
-     & Analytics, Sales Memory, Insights) are reachable from the Home rail
-     and the command palette; their routes keep working unchanged. */
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "Workspace" | "More" }[] = [
-    { key: "today", label: "Home", icon: <Home className="h-4 w-4" />, target: "#/app", group: "Work" },
-    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Work" },
-    { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Work" },
-    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "Workspace" },
-    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "Workspace" },
-    ...(user.pilot
-      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "More" as const }]
-      : []),
-  ];
-  const NAV_GROUPS = ["Work", "Workspace", "More"] as const;
-  const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
-
   const isMember = user.accountRole === "MEMBER";
-  const mobileProspect = route === "prospects" && Boolean(prospectId);
-  const mobileItems = navItems.filter(({ key }) => key === "prospects" || key === "campaigns" || (!isMember && key === "today"));
   useEffect(() => {
-    if (isMember && !["campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
-  }, [isMember, route, navigate]);
-
-  const sidebar = (
-    <div className="ws-side flex min-h-full flex-col">
-      {/* workspace switcher */}
-      <div className="px-3.5 pt-4">
-        <button
-          type="button"
-          onClick={() => {
-            navigate("#/app");
-            setMobileNavOpen(false);
-          }}
-          className="ws-switch focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label="Go to Home"
-        >
-          <MeridianMark size={20} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-semibold leading-tight text-ink">Meridian</span>
-            <span className="block truncate text-[11px] leading-tight text-inkfaint">{user.company || "Workspace"}</span>
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 flex-none text-inkfaint" />
-        </button>
-      </div>
-
-      {/* search */}
-      <div className="px-3.5 pt-2.5">
-        <button
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          className="ws-search focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Search className="h-3.5 w-3.5" />
-          Search workspace
-          <kbd>⌘K</kbd>
-        </button>
-      </div>
-
-      <nav className="flex-1 px-3 pb-4" aria-label="Application navigation">
-        {NAV_GROUPS.map((group) => {
-          const items = navItems.filter(
-            (item) => item.group === group && (!isMember || memberAllowedKeys.includes(item.key)),
-          );
-          if (items.length === 0) return null;
-          return (
-            <div key={group}>
-              <p className="ws-nav-group">{group === "Work" ? "Work" : group === "Workspace" ? "Workspace" : "More"}</p>
-              <div className="space-y-0.5">
-                {items.map((item) => {
-                  const active =
-                    route === item.key ||
-                    ((route === "campaigns" || route === "campaign" || route === "new" || route === "meeting") && item.key === "campaigns");
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        navigate(item.target);
-                        setMobileNavOpen(false);
-                      }}
-                      className="ws-nav-item focus-visible:outline-2 focus-visible:outline-ring"
-                      data-active={active ? "true" : "false"}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      <span className="ws-nav-icon">{item.icon}</span>
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-        {canSeeOwnerDashboard(user) && (
-          <a href="/owner" className="ws-nav-item mt-1 focus-visible:outline-2 focus-visible:outline-ring">
-            <span className="ws-nav-icon"><ShieldCheck className="h-4 w-4" aria-hidden /></span> Owner Dashboard
-          </a>
-        )}
-      </nav>
-
-      {/* plan usage */}
-      <div className="px-3 pb-3">
-        <div className="ws-plan">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-inkmuted">Current plan</p>
-            <span className="ws-plan-chip capitalize">
-              {accountUsage?.plan || "Trial"}
-            </span>
-          </div>
-          <div className="mt-3 space-y-2.5">
-            <UsageBar label="Briefs" used={accountUsage?.briefsUsed ?? 0} limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.briefLimit ?? 20} countLabel="briefs this month" />
-            <UsageBar label="Active campaigns" used={accountUsage?.activeCampaigns ?? 0} limit={accountUsage?.plan === "unlimited" ? 999 : accountUsage?.campaignLimit ?? 1} />
-          </div>
-          {accountUsage && !accountUsage.active && (
-            <p className="mt-2 text-[11px] text-warning">Plan expired — existing data is still available.</p>
-          )}
-          {!isMember && (
-            <Button size="sm" className="mt-3 w-full rounded-lg" onClick={() => navigate("#/pricing")}>
-              Manage plan <ArrowUpRight className="h-3.5 w-3.5" />
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* user card */}
-      <div className="border-t border-line px-3 py-3">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-goldsoft text-[11px] font-semibold text-gold2">
-            {initialsOf(user.name || user.email)}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-medium text-ink">{user.name || "Your account"}</span>
-            <span className="block truncate text-[10.5px] text-inkfaint">{user.email}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="Log out"
-            className="grid h-8 w-8 flex-none place-items-center rounded-lg text-inkmuted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="meridian-app meridian-workspace flex min-h-dvh bg-bgbg">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-[248px] flex-none border-r border-line bg-white lg:block">
-        {sidebar}
-      </aside>
-
-      {/* Main */}
-      <main className={cn("min-w-0 flex-1", mobileProspect ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(4.25rem+env(safe-area-inset-bottom))]", "lg:pb-0")}>
-        {!mobileProspect && (
-          <header className="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-panel px-4 pt-[env(safe-area-inset-top)] lg:hidden">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <MeridianLogo markOnly size={22} />
-              <span className="truncate text-sm font-semibold text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
-            </div>
-            <Button variant="ghost" size="icon" className="size-11" onClick={() => setPaletteOpen(true)} aria-label="Search workspace">
-              <Search className="size-4" />
-            </Button>
-          </header>
-        )}
-        {/* Desktop top bar — breadcrumb, global search, usage, account */}
-        <header className="ws-topbar px-5 xl:px-7 max-lg:hidden">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("#/app")}
-              className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-inkfaint transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              Workspace
-            </button>
-            <span aria-hidden className="text-inkfaint opacity-50">/</span>
-            <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-ink">{ROUTE_TITLES[route] ?? "Workspace"}</span>
-          </div>
-          <div className="flex flex-none items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="flex h-8 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-[12.5px] text-inkfaint transition-colors hover:border-line2 hover:text-inkmuted focus-visible:outline-2 focus-visible:outline-ring"
-              aria-label="Search workspace"
-            >
-              <Search className="h-3.5 w-3.5" />
-              Search
-              <kbd className="desk-kbd">⌘K</kbd>
-            </button>
-            {accountUsage && route !== "today" && (
-              <span
-                className="ws-usage-pill hidden xl:inline-flex"
-                title="Briefs used this month"
-              >
-                <Gauge className="h-3.5 w-3.5 text-gold" />
-                {accountUsage.plan === "unlimited"
-                  ? "Unlimited briefs this month"
-                  : `${accountUsage.briefsUsed} of ${accountUsage.briefLimit} briefs this month`}
-              </span>
-            )}
-            {!isMember && route !== "today" && route !== "campaigns" && (
-              <Button size="sm" className="h-8 rounded-lg px-3" onClick={() => navigate("#/app/new")}>
-                <Plus className="h-3.5 w-3.5" /> New campaign
-              </Button>
-            )}
-            <button
-              type="button"
-              onClick={() => navigate("#/app/settings")}
-              className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ring"
-              aria-label="Account settings"
-            >
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-goldsoft text-[10px] font-semibold text-gold2">
-                {initialsOf(user.name || user.email)}
-              </span>
-              <span className="hidden text-[12.5px] font-medium text-ink xl:block">
-                {(user.name || user.email).split(" ")[0]}
-              </span>
-              <ChevronDown className="h-3 w-3 text-inkfaint" />
-            </button>
-          </div>
-        </header>
-
-        <div className="relative">
-          <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
+    if (["command", "playbooks", "crm", "meeting", "memory", "integrations", "waitlist", "pilot"].includes(route)) navigate("#/app");
+  }, [route, navigate]);
+  return <WorkspaceShell route={route} user={user} usage={accountUsage} navigate={navigate} onLogout={onLogout}>
+    <div className="view-enter">
             {route === "today" && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} prospectId={prospectId ?? null} fromToday={Boolean(prospectFromToday)} />}
+            {route === "accounts" && <AccountsWorkspace navigate={navigate} />}
             {route === "insights" && <InsightsView navigate={navigate} />}
             {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}
             {route === "command" && <CommandCenterView navigate={navigate} />}
@@ -366,44 +135,8 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 bulk-selection set, filters and research loop leak across
                 campaigns (state is stored in plain useState, not a store). */}
             {route === "campaign" && campaignId && <CampaignLazy key={campaignId} campaignId={campaignId} user={user} navigate={navigate} />}
-          </div>
-        </div>
-      </main>
-
-      {!mobileProspect && (
-        <nav aria-label="Mobile workspace navigation" className="ws-mobilebar">
-          {mobileItems.map((item) => {
-            const active = route === item.key || (item.key === "campaigns" && (route === "campaign" || route === "new"));
-            return (
-              <button key={item.key} type="button" onClick={() => navigate(item.target)} aria-current={active ? "page" : undefined}
-                className="ws-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" data-active={active ? "true" : "false"}>
-                <span>{item.icon}</span>
-                {item.label}
-              </button>
-            );
-          })}
-          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetTrigger asChild>
-              <button type="button" className="ws-mobile-tab focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-                <span><Ellipsis className="size-5" aria-hidden="true" /></span> More
-              </button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-[min(18rem,100vw)] overflow-y-auto border-line bg-white p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-              <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-              {sidebar}
-            </SheetContent>
-          </Sheet>
-        </nav>
-      )}
-
-      <CommandPaletteLazy
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        navigate={navigate}
-        onLogout={onLogout}
-      />
     </div>
-  );
+  </WorkspaceShell>;
 }
 
 /* Lazy-load heavy views */
@@ -421,9 +154,6 @@ const WizardLazy = dynamicImport(() => import("@/components/meridian/app/campaig
 });
 const CampaignLazy = dynamicImport(() => import("@/components/meridian/app/campaign-detail"), {
   loading: () => <ViewLoader />,
-});
-const CommandPaletteLazy = dynamicImport(() => import("@/components/meridian/app/command-palette"), {
-  loading: () => null,
 });
 const MemoryLazy = dynamicImport(() => import("@/components/meridian/app/memory-view"), {
   loading: () => <ViewLoader />,
@@ -732,6 +462,7 @@ function SettingsView({
           <TabsTrigger value="team" className="gap-1.5">
             <Users className="h-3.5 w-3.5" /> Team
           </TabsTrigger>
+          <TabsTrigger value="providers" className="rounded-full">Data providers</TabsTrigger>
           <TabsTrigger value="developer" className="gap-1.5">
             <Brain className="h-3.5 w-3.5" /> Developer
           </TabsTrigger>
@@ -754,6 +485,7 @@ function SettingsView({
         <TabsContent value="team">
           <TeamTab user={user} />
         </TabsContent>
+        <TabsContent value="providers"><IntegrationsView user={user} onUserUpdated={onUserUpdated} providersOnly /></TabsContent>
         <TabsContent value="developer">
           <DeveloperTab />
         </TabsContent>

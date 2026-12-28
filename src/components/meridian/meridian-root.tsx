@@ -51,6 +51,7 @@ function parseHash(hash: string): Route {
   if (path.startsWith("app")) {
     const rest = path.slice(3).replace(/^\//, "");
     if (rest === "" || rest === "today" || rest === "overview") return { view: "app", appRoute: "today", campaignId: null };
+    if (rest === "accounts") return { view: "app", appRoute: "accounts", campaignId: null };
     if (rest === "insights") return { view: "app", appRoute: "insights", campaignId: null };
     if (rest === "prospects") return { view: "app", appRoute: "prospects", campaignId: null, prospectId: params.get("open"), prospectFromToday: params.get("from") === "today" };
     if (rest === "campaigns") return { view: "app", appRoute: "campaigns", campaignId: null };

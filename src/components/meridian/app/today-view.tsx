@@ -35,6 +35,7 @@ type BriefsUsage = { briefsUsed: number; briefLimit: number; plan: string; activ
 
 /** Navigate target shared by the intelligence rail. */
 type Navigate = (hash: string) => void;
+const SHOW_LEGACY_TOOLS = false;
 
 /* ------------------------------------------------------------------ */
 /* Rate semantics — Nooks-style color coding: green when healthy,      */
@@ -211,7 +212,7 @@ export function TodayView({
               {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
             </p>
             <h1 className="ws-hero-title">
-              {greeting}, <span className="desk-voice">{firstName}</span>.
+              Today
             </h1>
             <p className="ws-hero-sub">{summaryLine}</p>
           </div>
@@ -305,11 +306,13 @@ export function TodayView({
                 <section className="ws-card p-3">
                   <h2 className="ws-section-title px-2 pt-1.5 pb-1">Intelligence &amp; tools</h2>
                   <nav aria-label="Intelligence and tools" className="mt-1 space-y-0.5">
-                    <RailLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-4 w-4" />} label="Command Center" hint="Next best action" />
+                    <RailLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-4 w-4" />} label="Insights" hint="Pipeline and usage" />
+                    <RailLink navigate={navigate} target="#/app/accounts" icon={<Target className="h-4 w-4" />} label="Accounts" hint="Companies and watchlist" />
+                    {SHOW_LEGACY_TOOLS && <><RailLink navigate={navigate} target="#/app/command" icon={<BrainCircuit className="h-4 w-4" />} label="Command Center" hint="Next best action" />
                     <RailLink navigate={navigate} target="#/app/insights" icon={<TrendingUp className="h-4 w-4" />} label="Insights" hint="Pipeline & usage" />
                     <RailLink navigate={navigate} target="#/app/playbooks" icon={<NotebookPen className="h-4 w-4" />} label="Playbooks" hint="GTM plays" />
                     <RailLink navigate={navigate} target="#/app/crm" icon={<BarChart3 className="h-4 w-4" />} label="CRM & Analytics" hint="Sync & funnel" />
-                    <RailLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-4 w-4" />} label="Sales Memory" hint="What worked" />
+                    <RailLink navigate={navigate} target="#/app/memory" icon={<Brain className="h-4 w-4" />} label="Sales Memory" hint="What worked" /></>}
                   </nav>
                 </section>
 

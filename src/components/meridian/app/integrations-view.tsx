@@ -83,7 +83,7 @@ function relativeTime(iso: string | null): string {
   return new Date(iso).toLocaleDateString();
 }
 
-export default function IntegrationsView({ user, onUserUpdated }: { user: UserDto; onUserUpdated: (u: UserDto) => void }) {
+export default function IntegrationsView({ user, onUserUpdated, providersOnly = false }: { user: UserDto; onUserUpdated: (u: UserDto) => void; providersOnly?: boolean }) {
   const { toast } = useToast();
   const [state, setState] = useState<IntegrationState | null>(null);
   const [apolloKey, setApolloKey] = useState("");
@@ -133,8 +133,8 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
   }, [toast]);
 
   useEffect(() => {
-    void loadSyncData();
-  }, [loadSyncData]);
+    if (!providersOnly) void loadSyncData();
+  }, [loadSyncData, providersOnly]);
 
   async function save(provider: "apollo" | "lusha") {
     const setter = provider === "apollo" ? setSavingApollo : setSavingLusha;
@@ -307,6 +307,55 @@ export default function IntegrationsView({ user, onUserUpdated }: { user: UserDt
     const elapsed = Math.floor((Date.now() - start) / 86_400_000);
     return Math.min(Math.max(elapsed + 1, 1), WARMUP_DAYS);
   })();
+
+  if (providersOnly) return <div className="py-4"><h2 className="text-lg font-semibold">Data providers</h2>
+      <h2 className="mono-label mt-8">DATA PROVIDERS</h2>
+      <p className="mt-1.5 text-sm text-inkmuted">
+        Bring your existing subscriptions. Meridian never marks up your provider credits — your keys stay encrypted at rest and are only
+        used to fetch leads you request.
+      </p>
+
+      {/* Provider cards */}
+      <div className="desk-provider-grid mt-4">
+        <ProviderCard
+          name="Apollo.io"
+          icon={<Database className="h-4 w-4" />}
+          description="Search 270M+ contacts with Apollo credits from your own plan. Title and region filters follow your campaign ICP."
+          docsUrl="https://docs.apollo.io/reference/introduction"
+          connected={state?.apollo.connected || false}
+          maskedKey={state?.apollo.keyMasked || null}
+          keyValue={apolloKey}
+          onKeyChange={(value) => {
+            setApolloKey(value);
+            setProviderErrors((previous) => ({ ...previous, apollo: undefined }));
+          }}
+          onSave={() => void save("apollo")}
+          saving={savingApollo}
+          saveError={providerErrors.apollo}
+          keyLabel="Apollo API key"
+          keyPlaceholder="Paste your Apollo API key"
+        />
+        <ProviderCard
+          name="Lusha"
+          icon={<KeyRound className="h-4 w-4" />}
+          description="Pull verified direct dials and emails from your Lusha credits. Works with the ICP titles defined per campaign."
+          docsUrl="https://www.lusha.com/developers/"
+          connected={state?.lusha.connected || false}
+          maskedKey={state?.lusha.keyMasked || null}
+          keyValue={lushaKey}
+          onKeyChange={(value) => {
+            setLushaKey(value);
+            setProviderErrors((previous) => ({ ...previous, lusha: undefined }));
+          }}
+          onSave={() => void save("lusha")}
+          saving={savingLusha}
+          saveError={providerErrors.lusha}
+          keyLabel="Lusha API key"
+          keyPlaceholder="Paste your Lusha API key"
+        />
+      </div>
+
+</div>;
 
   return (
     <div className="desk-page">

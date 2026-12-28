@@ -22,6 +22,8 @@ import { CopyButton } from "@/components/meridian/app/ui-bits";
 import { ResearchProgress } from "@/components/meridian/app/research-progress";
 import { cn } from "@/lib/utils";
 
+const SHOW_EMAIL_DRAFTS = false;
+
 type Props = {
   prospect: ProspectDto | null;
   loading: boolean;
@@ -491,7 +493,7 @@ export default function ProspectBriefPane({
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <CopyAction text={scriptText} label="Copy script" campaignId={prospect.campaignId} prospectId={prospect.id} />
-              <CopyAction text={emailText} label="Copy email" disabled={!draft} campaignId={prospect.campaignId} prospectId={prospect.id} />
+              {SHOW_EMAIL_DRAFTS && <CopyAction text={emailText} label="Copy email" disabled={!draft} campaignId={prospect.campaignId} prospectId={prospect.id} />}
             </div>
             <OutcomeLog prospect={prospect} disabled={!canEdit || saving || researching} onUpdate={onUpdate} />
           </div>
@@ -606,7 +608,7 @@ export default function ProspectBriefPane({
               </div>
             </Collapsible>
 
-            <Collapsible title="Follow-up email draft" meta={draft ? "copy only" : undefined}>
+            {SHOW_EMAIL_DRAFTS &&             <Collapsible title="Follow-up email draft" meta={draft ? "copy only" : undefined}>
               {draft ? (
                 <div className="space-y-2">
                   <p className="break-words text-[13px] font-semibold text-ink">{draft.subject}</p>
@@ -617,7 +619,7 @@ export default function ProspectBriefPane({
               ) : (
                 <p className="text-[13px] leading-relaxed text-inkmuted">No email draft yet — refresh research to generate one.</p>
               )}
-            </Collapsible>
+            </Collapsible>}
 
             <Collapsible title="All sources" meta={sources.length ? String(sources.length) : "none yet"}>
               {sources.length ? (
