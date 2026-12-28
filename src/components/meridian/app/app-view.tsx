@@ -28,6 +28,7 @@ import {
   Home,
   NotebookPen,
   TrendingUp,
+  Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,11 +67,11 @@ import { cn } from "@/lib/utils";
 import { navigateHash } from "@/lib/hash-nav";
 import { hasSpecialPasswordCharacter } from "@/lib/password-policy";
 
-export type AppRoute = "today" | "insights" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "pilot";
+export type AppRoute = "today" | "insights" | "campaigns" | "new" | "campaign" | "integrations" | "settings" | "command" | "waitlist" | "memory" | "crm" | "meeting" | "playbooks" | "prospects" | "accounts" | "pilot";
 
 const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
   pilot: "Pilot results",
-  today: "Home",
+  today: "Today",
   insights: "Insights",
   campaigns: "Campaigns",
   new: "New campaign",
@@ -76,6 +85,7 @@ const ROUTE_TITLES: Partial<Record<AppRoute, string>> = {
   meeting: "Meeting",
   playbooks: "Playbooks",
   prospects: "Prospects",
+  accounts: "Accounts",
 };
 
 interface AppViewProps {
@@ -86,10 +96,11 @@ interface AppViewProps {
   campaignId: string | null;
   prospectId?: string | null;
   prospectFromToday?: boolean;
+  accountSite?: string | null;
   navigate: (hash: string) => void;
 }
 
-export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, prospectFromToday, navigate }: AppViewProps) {
+export default function AppView({ user, onUserUpdated, onLogout, route, campaignId, prospectId, prospectFromToday, accountSite, navigate }: AppViewProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [accountUsage, setAccountUsage] = useState<{ activeCampaigns: number; campaignLimit: number; briefsUsed: number; briefLimit: number; plan: string; active: boolean } | null>(null);
@@ -121,31 +132,33 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /* Workspace v5 IA: full workspace directly reachable in 1 click across
-     three clear groups (Work, Intelligence, Workspace). */
-  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "Intelligence" | "Workspace" }[] = [
-    { key: "today", label: "Home", icon: <Home className="h-4 w-4" />, target: "#/app", group: "Work" },
-    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Work" },
+  /* Workspace IA per spec: the six primary destinations in one group, and the
+     additional working features tucked under "More" — nothing hidden that is
+     real, nothing fake that is missing. */
+  const navItems: { key: AppRoute; label: string; icon: React.ReactNode; target: string; group: "Work" | "More" }[] = [
+    { key: "today", label: "Today", icon: <Home className="h-4 w-4" />, target: "#/app", group: "Work" },
     { key: "campaigns", label: "Campaigns", icon: <Target className="h-4 w-4" />, target: "#/app/campaigns", group: "Work" },
-    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", group: "Intelligence" },
-    { key: "insights", label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Intelligence" },
-    { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "Intelligence" },
-    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", group: "Intelligence" },
-    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", group: "Intelligence" },
-    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "Workspace" },
-    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "Workspace" },
+    { key: "prospects", label: "Prospects", icon: <Users className="h-4 w-4" />, target: "#/app/prospects", group: "Work" },
+    { key: "accounts", label: "Accounts", icon: <Building2 className="h-4 w-4" />, target: "#/app/accounts", group: "Work" },
+    { key: "insights", label: "Insights", icon: <TrendingUp className="h-4 w-4" />, target: "#/app/insights", group: "Work" },
+    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "Work" },
+    { key: "command", label: "Command Center", icon: <BrainCircuit className="h-4 w-4" />, target: "#/app/command", group: "More" },
+    { key: "playbooks", label: "Playbooks", icon: <NotebookPen className="h-4 w-4" />, target: "#/app/playbooks", group: "More" },
+    { key: "crm", label: "CRM & Analytics", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/crm", group: "More" },
+    { key: "memory", label: "Sales Memory", icon: <Brain className="h-4 w-4" />, target: "#/app/memory", group: "More" },
+    { key: "integrations", label: "Integrations", icon: <Plug className="h-4 w-4" />, target: "#/app/integrations", group: "More" },
     ...(user.pilot
-      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "Workspace" as const }]
+      ? [{ key: "pilot" as const, label: "Pilot results", icon: <BarChart3 className="h-4 w-4" />, target: "#/app/pilot", group: "More" as const }]
       : []),
   ];
-  const NAV_GROUPS = ["Work", "Intelligence", "Workspace"] as const;
-  const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
+  const NAV_GROUPS = ["Work", "More"] as const;
+  const memberAllowedKeys = ["campaigns", "prospects", "accounts", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
   const mobileProspect = route === "prospects" && Boolean(prospectId);
   const mobileItems = navItems.filter(({ key }) => key === "prospects" || key === "campaigns" || (!isMember && key === "today"));
   useEffect(() => {
-    if (isMember && !["campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
+    if (isMember && !["campaigns", "campaign", "prospects", "accounts", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
   }, [isMember, route, navigate]);
 
   const sidebar = (
@@ -159,7 +172,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             setMobileNavOpen(false);
           }}
           className="ws-switch focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label="Go to Queue"
+          aria-label="Go to Today"
         >
           <MeridianMark size={18} />
           <span className="min-w-0 flex-1">
@@ -167,19 +180,6 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             <span className="block truncate text-[10.5px] leading-tight text-inkfaint">{user.company || "Workspace"}</span>
           </span>
           <ChevronDown className="h-3.5 w-3.5 flex-none text-inkghost" />
-        </button>
-      </div>
-
-      {/* single quick-jump search */}
-      <div className="flex-none px-2.5 pb-1">
-        <button
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          className="ws-rail-search focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Search className="h-3.5 w-3.5 flex-none text-inkghost" />
-          <span className="truncate">Search…</span>
-          <kbd>⌘K</kbd>
         </button>
       </div>
 
@@ -191,7 +191,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           if (items.length === 0) return null;
           return (
             <div key={group}>
-              <p className="ws-nav-group">{group === "Work" ? "Today" : group}</p>
+              <p className="ws-nav-group">{group === "Work" ? "Workspace" : "More"}</p>
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const active =
@@ -210,7 +210,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                       aria-current={active ? "page" : undefined}
                     >
                       <span className="ws-nav-icon">{item.icon}</span>
-                      <span className="truncate">{item.key === "today" ? "Queue" : item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
@@ -258,34 +258,13 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
         )}
       </div>
 
-      {/* minimal user footer */}
-      <div className="flex-none border-t border-line px-2.5 py-2">
-        <div className="flex items-center gap-2">
-          <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-ink text-[10px] font-semibold text-white">
-            {initialsOf(user.name || user.email)}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12px] font-medium leading-tight text-ink">{user.name || "Your account"}</span>
-            <span className="block truncate text-[10.5px] leading-tight text-inkfaint">{user.email}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="Log out"
-            title="Log out"
-            className="grid h-6 w-6 flex-none place-items-center rounded text-inkfaint transition-colors hover:bg-black/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
     </div>
   );
 
   return (
     <div className="meridian-app meridian-workspace flex min-h-dvh">
-      {/* Quiet sticky left rail */}
-      <aside className="hidden w-[224px] flex-none lg:sticky lg:top-0 lg:block lg:h-dvh">
+      {/* Quiet sticky left rail (220px per layout spec) */}
+      <aside className="hidden w-[220px] flex-none lg:sticky lg:top-0 lg:block lg:h-dvh">
         {sidebar}
       </aside>
 
@@ -303,25 +282,35 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
           </header>
         )}
 
-        {/* Slim 44px Linear-style sticky topbar */}
+        {/* Slim 44px sticky topbar: breadcrumb, search, briefs remaining, account menu */}
         <header className="ws-topbar max-lg:hidden">
-          <div className="flex min-w-0 items-center gap-2 text-[12.5px]">
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-[12.5px]">
             <button
               type="button"
               onClick={() => navigate("#/app")}
-              className="text-inkfaint transition-colors hover:text-ink"
+              className="flex-none text-inkfaint transition-colors hover:text-ink"
             >
               {user.company || "Meridian"}
             </button>
-            <span aria-hidden className="text-inkghost">/</span>
-            <span className="truncate font-medium text-ink">
-              {route === "today" ? "Execution queue" : ROUTE_TITLES[route] ?? "Workspace"}
+            <span aria-hidden className="flex-none text-inkghost">/</span>
+            <span className="flex-none truncate font-medium text-ink">
+              {ROUTE_TITLES[route] ?? "Workspace"}
             </span>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="ml-1 flex h-7 min-w-0 max-w-[340px] flex-1 items-center gap-2 rounded-md border border-line bg-white px-2.5 text-[12px] text-inkghost transition-colors hover:border-line2 hover:text-inkmuted focus-visible:outline-2 focus-visible:outline-ring"
+              aria-label="Search workspace"
+            >
+              <Search className="h-3.5 w-3.5 flex-none" />
+              <span className="min-w-0 flex-1 truncate text-left">Search leads, campaigns…</span>
+              <kbd className="hidden flex-none rounded border border-line bg-bgbg px-1 font-mono text-[9.5px] text-inkfaint lg:inline">⌘K</kbd>
+            </button>
           </div>
 
           <div className="flex flex-none items-center gap-2">
             {accountUsage && (
-              <span className="ws-status-pill" title="Briefs used this month">
+              <span className="ws-status-pill" title="Research briefs remaining this month">
                 <span className="md-dot" data-tone="pos" aria-hidden="true" />
                 {accountUsage.plan === "unlimited"
                   ? `${accountUsage.briefsUsed} briefs · Unlimited`
@@ -333,6 +322,40 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
                 <Plus className="h-3.5 w-3.5" /> New campaign
               </Button>
             )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  title={user.name || user.email}
+                  className="flex items-center gap-1 rounded-full border border-line bg-white p-0.5 pr-1.5 transition-colors hover:border-line2 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[10px] font-semibold text-white">
+                    {initialsOf(user.name || user.email)}
+                  </span>
+                  <ChevronDown className="h-3 w-3 flex-none text-inkfaint" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 border-line">
+                <DropdownMenuLabel className="px-2.5 py-2">
+                  <span className="block truncate text-[13px] font-semibold text-ink">{user.name || "Your account"}</span>
+                  <span className="block truncate text-[11px] font-normal text-inkfaint">{user.email}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2 text-[13px]" onClick={() => navigate("#/app/settings")}>
+                  <Settings className="h-3.5 w-3.5" /> Settings
+                </DropdownMenuItem>
+                {!isMember && (
+                  <DropdownMenuItem className="gap-2 text-[13px]" onClick={() => navigate("#/pricing")}>
+                    <ArrowUpRight className="h-3.5 w-3.5" /> Manage plan
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2 text-[13px]" onClick={onLogout}>
+                  <LogOut className="h-3.5 w-3.5" /> Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
@@ -347,6 +370,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
             {route === "crm" && <CrmLazy navigate={navigate} />}
             {route === "meeting" && campaignId && <MeetingRoomLazy bookingId={campaignId} navigate={navigate} />}
             {route === "campaigns" && <CampaignsList navigate={navigate} />}
+            {route === "accounts" && <AccountsViewLazy navigate={navigate} site={accountSite ?? null} />}
             {route === "waitlist" && user.isOwner === true && <WaitlistView />}
             {route === "waitlist" && user.isOwner !== true && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
             {route === "memory" && <MemoryLazy />}
@@ -407,6 +431,9 @@ const PilotView = dynamicImport(() => import("@/components/meridian/app/pilot-re
 const WaitlistView = dynamicImport(() => import("@/components/meridian/app/waitlist-view"), { loading: () => <Spinner className="mx-auto mt-16" /> });
 
 const ProspectsWorkspace = dynamicImport(() => import("@/components/meridian/app/prospects-workspace"), {
+  loading: () => <ViewLoader />,
+});
+const AccountsViewLazy = dynamicImport(() => import("@/components/meridian/app/accounts-view"), {
   loading: () => <ViewLoader />,
 });
 const WizardLazy = dynamicImport(() => import("@/components/meridian/app/campaign-wizard"), {
