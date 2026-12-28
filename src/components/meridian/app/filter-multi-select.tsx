@@ -47,7 +47,7 @@ export function FilterMultiSelect({
             type="button"
             aria-haspopup="listbox"
             aria-expanded={open}
-            aria-label={`${label} filter — ${count} selected`}
+            aria-label={`${label} filter, ${count} selected`}
             disabled={disabled}
             className={cn(
               "flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-ink/5 px-3 text-left text-sm transition-colors",

@@ -44,7 +44,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { action, subject, body } = parsed.data;
 
   if (action === "edit" && !subject && !body) {
-    return NextResponse.json({ error: "Nothing to edit — provide a subject or body." }, { status: 400 });
+    return NextResponse.json({ error: "Nothing to edit. Provide a subject or body." }, { status: 400 });
   }
   if (!ALLOWED_TRANSITIONS[action]?.includes(outreach.status)) {
     return NextResponse.json({ error: `Cannot ${action} an outreach in "${outreach.status}" state.` }, { status: 409 });
@@ -86,7 +86,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         outreach.campaignId,
         user.id,
         "outreach",
-        `Outreach sent — demo delivery simulated ("${outreach.subject.slice(0, 120)}")`
+        `Outreach sent (demo delivery simulated): "${outreach.subject.slice(0, 120)}"`
       );
       await logAudit(user.id, AUDIT.OUTREACH_SENT, `${outreach.campaign.name}: sent "${outreach.subject.slice(0, 80)}"`, req);
       return NextResponse.json({ outreach: updated });

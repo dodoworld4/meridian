@@ -64,7 +64,7 @@ export default function AccountPlanTab({ navigate }: { navigate: (hash: string) 
 
     {portal?.request?.status === "pending" && (
       <p role="status" className="mt-4 rounded-xl border border-goldline bg-goldsoft p-4 text-sm text-ink">
-        Access request pending: <strong className="capitalize">{portal.request.plan}</strong> ({portal.request.cycle}) — submitted {new Date(portal.request.createdAt).toLocaleDateString()}. Meridian activates paid plans after payment is confirmed.
+        Access request pending: <strong className="capitalize">{portal.request.plan}</strong> ({portal.request.cycle}), submitted {new Date(portal.request.createdAt).toLocaleDateString()}. Meridian activates paid plans after payment is confirmed.
       </p>
     )}
     {notice && <p role="alert" className="mt-3 text-sm text-destructive">{notice}</p>}
