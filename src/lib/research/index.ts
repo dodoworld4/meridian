@@ -34,38 +34,51 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
     }
   }
 
-  const query = [name, company, title, industry].filter(Boolean).join(" ");
-  const { evidence: results, outcomes, olderResults, usingBackup } = await webSearch(query, {
-    prospect, prospectResearch: true, includeEvidence: true, limit: 12, retry: true, fresh: options.force,
-  });
-  recordSearchUsage(outcomes);
-  const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const terms = [company, name].filter(Boolean).map(term => normalize(term!)).filter(Boolean);
-  const host = companySite(website)?.hostname.replace(/^www\./, "");
-  const evidence = results.filter(hit => {
-    const domain = new URL(hit.url).hostname;
-    const text = " " + normalize(hit.title + " " + hit.snippet) + " ";
-    return (host && (domain === host || domain.endsWith("." + host))) || terms.some(term => text.includes(" " + term + " "));
-  });
-  if (!evidence.length) throw new Error("No public research evidence found.");
-  let brief: ResearchBrief;
+  const started = Date.now();
+  let cacheWrite: Promise<void> | undefined;
   try {
-    brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);
-    brief.generationMode = "ai";
-  } catch (error) {
-    console.warn("research.brief_evidence_fallback", { prospectId: id, error: error instanceof Error ? error.name : "UnknownError" });
-    brief = await writeResearchBrief(prospect, sellerContext, evidence, async () => quickBrief(prospect, evidence));
-    brief.generationMode = "evidence-only";
-    brief.emailStrategy = "evidence-only";
-  }
-  brief.researchProviders = outcomes;
-  brief.olderResults = !!olderResults;
-  brief.usingBackup = !!usingBackup;
+    const query = [name, company, title, industry].filter(Boolean).join(" ");
+    const { evidence: results, outcomes, olderResults, usingBackup } = await webSearch(query, {
+      prospect, prospectResearch: true, includeEvidence: true, limit: 12, retry: true, fresh: options.force,
+      onCacheWrite: write => { cacheWrite = write; },
+    });
+    const searched = Date.now();
+    recordSearchUsage(outcomes);
+    const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const terms = [company, name].filter(Boolean).map(term => normalize(term!)).filter(Boolean);
+    const host = companySite(website)?.hostname.replace(/^www\./, "");
+    const evidence = results.filter(hit => {
+      const domain = new URL(hit.url).hostname;
+      const text = " " + normalize(hit.title + " " + hit.snippet) + " ";
+      return (host && (domain === host || domain.endsWith("." + host))) || terms.some(term => text.includes(" " + term + " "));
+    });
+    if (!evidence.length) throw new Error("No public research evidence found.");
+    let brief: ResearchBrief;
+    try {
+      brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);
+      brief.generationMode = "ai";
+    } catch (error) {
+      console.warn("research.brief_evidence_fallback", { prospectId: id, error: error instanceof Error ? error.name : "UnknownError" });
+      brief = await writeResearchBrief(prospect, sellerContext, evidence, async () => quickBrief(prospect, evidence));
+      brief.generationMode = "evidence-only";
+      brief.emailStrategy = "evidence-only";
+    }
+    const generated = Date.now();
+    brief.researchProviders = outcomes;
+    brief.olderResults = !!olderResults;
+    brief.usingBackup = !!usingBackup;
 
-  if (id) {
-    const ttl = brief.generationMode === "evidence-only" ? 5 * 60_000 : researchSettings.cacheTtlMs;
-    const data = { inputKey, briefJson: JSON.stringify(brief), expiresAt: new Date(Date.now() + ttl) };
-    await db.prospectResearch.upsert({ where: { prospectId: id }, create: { prospectId: id, ...data }, update: data });
+    if (id) {
+      const ttl = brief.generationMode === "evidence-only" ? 5 * 60_000 : researchSettings.cacheTtlMs;
+      const data = { inputKey, briefJson: JSON.stringify(brief), expiresAt: new Date(Date.now() + ttl) };
+      await db.prospectResearch.upsert({ where: { prospectId: id }, create: { prospectId: id, ...data }, update: data });
+    }
+    console.info("research.brief_timing", {
+      searchMs: searched - started, generationMs: generated - searched,
+      saveMs: Date.now() - generated, mode: brief.generationMode, sources: evidence.length,
+    });
+    return brief;
+  } finally {
+    await cacheWrite;
   }
-  return brief;
 }

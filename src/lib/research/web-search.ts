@@ -31,6 +31,8 @@ interface WebSearchOptions {
   retry?: boolean;
   sitePaths?: string[];
   fresh?: boolean;
+  // Brief generation can overlap this write. The caller must join it before returning.
+  onCacheWrite?: (write: Promise<void>) => void;
   runId?: string;
 }
 
@@ -89,13 +91,15 @@ export async function webSearch(query: string, opts: WebSearchOptions & { includ
       const now = Date.now();
       const ttl = evidence.length ? researchSettings.cacheTtlMs : 60_000;
       const data = { resultJson: JSON.stringify(cached), expiresAt: new Date(now + ttl) };
-      try {
+      const write = (async () => {
         await db.webSearchCache.upsert({ where: { key: cacheKey }, create: { key: cacheKey, ...data }, update: data });
         if (now - lastCacheSweepAt >= 3600000) {
           lastCacheSweepAt = now;
           await db.webSearchCache.deleteMany({ where: { expiresAt: { lt: new Date(now - 30 * researchSettings.cacheTtlMs) } } });
         }
-      } catch { console.warn("research.search_cache_write_failed"); }
+      })().catch(() => { console.warn("research.search_cache_write_failed"); });
+      if (opts.onCacheWrite) opts.onCacheWrite(write);
+      else await write;
     }
   }
 

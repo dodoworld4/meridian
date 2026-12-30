@@ -54,17 +54,29 @@ export async function POST(req: NextRequest, { params }: Context) {
 async function access(req: NextRequest, id: string, cancel = false) {
   const user = await getSessionUser(req);
   if (!user) return unauthorized();
-  const membership = await accountForUser(user.id);
-  if (!membership) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   // Reading run status follows campaign visibility (admins and shared members);
   // starting, retrying and cancelling runs stay admin-only.
-  const campaign = await db.campaign.findUnique({
-    where: { id },
-    select: { accountId: true, shares: { where: { userId: user.id }, select: { userId: true } } },
-  });
-  if (!campaign || campaign.accountId !== membership.account.id ||
+  const [membership, campaign] = await Promise.all([
+    accountForUser(user.id),
+    db.campaign.findUnique({
+      where: { id },
+      select: { accountId: true, shares: { where: { userId: user.id }, select: { userId: true } } },
+    }),
+  ]);
+  if (!membership || !campaign || campaign.accountId !== membership.account.id ||
       (membership.role !== "ADMIN" && campaign.shares.length === 0)) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  }
+  // Avoid loading and transferring thousands of work items on unchanged polls.
+  const revision = req.nextUrl.searchParams.get("revision");
+  if (!cancel && revision) {
+    const latest = await db.campaignJob.findUnique({
+      where: { campaignId_lane: { campaignId: id, lane: "work" } },
+      select: { id: true, updatedAt: true, status: true },
+    });
+    if (latest && active.includes(latest.status) && revision === latest.id + "." + latest.updatedAt.toISOString()) {
+      return NextResponse.json({ unchanged: true }, { headers: { "Cache-Control": "private, no-store" } });
+    }
   }
   if (cancel) {
     if (membership.role !== "ADMIN") return NextResponse.json({ error: "Admin access required." }, { status: 403 });

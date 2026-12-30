@@ -141,11 +141,13 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
-    let lastCursor = -1;
+    let lastCursor = "0:0:0";
+    let previous: CampaignJobDto | null = null;
     const check = async () => {
       try {
-        const { job: current } = await api.researchStatus(campaignId);
+        const { job: current } = await api.researchStatus(campaignId, previous);
         if (!alive) return;
+        previous = current;
         setJob(current);
         if (!current || !["queued", "running"].includes(current.status)) {
           if (current) {
@@ -156,15 +158,15 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           }
           return;
         }
-        const position = current.cursor + current.found;
-        if (position > 0 && (lastCursor < 0 || position - lastCursor >= 12)) {
+        const position = [current.cursor, current.found, current.preliminary].join(":");
+        if (position !== lastCursor) {
           lastCursor = position;
           await refresh();
         }
       } catch {
         // A temporary connectivity issue must not end progress tracking.
       }
-      if (alive) timer = setTimeout(check, 3500);
+      if (alive) timer = setTimeout(check, document.hidden ? 6000 : previous?.total === 1 ? 1200 : 2000);
     };
     void check();
     return () => { alive = false; clearTimeout(timer); };

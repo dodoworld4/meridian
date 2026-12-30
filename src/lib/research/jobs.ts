@@ -150,6 +150,7 @@ export function failureMessage(error: unknown) {
 }
 
 export async function runStep(id: string, headers: Headers) {
+  const startedAt = Date.now();
   const token = randomUUID();
   const claimed = await db.campaignJob.updateMany({
     where: { id, status: { in: active }, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
@@ -174,12 +175,16 @@ export async function runStep(id: string, headers: Headers) {
     const selected = begin(items, job.phase === "search" || job.phase === "target" ? 1 : 6);
     const marked = await db.campaignJob.updateMany({ where: { id, token, status: "running" }, data: { items } });
     if (!marked.count) return false;
+    const preparedAt = Date.now();
     const commit: CommitStep = !selected.length ? async () => progress(items)
       : job.phase === "search" ? await searchStep(job, campaign, headers, selected[0])
       : job.phase === "target" ? await targetStep(job, campaign, headers, selected[0])
       : job.phase === "signals" ? await signalStep(job, campaign, items, selected)
       : await briefStep(job, campaign, member, items, selected);
+    const processedAt = Date.now();
     const next = await commitStep(job, token, commit);
+    console.info("research.step_timing", { phase: job.phase, count: selected.length,
+      setupMs: preparedAt - startedAt, workMs: processedAt - preparedAt, commitMs: Date.now() - processedAt });
     if (!next) return false;
     if (!active.includes(next.status)) {
       console.info("research.run_finished", { phase: next.phase, status: next.status, found: next.found, saved: next.saved, incomplete: next.failed });

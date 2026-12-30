@@ -156,13 +156,15 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     setReviewError("");
     try {
       const { job, campaignId } = await api.researchProspect(id);
+      let previous = job;
       for (;;) {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        const { job: current } = await api.researchStatus(campaignId);
+        await new Promise((resolve) => setTimeout(resolve, document.hidden ? 6000 : 1200));
+        const { job: current } = await api.researchStatus(campaignId, previous);
         if (!current || current.id !== job.id || current.nextRunAt || !["queued", "running"].includes(current.status)) {
           if (current?.items?.[0]?.message) setReviewError(current.items[0].message);
           break;
         }
+        previous = current;
       }
       const { prospect } = await api.getProspect(id);
       setSelected((current) => (current?.id === prospect.id ? prospect : current));
