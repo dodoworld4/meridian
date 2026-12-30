@@ -123,7 +123,7 @@ export default function ProspectDetail({
   const actionDisabled = !canEdit || saving || researching || lockedStatus;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col text-ink">
+    <div className="min-w-0 text-ink">
       <header className="flex-none border-b border-line bg-panel px-5 pt-5 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
@@ -242,7 +242,7 @@ export default function ProspectDetail({
         </p>
       )}
 
-      <div className="desk-scroll desk-record-body min-h-0 min-w-0 flex-1 lg:overflow-y-auto">
+      <div className="desk-record-body min-w-0">
         {tab === "brief" && canEdit && (
           <div className="flex flex-wrap gap-2 border-b border-line px-5 py-3 sm:px-6">
             <Button className="min-h-11 bg-gold2 text-white hover:bg-gold2/90" onClick={() => setTab("outreach")}>

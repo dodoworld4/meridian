@@ -80,6 +80,7 @@ model Campaign {
 }
 
 model Prospect {
+  callScript ProspectScript?
   ownerId String?
   owner User? @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   id          String   @id @default(cuid())
@@ -701,4 +702,12 @@ model ProviderUsage {
 
   @@id([id, day])
   @@index([day, provider])
+}
+
+model ProspectScript {
+  prospectId String @id
+  prospect Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  body String
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
 }

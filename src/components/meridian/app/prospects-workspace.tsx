@@ -56,6 +56,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
 
   useEffect(() => {
     if (!detailId) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
     let active = true;
     api.getProspect(detailId).then((result) => {
       if (!active) return;
@@ -227,8 +228,10 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     <section
       onKeyDown={handleKeyDown}
       aria-label="Prospect workspace"
-      className={cn("workspace-enter mx-auto flex max-w-[1680px] flex-col lg:h-[calc(100dvh_-_3rem)] lg:overflow-hidden lg:px-6 lg:py-5 xl:px-8", !prospectId && "px-4 py-5 sm:px-6")}
+      className="record-workspace"
     >
+      <div className={cn("record-directory", prospectId && "max-lg:hidden")}>
+        <div className="record-filters">
       <header className={cn("flex flex-none flex-wrap items-end justify-between gap-3", prospectId && "max-lg:hidden")}>
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">Prospects</h1>
@@ -238,8 +241,8 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
         </Button>
       </header>
 
-      <div className={cn("mt-4 flex flex-none flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between", prospectId && "max-lg:hidden")}>
-        <div className="prospect-filters min-w-0 max-w-full shrink-0 overflow-x-auto [&>button]:min-h-10 [&>button]:whitespace-nowrap" role="group" aria-label="Prospect filter">
+      <div className={cn("mt-2 flex flex-col gap-2", prospectId && "max-lg:hidden")}>
+        <div className="prospect-filters min-w-0 max-w-full shrink-0 overflow-x-auto [&>button]:min-h-9 [&>button]:whitespace-nowrap" role="group" aria-label="Prospect filter">
           {FILTERS.map(([key, label]) => (
             <button
               type="button"
@@ -256,9 +259,9 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <form className="flex min-w-0 basis-full items-center sm:flex-none sm:basis-auto" onSubmit={search} role="search">
-            <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+        <div className="record-tools flex flex-wrap items-center gap-2">
+          <form className="flex min-w-0 basis-full items-center " onSubmit={search} role="search">
+            <div className="relative min-w-0 flex-1 ">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-inkfaint" aria-hidden="true" />
               <Input
                 ref={searchRef}
@@ -275,7 +278,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
           </form>
           <select
             aria-label="Campaign"
-            className="h-9 w-44 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-sm text-ink sm:w-48"
+            className="h-9 w-44 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-sm text-ink "
             value={campaign}
             onChange={(event) => { startListLoad(); setPage(1); setCampaign(event.target.value); }}
           >
@@ -301,8 +304,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
         </div>
       </div>
 
-      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col bg-panel lg:mt-3 lg:flex-row lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line", !prospectId && "mt-3 rounded-2xl border border-line")}>
-        <div className={cn("flex min-h-0 min-w-0 flex-col lg:w-[330px] lg:flex-none xl:w-[360px]", prospectId && "max-lg:hidden")}>
+        </div>
         <ProspectListPane
           data={data}
           loading={loading}
@@ -337,7 +339,6 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
             </div>
           ) : detail}
         </div>
-      </div>
     </section>
   );
 }

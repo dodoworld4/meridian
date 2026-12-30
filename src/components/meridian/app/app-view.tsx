@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { MeridianLogo, MeridianMark } from "@/components/meridian/landing/logo";
 import { TierBadge, UsageBar, EmptyState, SourceChip, Spinner, initialsOf } from "@/components/meridian/app/ui-bits";
+import TodayDesk from "./today-desk";
 import { TodayView, InsightsView } from "@/components/meridian/app/today-view";
 import CampaignEditDialog from "@/components/meridian/app/campaign-edit-dialog";
 import { api, type UserDto, type CampaignSummaryDto, type StatsDto, type PlanDto, type AuditLogDto } from "@/lib/client-api";
@@ -151,13 +152,13 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
     { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" />, target: "#/app/settings", group: "System" },
   ];
   const NAV_GROUPS = ["Desk", "Intelligence", "System"] as const;
-  const memberAllowedKeys = ["campaigns", "prospects", "settings", "pilot"];
+  const memberAllowedKeys = ["today", "campaigns", "prospects", "settings", "pilot"];
 
   const isMember = user.accountRole === "MEMBER";
   const mobileProspect = route === "prospects" && Boolean(prospectId);
-  const mobileItems = navItems.filter(({ key }) => key === "prospects" || key === "campaigns" || (!isMember && key === "today"));
+  const mobileItems = navItems.filter(({ key }) => key === "prospects" || key === "campaigns" || key === "today");
   useEffect(() => {
-    if (isMember && !["campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
+    if (isMember && !["today", "campaigns", "campaign", "prospects", "settings", "pilot"].includes(route)) navigate("#/app/campaigns");
   }, [isMember, route, navigate]);
 
   const sidebar = (
@@ -363,7 +364,7 @@ export default function AppView({ user, onUserUpdated, onLogout, route, campaign
 
         <div className="relative">
           <div key={`${route}-${campaignId ?? ""}`} className="view-enter relative">
-            {route === "today" && <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />}
+            {route === "today" && <TodayDesk key={user.id} user={user} navigate={navigate} refresh={refreshUsage} />}
             {route === "prospects" && <ProspectsWorkspace navigate={navigate} prospectId={prospectId ?? null} fromToday={Boolean(prospectFromToday)} />}
             {route === "insights" && <InsightsView navigate={navigate} />}
             {route === "pilot" && (user.pilot ? <PilotView /> : <TodayView user={user} navigate={navigate} accountUsage={accountUsage} onUsageChanged={refreshUsage} />)}

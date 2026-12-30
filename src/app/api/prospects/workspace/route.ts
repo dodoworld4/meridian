@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   const { q, campaign, filter, page } = filters.parse(Object.fromEntries(req.nextUrl.searchParams));
   const accessibleCampaign = membership.role === "ADMIN" ? { accountId: membership.account.id } : { accountId: membership.account.id, shares: { some: { userId: user.id } } };
-  const where: Prisma.ProspectWhereInput = { OR: membership.role === "ADMIN" ? undefined : [{ ownerId: user.id }, { campaign: accessibleCampaign }], ...(membership.role === "ADMIN" ? { campaign: accessibleCampaign } : {}), ...(campaign && { campaignId: campaign }) };
+  const where: Prisma.ProspectWhereInput = { campaign: { accountId: membership.account.id }, ...(membership.role !== "ADMIN" && { OR: [{ ownerId: user.id }, { campaign: accessibleCampaign }] }), ...(campaign && { campaignId: campaign }) };
   if (q) {
     const match = { contains: q, mode: "insensitive" as const };
     where.AND = [{ OR: [{ name: match }, { title: match }, { company: match }] }];
