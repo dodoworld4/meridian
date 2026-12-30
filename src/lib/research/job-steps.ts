@@ -175,10 +175,13 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
   }
   const group = selected.slice(0, available);
   for (const rest of selected.slice(group.length)) { rest.status = "queued"; rest.attempts--; }
-  const prospects = await db.prospect.findMany({ where: {
-    id: { in: group.map(i => i.id) }, campaignId: campaign.id, AND: [callable, { OR: [{status: {not:"researching"}}, {updatedAt:{lt:new Date(Date.now() - 120000)}}] }],
-  } });
-  const sellerContext = [await rejectionContext(campaign.id), buyerContext(campaign.brief, campaign.buyerIcp)].filter(Boolean).join("\n");
+  const [prospects, rejections] = await Promise.all([
+    db.prospect.findMany({ where: {
+      id: { in: group.map(i => i.id) }, campaignId: campaign.id, AND: [callable, { OR: [{status: {not:"researching"}}, {updatedAt:{lt:new Date(Date.now() - 120000)}}] }],
+    } }),
+    rejectionContext(campaign.id),
+  ]);
+  const sellerContext = [rejections, buyerContext(campaign.brief, campaign.buyerIcp)].filter(Boolean).join("\n");
   const icp = profile(campaign);
   const companySize = icp?.companySize?.trim() || "";
   const constraintChecks = new Map<string, Promise<CompanyConstraintCheck | null>>();

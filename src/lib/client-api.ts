@@ -585,7 +585,11 @@ export const api = {
     request<{ job: CampaignJobDto }>(`/api/campaigns/${id}/research-batch`, {
       method: "POST", body: JSON.stringify({ prospectIds, force }),
     }),
-  researchStatus: (id: string) => request<{ job: CampaignJobDto | null }>(`/api/campaigns/${id}/research-batch`),
+  researchStatus: async (id: string, previous?: CampaignJobDto | null) => {
+    const query = previous ? "?revision=" + encodeURIComponent(previous.id + "." + previous.updatedAt) : "";
+    const result = await request<{ job: CampaignJobDto | null } | { unchanged: true }>(`/api/campaigns/${id}/research-batch` + query);
+    return "unchanged" in result ? { job: previous ?? null } : result;
+  },
   stopResearch: (id: string, run: string) =>
     request<{ job: CampaignJobDto | null }>(`/api/campaigns/${id}/research-batch?run=${encodeURIComponent(run)}`, { method: "DELETE" }),
   syncIntegration: (id: string, provider: "apollo" | "lusha", count: number, activeHiring = false) =>
