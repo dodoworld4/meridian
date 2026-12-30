@@ -81,21 +81,21 @@ function Row({
         {compact ? (
           <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
             <span className="flex min-w-0 max-w-[52%] shrink-0 items-center gap-1 text-[13px] font-semibold text-ink">
-              <span className="truncate">{row.name}</span>
+              <span className="[overflow-wrap:anywhere] whitespace-normal">{row.name}</span>
               {row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}
             </span>
-            <span className="min-w-0 truncate text-xs text-inkmuted">{roleLine}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere] whitespace-normal text-xs text-inkmuted">{roleLine}</span>
           </span>
         ) : (
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate text-sm font-semibold leading-snug text-ink">{row.name}</span>
+              <span className="[overflow-wrap:anywhere] whitespace-normal text-sm font-semibold leading-snug text-ink">{row.name}</span>
               {row.watchedAt && <Bookmark className="size-3 shrink-0 text-gold" aria-label="In watchlist" />}
               {row.briefPending && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-gold" aria-hidden="true" />}
             </span>
-            <span className="mt-0.5 block truncate text-xs text-inkmuted">{roleLine}</span>
+            <span className="mt-0.5 block [overflow-wrap:anywhere] whitespace-normal text-xs text-inkmuted">{roleLine}</span>
             <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-inkfaint">
-              <span className="min-w-0 truncate">{row.campaign.name}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere] whitespace-normal">{row.campaign.name}</span>
               {status && status !== "New" && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -156,7 +156,7 @@ export default function ProspectListPane({
 
   return (
     <div
-      className="flex min-h-0 w-full min-w-0 flex-1 flex-col lg:border-r lg:border-line"
+      className="flex min-h-0 w-full min-w-0 flex-1 flex-col"
       aria-busy={loading}
     >
       <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-4 py-2.5">
@@ -177,7 +177,7 @@ export default function ProspectListPane({
         </p>
       )}
 
-      <div className="desk-scroll min-h-0 flex-1 overflow-y-auto">
+      <div className="desk-scroll min-h-0 flex-1 lg:overflow-y-auto">
         {loading ? (
           <div className="p-4">
             <p role="status" className="text-sm text-inkmuted">Loading prospects…</p>
