@@ -1,12 +1,11 @@
 "use client";
 import QuickBrief, {type BriefPerson} from "./quick-brief";
 import type { ReactNode } from "react";
-import { Flame, TrendingUp, PhoneCall, MessageSquareQuote, Zap, Building2, ShieldQuestion, Mail, Linkedin, Clock, ListChecks, History } from "lucide-react";
+import { Flame, TrendingUp, PhoneCall, MessageSquareQuote, Zap, Building2, ShieldQuestion, Mail, Linkedin, Clock, ListChecks } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Accordion,AccordionContent,AccordionItem,AccordionTrigger } from "@/components/ui/accordion";
-import { EvidenceText } from "@/components/meridian/evidence-text";
 import { ScoreRing, CopyButton, ConstraintCheckNote } from "./ui-bits";
-import { SourceLedger,SourceLedgerCounts } from "./source-ledger";
+import { SourceLedger } from "./source-ledger";
 import { ProspectSignal,ProspectTargetEvidence } from "./prospect-intelligence";
 import { buildBriefLedger,safePublicUrl } from "@/lib/prospect-view";
 import { parseBrief } from "@/lib/client-api";
@@ -47,33 +46,7 @@ export default function ClassicResearchBrief({prospect,brief,emailEditor,actions
                 </div>}
               </section>
 
-    </details>}</>} sources={<>
-              {/* Evidence — URLs come directly from the search results used for this brief. */}
-              {(
-                <section>
-                  <SectionTitle icon={<History className="h-3.5 w-3.5" />} label="RESEARCH SOURCES" />{prospect.evidence && <div className="mt-2"><EvidenceText>{prospect.evidence}</EvidenceText></div>}{!brief.sources?.length && <p className="mt-2 text-sm text-inkmuted">No source links are attached. Verify claims before using them in outreach.</p>}<details className="mt-2 rounded-lg border border-line bg-panel p-3"><summary className="cursor-pointer text-xs font-semibold">Claim evidence and confidence</summary><div className="mt-2"><SourceLedgerCounts ledger={ledger}/><SourceLedger items={ledger.whyNow} label="Why them, why now" empty="No evidence captured yet."/></div></details>
-                  <div className="mt-2.5 space-y-2">
-                    {(brief.sources ?? []).map((source, i) => (
-                      <a
-                        key={source.url || i}
-                        href={source.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block rounded-lg border border-line px-3.5 py-3 transition-colors hover:border-goldline hover:bg-goldsoft/30"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-medium text-ink">{source.title || source.host || "Research source"}</span>
-                          <span className="font-mono text-[9px] uppercase tracking-wider text-inkfaint">{source.date || source.host}</span>
-                        </div>
-                        {source.snippet && <p className="mt-1 text-xs leading-relaxed text-inkmuted">{source.snippet}</p>}
-                        <p className="mt-1 break-all text-[10px] text-gold">{source.url}</p>
-                      </a>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-</>}>
+    </details>}</>}>
     <div className="space-y-7 min-w-0 break-words">
 {/* Score */}
               <section className="glass rounded-xl p-4">

@@ -1,3 +1,4 @@
+import { confirmedBuyer } from "@/lib/campaign-intelligence";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -28,11 +29,11 @@ export async function GET(req: NextRequest) {
   const headers = { "Cache-Control": "private, no-store" };
   if (id) {
     const record = await db.prospect.findFirst({ where: { ...where, id }, select: {
-      callScript: { select: {body:true,version:true} }, campaign: {select:{name:true}},
+      callScript: { select: {body:true,version:true} }, campaign: {select:{name:true,buyerIcp:true}},
       phone:true,email:true,targetAccountEvidence:true,briefJson:true,recentSignal:true,sourceUrl:true
     }});
     if (!record) return NextResponse.json({error:"Unavailable"}, {status:404});
-    return NextResponse.json(record,{headers});
+    return NextResponse.json({...record, campaign:{name:record.campaign.name}, sellerOffer:confirmedBuyer(record.campaign.buyerIcp)?.productSummary},{headers});
   }
   const prospects = await db.prospect.findMany({
     where: { ...where, AND: [...where.AND, {OR:[

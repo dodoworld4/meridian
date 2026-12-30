@@ -717,7 +717,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       />
 
       {/* Prospect brief drawer */}
-      <ProspectDrawer
+      <ProspectDrawer sellerOffer={campaign.buyerIcp?.productSummary}
         prospect={drawerProspect}
         onClose={() => setDrawerId(null)}
         researching={singleResearch?.id === drawerProspect?.id && Boolean(singleResearch)}
