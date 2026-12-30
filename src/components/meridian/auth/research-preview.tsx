@@ -131,10 +131,11 @@ export default function ResearchPreview({ onContinue, signedIn, previewLayout, e
               <p className="mt-1 text-xs text-inkmuted">The search found relevant public evidence, but did not confirm a named person, role, and company together.</p></>
             )}
             {result.kind === "prospect" && result.opener && <p className="mt-3 text-sm text-ink">Suggested opener: {result.opener}</p>}
+            <details key={result.source.url} className="mt-3"><summary className="cursor-pointer text-sm font-medium">Research source</summary>
             <blockquote className="mt-3 border-l-2 border-goldline pl-3 text-sm leading-relaxed text-inkmuted"><EvidenceText>{presentExcerpt(result.excerpt)}</EvidenceText></blockquote>
             <a href={result.source.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-gold underline underline-offset-4">
               {result.source.title || "Open source"} <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
-            </a>
+            </a></details>
             
           </>
         )}

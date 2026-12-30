@@ -33,18 +33,18 @@ export function ProspectSignal({ prospect, dense = false }: { prospect: Pick<Pro
   );
 }
 
-export function ProspectTargetEvidence({ prospect }: { prospect: ProspectDto }) {
+export function ProspectTargetEvidence({ prospect }: { prospect: Pick<ProspectDto,"targetAccountEvidence"> }) {
   const evidence = prospect.targetAccountEvidence;
   if (!evidence) return null;
   return (
-    <section className="my-3 space-y-1 break-words rounded-lg border border-line p-3 text-xs">
-      <h3 className="font-semibold">Target account evidence</h3>
+    <details key={evidence.reason} className="my-3 space-y-1 break-words rounded-lg border border-line p-3 text-xs">
+      <summary className="cursor-pointer font-semibold">Target account evidence</summary>
       <p>{evidence.fit}/100 fit · {evidence.confidence} confidence · {evidence.reason}</p>
       <p>{evidence.sources.map((url, i) => <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 underline">Source {i + 1}</a>)}</p>
       {[evidence.email, evidence.phone].filter((contact) => contact !== null).map((contact) => (
         <p key={contact.value}><a href={contact.url} target="_blank" rel="noreferrer" className="underline">{contact.value}</a> · {contact.verification} when found</p>
       ))}
-    </section>
+    </details>
   );
 }
 

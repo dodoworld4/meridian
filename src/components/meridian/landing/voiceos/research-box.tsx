@@ -409,7 +409,7 @@ export function ResearchBox() {
                         {p.brief}
                       </p>
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <details className="mt-2"><summary className="cursor-pointer text-xs font-medium">Sample sources ({p.sources.length})</summary><div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         <FileSearch size={12} className="text-[#8a94a3]" />
                         {p.sources.map((src) => (
                           <span
@@ -420,7 +420,7 @@ export function ResearchBox() {
                             {src}
                           </span>
                         ))}
-                      </div>
+                      </div></details>
                     </motion.div>
                   ))}
                 </div>
