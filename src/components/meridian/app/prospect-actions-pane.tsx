@@ -137,7 +137,7 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
         </Block>}
 
         {brief && (
-          <Block title="Evidence behind this draft">
+          <details className="p-4"><summary className="cursor-pointer">Evidence behind this draft</summary>
               <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-panel">
                 <SourceLedger
                   items={ledger.observed}
@@ -146,7 +146,7 @@ export default function ProspectActionsPane({ prospect, tab, researching, saving
                   empty="No source-linked claims yet. Verify the draft before sending."
                 />
               </div>
-          </Block>
+          </details>
         )}
         </div>
       </div>

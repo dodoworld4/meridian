@@ -2,7 +2,8 @@
 
 import {useState,useEffect} from "react";
 import {ArrowLeft,ArrowUpRight,Clock3,Radio,Target,RefreshCw,Check,FileText} from "lucide-react";
-import {parseBrief,type ProspectDto,type UserDto} from "@/lib/client-api";
+import ClassicResearchBrief, {readClassicBrief} from "./classic-research-brief";
+import {type ProspectDto,type UserDto} from "@/lib/client-api";
 import {buildCallScript,resolveSignal} from "@/lib/brief-script";
 import {safePublicUrl,hostOf} from "@/lib/prospect-view";
 import type {LeadSignal} from "@/lib/campaign-intelligence";
@@ -107,15 +108,9 @@ function Brief({row,user,draft,edit,open}:{row:Row;user:UserDto;draft?:string;ed
   },[row.id,retry]);
   if(error)return <div role="alert">Brief unavailable. <button onClick={()=>{setError(false);setRetry(n=>n+1)}}>Retry</button></div>;
   if(!data)return <p role="status">Opening {row.name}’s brief…</p>;
-  const b=parseBrief(data.briefJson),signal=resolveSignal(b,data.recentSignal);
+  const person={...row,...data};
+  const b=readClassicBrief(person),signal=resolveSignal(b,data.recentSignal);
   const script=buildCallScript({...row,email:data.email,signal,brief:b});
-  const sources=new Set((Array.isArray(b?.sources)?b.sources:[]).map(s=>safePublicUrl(s?.url)).filter(Boolean));
-  function cite(key:string){
-    const list=b?.claimCitations?.[key];
-    return (Array.isArray(list)?list:[]).flatMap(c=>Array.isArray(c?.sourceUrls)?c.sourceUrls:[]).map(safePublicUrl).find(url=>url&&sources.has(url));
-  }
-  const facts=(Array.isArray(b?.accountFacts)?b.accountFacts:[]).map((text,i)=>({text,url:cite("accountFacts."+i)})).filter(f=>typeof f.text==="string"&&f.url).slice(0,4);
-  const fit=cite("scoreReasoning");
   const intro="Hi "+row.name.split(" ")[0]+", this is "+(user.name||"[your name]")+(user.company?" from "+user.company:"")+". Do you have a minute?";
   const initial=[intro,row.followUpAt?"I’m following up on our scheduled call.":signal?script.reason:"I wanted to understand your priorities this quarter.",script.questions[0],"Would it make sense to explore this in a short follow-up?"].join("\n\n");
   const saved=data.callScript?.body??initial;
@@ -131,6 +126,13 @@ function Brief({row,user,draft,edit,open}:{row:Row;user:UserDto;draft?:string;ed
       setData(d=>d&&({...d,callScript:record}));edit(record.body);setStatus("Saved");
     }catch{setStatus("Save failed. Try again.")}
   }
+  const scriptEditor=(
+    <section><h3><FileText size={16}/> Script</h3><p>Opener · Reason · Question · Ask</p>
+      <textarea aria-label="Call script" value={value} maxLength={6000} disabled={status==="Saving…"} onChange={e=>{edit(e.target.value);setStatus("")}}/>
+      <div className="td-meta"><span role="status">{status||(value!==saved?"Unsaved changes":version?"Saved":"Suggested script")}</span>
+      <button className="td-primary" disabled={!value.trim()||status==="Saving…"||!!version&&saved===value} onClick={save}>Save script</button></div>
+    </section>
+  );
   return <article>
     <div className="td-meta"><span>{data.campaign.name}</span><button onClick={open}>Open record <ArrowUpRight size={14}/></button></div>
     <h2>{row.name}</h2><p>{[row.title,row.company].filter(Boolean).join(" · ")} <Source url={data.sourceUrl}/></p>
@@ -138,22 +140,25 @@ function Brief({row,user,draft,edit,open}:{row:Row;user:UserDto;draft?:string;ed
       const contact=data.targetAccountEvidence?.[k],verified=contact?.value===data[k]&&contact?.verification==="verified"&&safePublicUrl(contact.url);
       return data[k]?<span key={k}>{data[k]} {verified?<><Check size={13}/> Verified <Source url={verified}/></>:<em>Unverified</em>}</span>:null;
     })}{!data.phone&&!data.email&&"No contact details saved. Add them in the prospect record."}</div>
-    <section><h3>Why this prospect</h3>
-      <p>{b?"Fit score "+row.score+"/100":"No saved research yet."} {fit&&typeof b?.scoreReasoning==="string"?<>{b.scoreReasoning} <Source url={fit}/></>:"ICP criteria need confirmation."}</p>
-      {row.followUpAt&&<button onClick={open}>{reason(row)} · View activity</button>}
-      {signal?<p className="td-now"><strong>{day(signal.date)}</strong> · {signal.headline} <Source url={signal.url}/></p>:<p>No recent sourced signal. Confirm timing on the call.</p>}
-    </section>
-    <section><h3>About the company</h3>{facts.length?facts.map(f=><p key={f.text}>{f.text} <Source url={f.url}/></p>):<p>No cited company facts yet. Open the record to research this lead.</p>}</section>
+    {row.followUpAt&&<button onClick={open}>{reason(row)} · View activity</button>}
+    {b?<ClassicResearchBrief showScore prospect={person} brief={b} actions={<>
+      <details><summary>Call script{version?" · Saved":""}</summary>
+      {scriptEditor}
+
+      </details>
+      <details><summary>Questions and objections</summary>
     <section><h3>What to say</h3><p><strong>Suggested angle</strong> · {signal?"Ask how the recent "+signal.kind+" affects their priorities.":"Explore their current process before pitching a change."}</p>
       <h4>Possible objections</h4>
       <details><summary>We already have a process</summary><p>{script.processReply}</p></details>
       <details><summary>Send me an email</summary><p>{script.emailReply}</p></details>
       <h4>Questions to ask</h4><ol>{script.questions.map((q,i)=><li key={i}>{q}</li>)}</ol>
     </section>
-    <section><h3><FileText size={16}/> Script</h3><p>Opener · Reason · Question · Ask</p>
-      <textarea aria-label="Call script" value={value} maxLength={6000} disabled={status==="Saving…"} onChange={e=>{edit(e.target.value);setStatus("")}}/>
-      <div className="td-meta"><span role="status">{status||(value!==saved?"Unsaved changes":version?"Saved":"Suggested script")}</span>
-      <button className="td-primary" disabled={!value.trim()||status==="Saving…"||!!version&&saved===value} onClick={save}>Save script</button></div>
-    </section>
+
+      </details>
+    </>}/>:<>
+      <p>No saved research yet. Open the record to research this lead.</p>
+      {scriptEditor}
+
+    </>}
   </article>
 }
