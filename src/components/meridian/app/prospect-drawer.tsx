@@ -36,6 +36,7 @@ import { ProspectOutcome } from "./prospect-intelligence";
 import { CallWorkspace } from "./call-workspace";
 
 interface Props {
+  sellerOffer?: string;
   prospect: ProspectDto | null;
   onClose: () => void;
   researching: boolean;
@@ -47,7 +48,7 @@ interface Props {
   onPhoneImported?: (phone: string) => void;
 }
 
-export default function ProspectDrawer({ prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged, onPhoneImported }: Props) {
+export default function ProspectDrawer({ sellerOffer, prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged, onPhoneImported }: Props) {
   const brief = useMemo(() => prospect ? readClassicBrief(prospect) : null, [prospect?.briefJson]);
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
@@ -164,7 +165,7 @@ export default function ProspectDrawer({ prospect, onClose, researching, trackin
                 </div>
                 <Button size="sm" variant="outline" disabled={trackingDisabled || researching} onClick={onResearch}>Refresh research</Button>
               </div>
-              <ClassicResearchBrief prospect={prospect} brief={brief} emailEditor={<BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={!trackingDisabled && ["researched", "contacted", "qualified"].includes(prospect.status)} onChanged={onOutreachChanged} />}/>
+              <ClassicResearchBrief prospect={{...prospect,sellerOffer}} brief={brief} emailEditor={<BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={!trackingDisabled && ["researched", "contacted", "qualified"].includes(prospect.status)} onChanged={onOutreachChanged} />}/>
               <CallWorkspace key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />
 
             </div>

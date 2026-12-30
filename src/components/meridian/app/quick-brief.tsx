@@ -1,72 +1,82 @@
 "use client";
 
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CopyButton } from "./ui-bits";
 import { safePublicUrl, hostOf } from "@/lib/prospect-view";
 import { resolveSignal } from "@/lib/brief-script";
+import { callPlan } from "@/lib/call-plan";
 import type { ResearchBrief } from "@/lib/types";
 import type { ProspectDto } from "@/lib/client-api";
 
-export type BriefPerson = Pick<ProspectDto,"id"|"name"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
+export type BriefPerson = Pick<ProspectDto,"id"|"name"|"sellerOffer"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
 
-function shortLine(value: string, limit = 160) {
-  const text = value.replace(/https?:\/\/\S+/g, "").replace(/[*#_`]+/g, "").replace(/\s+/g, " ").trim();
-  const first = text.split(/(?<=[.!?])\s+(?=[A-Z])/)[0];
-  // Keep complete sentences. Cutting a qualification can reverse the meaning.
-  return first.length <= limit ? first : "";
-}
+const topics: Record<string,string> = {
+  whyCallNow:"Reason to call", recentSignal:"Timing", scoreReasoning:"Fit", accountFacts:"Company",
+  callOpeners:"Opener", pitchAngle:"Offer fit", objections:"Objections", questionsToAsk:"Questions",
+  triggerEvents:"Timing", intentHook:"Timing"
+};
 
-export default function QuickBrief({person,brief,children,sources,actions,showScore}:{
-  person: BriefPerson; brief: ResearchBrief; children: ReactNode; sources: ReactNode; actions?: ReactNode; showScore?: boolean;
+export default function QuickBrief({person,brief,children,actions,showScore}:{
+  person: BriefPerson; brief: ResearchBrief; children: ReactNode; actions?: ReactNode; showScore?: boolean;
 }) {
   const signal=resolveSignal(brief,person.recentSignal);
-  const urls=new Set(brief.sources?.map(s=>s.url));
-  const links:string[]=[];
-  function reference(url?:string|null) {
-    const href=safePublicUrl(url);
-    if(!href)return null;
-    if(!links.includes(href))links.push(href);
-    const n=links.indexOf(href)+1;
-    return <a className="qb-ref" href={href} target="_blank" rel="noreferrer" aria-label={"Source "+n+" from "+hostOf(href)} title={hostOf(href) || "Open source"}>[{n}]</a>;
+  const signalUrl=safePublicUrl(signal?.url);
+  const plan=callPlan(person,brief);
+  const sources=new Map((brief.sources??[]).map(s=>[s.url,{title:s.title,date:s.date}]));
+  if(signal && signalUrl && !sources.has(signalUrl))sources.set(signalUrl,{title:signal.headline,date:signal.date});
+  const urls=[...sources.keys()];
+  const citations=brief.claimCitations??{};
+  function links(field:string) {
+    return [...new Set(citations[field]?.flatMap(c=>c.sourceUrls).filter(url=>sources.has(url)))];
   }
-  function citation(field:string) {
-    return brief.claimCitations?.[field]?.flatMap(c=>c.sourceUrls).find(u=>urls.has(u));
+  function refs(field:string) {
+    const list=field==="recentSignal" && signalUrl?[signalUrl]:links(field);
+    return list.map(url=><a key={url} className="qb-ref" href={url} target="_blank" rel="noreferrer" title={hostOf(url)||"Source"}>[{urls.indexOf(url)+1}]</a>);
   }
-  const used=new Set([signal?.headline.toLowerCase()]);
-  function unique(text:string) {
-    const key=text.toLowerCase();
-    if(!text||used.has(key))return false;
-    used.add(key);
-    return true;
-  }
-  const timing=signal&&safePublicUrl(signal.url)?<>{signal.headline} · {signal.date} {reference(signal.url)}</>:null;
-  const fitUrl=citation("scoreReasoning");
-  const fit=fitUrl?shortLine(brief.scoreReasoning):"";
-  const fitLine=unique(fit)?<>{fit} {reference(fitUrl)}</>:null;
-  const facts=brief.accountFacts.map((fact,i)=>({text:shortLine(fact,130),url:citation("accountFacts."+i)}))
-    .filter(f=>f.url&&unique(f.text)).slice(0,2);
-  const company=facts.map(f=><span key={f.text}>{f.text} {reference(f.url)} </span>);
-  const candidate=brief.callOpeners.findIndex((o,i)=>o.text.trim()&&o.text.length<=220&&citation("callOpeners."+i));
-  const question=brief.questionsToAsk?.find(q=>q.trim().endsWith("?")&&q.length<=150);
-  const opener=candidate>=0?brief.callOpeners[candidate].text:question||"What is your team focused on this quarter, and where are you seeing the most friction?";
+  const reason=signal && signalUrl && links("whyCallNow").includes(signalUrl) &&
+    brief.whyCallNow && !brief.whyCallNow.includes(signal.headline) ? brief.whyCallNow : "";
+  const fact=brief.accountFacts.findIndex((f,i)=>f && f.length<=190 && !f.startsWith("Source headline:") &&
+    links("accountFacts."+i).length && !reason.includes(f) && f!==signal?.headline);
+  const angle=brief.generationMode!=="evidence-only" && brief.pitchAngle.trim();
+  const fit=links("scoreReasoning").length && brief.scoreReasoning!==angle ? brief.scoreReasoning : "";
   return <div className="qb">
-    <div className="qb-label">Quick brief {showScore&&<span>Fit {brief.score}/100</span>}</div>
-    {brief.generationMode==="evidence-only"&&<p>Preliminary evidence only. Verify before using.</p>}
-    {(brief.olderResults||brief.usingBackup||!urls.size||brief.constraintCheck?.verified===false)&&
-      <p className="qb-warning">{!urls.size?"No linked research sources. ":brief.olderResults?"Older research. ":brief.usingBackup?"Backup source. ":""}Check fit and timing before outreach.</p>}
-    <div className="qb-row"><strong>Why now</strong><div>{timing?<mark>{timing}</mark>:"No recent signal found."}</div></div>
-    <div className="qb-row"><strong>Fit</strong><div>{fitLine||"Confirm the match before calling."}</div></div>
-    {company.length>0&&<div className="qb-row"><strong>Company</strong><div>{company}</div></div>}
-    <div className="qb-opener"><div><strong>Suggested opener</strong><CopyButton text={opener} label="opener"/></div>
-      <div>{opener} {candidate>=0&&reference(citation("callOpeners."+candidate))}</div></div>
+    <div className="qb-label">Why call{showScore&&<span>Fit {brief.score}/100</span>}</div>
+    {brief.generationMode==="evidence-only"&&<p>Preliminary evidence only. Refresh the brief for tailored call guidance.</p>}
+    {(brief.olderResults||brief.usingBackup||!urls.length||brief.constraintCheck?.verified===false)&&
+      <p className="qb-warning">{!urls.length?"No linked research sources. ":brief.olderResults?"Older research. ":brief.usingBackup?"Backup source. ":""}Check fit and timing before outreach.</p>}
+    <div className="qb-row"><strong>Timing</strong><div>{signal&&signalUrl?<mark>{signal.headline} · {signal.date} {refs("recentSignal")}</mark>:"No recent signal confirmed. Check timing on the call."}</div></div>
+    {reason&&<div className="qb-row"><strong>Why now</strong><div>{reason} {refs("whyCallNow")}</div></div>}
+    {fit?<div className="qb-row"><strong>Fit</strong><div>{fit} {refs("scoreReasoning")}</div></div>:
+      fact>=0&&<div className="qb-row"><strong>Company</strong><div>{brief.accountFacts[fact]} {refs("accountFacts."+fact)}</div></div>}
+    {plan.offer&&<div className="qb-row"><strong>Your offer</strong><div>{plan.offer}</div></div>}
+    <div className="qb-row"><strong>Angle to test</strong><div>{angle?<>{angle} {refs("pitchAngle")}</>:plan.offer?
+      "Check who owns this decision, what they use today and whether they are open to a change.":
+      "Confirm your product or service in the campaign and refresh this brief for a specific pitch."}</div></div>
+    <div className="qb-opener">
+      <div><strong>What to say</strong><CopyButton text={plan.opener+"\n\n"+plan.question} label="talk track"/></div>
+      <div>{plan.opener} {refs("callOpeners."+plan.openerIndex)}</div>
+      <div className="qb-ask"><strong>Then ask </strong>{plan.question} {refs("questionsToAsk."+plan.questionIndex)}</div>
+    </div>
+    <div className="qb-label">Likely objections and replies</div>
+    {plan.replies.map(o=><div key={o.index} className="qb-reply">
+      <strong>“{o.objection}”</strong> {refs("objections."+o.index+".objection")}
+      <div>{o.response} {refs("objections."+o.index+".response")}</div>
+    </div>)}
+    {!plan.replies.length&&<p>No tailored replies saved. Refresh research with your offer in the campaign brief.</p>}
     {actions}
+    <details><summary>Full research</summary><div className="qb-full">{children}</div></details>
     <details>
-      <summary>Full research</summary>
-      <div className="qb-full">{children}</div>
-    </details>
-    <details>
-      <summary>Research sources{urls.size?" ("+urls.size+")":""}</summary>
-      <div className="qb-full">{sources}</div>
+      <summary>Research sources ({urls.length})</summary>
+      {!urls.length&&<p>No links saved. Refresh research to find sources.</p>}
+      {urls.map((url,i)=>{
+        const source=sources.get(url)!;
+        const tags=new Set(Object.keys(citations).filter(k=>links(k).includes(url)).map(k=>topics[k.split(".")[0]]).filter(Boolean));
+        if(url===signalUrl)tags.add("Timing");
+        return <a key={url} className="qb-source" href={url} target="_blank" rel="noreferrer">
+          <span>[{i+1}] {hostOf(url)} {source.date&&" · "+source.date}</span>
+          <strong>{[...tags].join(" · ")||"Background"} ↗</strong>
+        </a>;
+      })}
     </details>
   </div>;
 }

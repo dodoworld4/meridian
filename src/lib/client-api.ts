@@ -31,6 +31,7 @@ export type ProspectPatch = Partial<{
 }>;
 
 export interface ProspectDto {
+  sellerOffer?: string;
   id: string;
   outcome?: (typeof outcomes)[number] | null;
   outcomeReason?: (typeof rejectionReasons)[number] | null;
