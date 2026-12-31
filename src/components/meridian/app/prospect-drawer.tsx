@@ -150,21 +150,6 @@ export default function ProspectDrawer({ sellerOffer, prospect, onClose, researc
             </div>
           ) : (
             <div className="space-y-6">
-              {brief.olderResults ? <p>Using older results.</p> : brief.usingBackup && <p>Using a backup source.</p>}
-              {brief.generationMode === "evidence-only" && (
-                <p role="status" className="rounded-lg border border-goldline bg-goldsoft p-3 text-sm">
-                  Brief pending. Review the saved evidence below. No research credit has been used.
-                </p>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3">
-                <div><p className="text-sm font-medium">Research confidence</p>
-                  <p className="text-xs text-inkmuted">{brief.generationMode === "evidence-only" ? "Low · evidence only" :
-                    !brief.sources?.length ? "Low · no linked sources" :
-                    brief.sources.some(s => s.date && Number.isFinite(Date.parse(s.date)) && Date.now() - Date.parse(s.date) < 90 * 86400000 && Date.parse(s.date) <= Date.now())
-                      ? "Recent source available · review relevance" : "Limited freshness · check sources or refresh"}</p>
-                </div>
-                <Button size="sm" variant="outline" disabled={trackingDisabled || researching} onClick={onResearch}>Refresh research</Button>
-              </div>
               <ClassicResearchBrief prospect={{...prospect,sellerOffer}} brief={brief} emailEditor={<BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={!trackingDisabled && ["researched", "contacted", "qualified"].includes(prospect.status)} onChanged={onOutreachChanged} />}/>
               <CallWorkspace key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />
 

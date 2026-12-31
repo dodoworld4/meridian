@@ -8,7 +8,7 @@ import { callPlan } from "@/lib/call-plan";
 import type { ResearchBrief } from "@/lib/types";
 import type { ProspectDto } from "@/lib/client-api";
 
-export type BriefPerson = Pick<ProspectDto,"id"|"name"|"sellerOffer"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
+export type BriefPerson = Pick<ProspectDto,"id"|"name"|"sellerOffer"|"phone"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
 
 const topics: Record<string,string> = {
   whyCallNow:"Reason to call", recentSignal:"Timing", scoreReasoning:"Fit", accountFacts:"Company",
@@ -20,6 +20,8 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
   person: BriefPerson; brief: ResearchBrief; children: ReactNode; actions?: ReactNode; showScore?: boolean;
 }) {
   const [alternative,setAlternative]=useState(0);
+  const contact=person.targetAccountEvidence?.phone;
+  const phoneSource=contact?.value===person.phone && contact?.verification==="verified" && safePublicUrl(contact.url);
   const signal=resolveSignal(brief,person.recentSignal);
   const signalUrl=safePublicUrl(signal?.url);
   const plan=callPlan(person,brief);
@@ -46,6 +48,10 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
   const lines=[opener,plan.question,plan.meetingAsk];
   return <div className="qb">
     <div className="qb-label">Call playbook{showScore&&<span>Fit {brief.score}/100</span>}</div>
+    {!showScore && person.phone && <div className="mb-2 flex flex-wrap items-center gap-2">
+      <strong>{person.phone}</strong>
+      {phoneSource?<a className="text-xs underline" href={phoneSource} target="_blank" rel="noreferrer">Verified phone</a>:<span className="play-muted text-xs">Unverified phone</span>}
+    </div>}
     {brief.detailStatus==="building"&&<p role="status" className="qb-progress">Call brief ready. Checking fit and preparing details in the background. Confirm the match before outreach.</p>}
     {brief.detailStatus==="unavailable"&&<p role="status" className="qb-warning">Call brief saved. Extended research could not finish. Refresh research to try again.</p>}
 
