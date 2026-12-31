@@ -1,4 +1,5 @@
 "use client";
+import { relevantHeadline } from "@/lib/campaign-intelligence";
 import QuickBrief, {type BriefPerson} from "./quick-brief";
 import type { ReactNode } from "react";
 import { Flame, TrendingUp, PhoneCall, MessageSquareQuote, Zap, Building2, ShieldQuestion, Mail, Linkedin, Clock, ListChecks } from "lucide-react";
@@ -18,11 +19,15 @@ export function readClassicBrief(prospect: BriefPerson): ResearchBrief | null {
   const raw=parseBrief(prospect.briefJson);
   if(!raw || typeof raw!=="object" || Array.isArray(raw))return null;
   const claimCitations=Object.fromEntries(Object.entries(raw.claimCitations ?? {}).map(([field,entries])=>[field,arr(entries).filter(c=>c && typeof c.claim==="string").map(c=>({...c,sourceUrls:arr(c.sourceUrls).map(safePublicUrl).filter((u):u is string=>!!u)}))]));
+  const headline=str(raw.recentSignal?.headline);
+  const unrelated=headline && !relevantHeadline(headline,prospect);
   return {...raw,
+    recentSignal:unrelated?undefined:raw.recentSignal,
+    meetingAsk:str(raw.meetingAsk),playbookOffer:str(raw.playbookOffer),
     score:Number.isFinite(raw.score)?raw.score:prospect.score,
-    scoreReasoning:str(raw.scoreReasoning),whyCallNow:str(raw.whyCallNow),pitchAngle:str(raw.pitchAngle),
+    scoreReasoning:str(raw.scoreReasoning),whyCallNow:unrelated?"":str(raw.whyCallNow),pitchAngle:str(raw.pitchAngle),
     callOpeners:arr(raw.callOpeners).map(v=>({...v,type:str(v?.type),text:str(v?.text)})) as ResearchBrief["callOpeners"],
-    icebreakers:arr(raw.icebreakers).map(str),triggerEvents:arr(raw.triggerEvents).map(str),
+    icebreakers:arr(raw.icebreakers).map(str),triggerEvents:arr(raw.triggerEvents).map(str).map(t=>unrelated && t.includes(headline)?"":t),
     accountFacts:arr(raw.accountFacts).map(str),objections:arr(raw.objections).map(v=>({objection:str(v?.objection),response:str(v?.response)})),
     emailDraft:{subject:str(raw.emailDraft?.subject),body:str(raw.emailDraft?.body)},linkedinDraft:str(raw.linkedinDraft),
     bestTimeToCall:str(raw.bestTimeToCall),nextSteps:arr(raw.nextSteps).map(str),questionsToAsk:arr(raw.questionsToAsk).map(str),
@@ -108,8 +113,8 @@ export default function ClassicResearchBrief({prospect,brief,emailEditor,actions
               {(brief.triggerEvents.length > 0 || !!prospect.recentSignal || !!brief.recentSignal) && (
                 <section>
                   <SectionTitle icon={<Flame className="h-3.5 w-3.5" />} label="TRIGGER EVENTS" />
-                  <ProspectSignal prospect={{recentSignal:prospect.recentSignal ?? brief.recentSignal}} /><ul className="mt-2.5 space-y-1.5">
-                    {brief.triggerEvents.map((t, i) => (
+                  <ProspectSignal prospect={{...prospect,recentSignal:prospect.recentSignal ?? brief.recentSignal}} /><ul className="mt-2.5 space-y-1.5">
+                    {brief.triggerEvents.map((t, i) => t && (
                       <li key={i} className="flex items-start gap-2.5 text-sm text-inkmuted">
                         <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-gold" />
                         {t}{cite("triggerEvents."+i)}

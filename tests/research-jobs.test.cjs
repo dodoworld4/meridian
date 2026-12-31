@@ -445,3 +445,36 @@ test("seller knowledge stays scoped and supplies the meeting goal and approved r
   assert.equal(play.replies[0].response,base.response);
   assert.equal(playbookGuidance(base,"Can we review this?").meetingAsk,"Can we review this?");
 });
+
+test("first calls use saved workflow context without repeating claims or implying prior contact", () => {
+  const {load}=harness();
+  const {callPlan}=load("lib/call-plan");
+  const person={name:"Alex Morgan",company:"Northwind Securities Limited",title:"Head of Learning and Development"};
+  const brief={pitchAngle:"Turn existing policies and manuals into narrated video courses and reduce course authoring time by 80%.",
+    questionsToAsk:["What would you want to improve about your current approach?"],
+    meetingAsk:"Compare your current approach with what we discussed?"};
+  const play=callPlan(person,brief);
+  assert.match(play.opener,/Hi Alex,.*Northwind Securities.*policy.*video/);
+  assert.match(play.question,/policy changes/);
+  assert.match(play.meetingAsk,/policy.*video/);
+  assert.doesNotMatch(play.opener+play.question+play.meetingAsk,/80|current approach|we discussed/);
+  const url="https://example.org/source";
+  const approvedReply={objection:"No time",response:"Could we start with one module?"};
+  const saved=callPlan({...person,callContext:{goal:"review a module",minutes:20,approvedReply}},
+    {...brief,sources:[{url}],callOpeners:[{text:"Your training library just launched."}],
+      claimCitations:{"callOpeners.0":[{sourceUrls:[url]}]}});
+  assert.equal(saved.opener,"Your training library just launched.");
+  assert.match(saved.meetingAsk,/20 minutes next week to review a module/);
+  assert.equal(saved.replies[0].response,approvedReply.response);
+});
+
+test("a passing company mention in a snippet does not establish a timing signal", () => {
+  const {load}=harness();
+  const {resolveSignal}=load("lib/brief-script");
+  const person={name:"Alex Morgan",company:"Northwind Securities Limited"};
+  const signal={kind:"hiring",headline:"Healthcare group announces hiring",snippet:"Northwind Securities",url:"https://example.org/jobs",date:new Date().toISOString().slice(0,10)};
+  assert.equal(resolveSignal(null,signal,person),null);
+  for(const headline of ["Northwind Securities is hiring","Alex Morgan leads hiring"]) {
+    assert.equal(resolveSignal(null,{...signal,headline},person)?.headline,headline);
+  }
+});

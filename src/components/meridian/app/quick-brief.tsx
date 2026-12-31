@@ -8,7 +8,7 @@ import { callPlan } from "@/lib/call-plan";
 import type { ResearchBrief } from "@/lib/types";
 import type { ProspectDto } from "@/lib/client-api";
 
-export type BriefPerson = Pick<ProspectDto,"id"|"name"|"sellerOffer"|"phone"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
+export type BriefPerson = Pick<ProspectDto,"id"|"name"|"title"|"company"|"callContext"|"sellerOffer"|"phone"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
 
 const topics: Record<string,string> = {
   whyCallNow:"Reason to call", recentSignal:"Timing", scoreReasoning:"Fit", accountFacts:"Company",
@@ -22,7 +22,7 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
   const [alternative,setAlternative]=useState(0);
   const contact=person.targetAccountEvidence?.phone;
   const phoneSource=contact?.value===person.phone && contact?.verification==="verified" && safePublicUrl(contact.url);
-  const signal=resolveSignal(brief,person.recentSignal);
+  const signal=resolveSignal(brief,person.recentSignal,person);
   const signalUrl=safePublicUrl(signal?.url);
   const plan=callPlan(person,brief);
   const sources=new Map((brief.sources??[]).map(s=>[s.url,{title:s.title,date:s.date}]));
@@ -40,9 +40,9 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
     brief.whyCallNow && !brief.whyCallNow.includes(signal.headline) ? brief.whyCallNow : "";
   const fact=brief.accountFacts.findIndex((f,i)=>f && f.length<=190 && !f.startsWith("Source headline:") &&
     links("accountFacts."+i).length && !reason.includes(f) && f!==signal?.headline);
-  const angle=brief.generationMode!=="evidence-only" && brief.pitchAngle.trim();
+  const angle=brief.generationMode!=="evidence-only" && brief.pitchAngle.length<=260 && brief.pitchAngle.trim();
   const fit=links("scoreReasoning").length && brief.scoreReasoning!==angle ? brief.scoreReasoning : "";
-  const openers=brief.callOpeners.map((o,i)=>({...o,index:i})).filter(o=>o.text.trim() && links("callOpeners."+o.index).length);
+  const openers=plan.openers;
   const active=openers[alternative]??openers[0];
   const opener=active?.text??plan.opener;
   const lines=[opener,plan.question,plan.meetingAsk];
@@ -70,7 +70,7 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
     <div className="play-grid">
       <div className="play-script">
         <div className="play-head"><strong>What to say</strong><CopyButton text={lines.join("\n\n")} label="talk track"/></div>
-        {["Open the call","Ask and listen","Ask for a meeting"].map((label,i)=>
+        {["Open the call","Ask and listen","If there’s interest, propose a meeting"].map((label,i)=>
           <div key={label} className="play-line">
             <span aria-hidden="true">{i+1}</span>
             <div>

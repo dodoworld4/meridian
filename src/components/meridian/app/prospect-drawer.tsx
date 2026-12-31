@@ -150,7 +150,7 @@ export default function ProspectDrawer({ sellerOffer, prospect, onClose, researc
             </div>
           ) : (
             <div className="space-y-6">
-              <ClassicResearchBrief prospect={{...prospect,sellerOffer}} brief={brief} emailEditor={<BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={!trackingDisabled && ["researched", "contacted", "qualified"].includes(prospect.status)} onChanged={onOutreachChanged} />}/>
+              <ClassicResearchBrief prospect={{...prospect,sellerOffer:prospect.sellerOffer||sellerOffer}} brief={brief} emailEditor={<BriefEmailEditor key={prospect.id} campaignId={prospect.campaignId} prospectId={prospect.id} suggestion={brief.emailDraft} canGenerate={!trackingDisabled && ["researched", "contacted", "qualified"].includes(prospect.status)} onChanged={onOutreachChanged} />}/>
               <CallWorkspace key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />
 
             </div>

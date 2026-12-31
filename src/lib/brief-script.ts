@@ -1,5 +1,5 @@
 import type { LeadSignal } from "@/lib/campaign-intelligence";
-import { recentLeadSignal } from "@/lib/campaign-intelligence";
+import { recentLeadSignal, relevantHeadline } from "@/lib/campaign-intelligence";
 import type { ResearchBrief } from "@/lib/types";
 
 /* Deterministic call-script assembly for the research brief.
@@ -38,8 +38,10 @@ export function hasAssessment(value: string | undefined | null): boolean {
 }
 
 /** Validated signal younger than 120 days, from the prospect row or the brief. */
-export function resolveSignal(brief: ResearchBrief | null, recentSignal: unknown): LeadSignal | null {
-  return recentLeadSignal(recentSignal) ?? recentLeadSignal(brief?.recentSignal) ?? null;
+export function resolveSignal(brief: ResearchBrief | null, recentSignal: unknown, person?: {name:string;company:string|null}): LeadSignal | null {
+  return [recentLeadSignal(recentSignal),recentLeadSignal(brief?.recentSignal)].find(
+    signal=>signal && (!person || relevantHeadline(signal.headline,person))
+  ) ?? null;
 }
 
 export function formatDay(iso: string): string {

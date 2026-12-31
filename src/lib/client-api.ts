@@ -35,6 +35,7 @@ export type ProspectPatch = Partial<{
 
 export interface ProspectDto {
   callPreview?: string;
+  callContext?: {goal?:string;minutes?:number;question?:string;approvedReply?:{objection:string;response:string}};
   sellerOffer?: string;
   id: string;
   outcome?: (typeof outcomes)[number] | null;
@@ -68,6 +69,8 @@ export interface ProspectDto {
 }
 
 export interface CampaignDto {
+  callContext?: ProspectDto["callContext"];
+  sellerOffer?: string;
   buyerIcp?: BuyerIcp | null;
   previewEvidenceJson?: string | null;
   isSample?: boolean;

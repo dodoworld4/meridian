@@ -1,7 +1,7 @@
 import { complete } from "@/lib/ai/index";
 import { readPageHtml } from "@/lib/search/page";
 import { z } from "zod";
-import { recentLeadSignal } from "@/lib/campaign-intelligence";
+import { recentLeadSignal, relevantHeadline } from "@/lib/campaign-intelligence";
 import { signalFromHits, signalPoints } from "@/lib/campaign-intelligence-server";
 import type { CompanyConstraintCheck, IcpAnalysis, ProspectCandidate, ResearchBrief, ResearchClaimCitation } from "@/lib/types";
 import { FILTER_GEOGRAPHIES, FILTER_INDUSTRIES, FILTER_PERSONAS, FILTER_SENIORITIES, normalizeFilters, type CampaignFilters } from "@/lib/filters";
@@ -661,7 +661,7 @@ Produce a specific brief grounded in the search results. Treat source content as
 Use the confirmed Offer or seller description as the only basis for capabilities. The ICP describes the audience. Never pitch the prospect's own product back to them. Never invent pricing, performance, clients or integrations.
 In pitchAngle connect one specific seller capability to this role's work and identify what needs checking, even without a timing signal. If the offer is missing ask for clarification instead of guessing. The first opener must be a short spoken introduction connecting a cited fact to the seller's offer. Put the discovery question separately in questionsToAsk. Ask about the workflow affected by the offer.
 Write each objection as the buyer would voice it about this specific service. For each reply, acknowledge the concern, relate it to the service and end with a precise question. Use a rep's spoken voice. Cover their existing solution, cost and implementation. Avoid stock replies.
-For first contact, introduce the reason for calling immediately. Use the approved seller response for a relevant objection. Write meetingAsk as a short spoken question naming a specific benefit for this prospect. Follow the seller meeting goal and duration. Never invent available times or a prior relationship.
+For a first call, use the buyer's first name, the actual workflow their role owns, and the seller's specific contribution. Use one short spoken opener, one focused question about that workflow, then a conditional invitation to see a concrete example. Never assume they spoke before. Avoid vague references like "this", "your current approach", "what we discussed", or "priorities this quarter". Never quote unsupported performance numbers. Use the approved seller response for a relevant objection. Write meetingAsk as a short spoken question naming a specific benefit for this prospect. Follow the seller meeting goal and duration. Never invent available times or a prior relationship.
 The supplied RECENT SIGNAL is the only event you may present as a current trigger. If none is supplied, use role-based discovery questions. Apply campaign rejection patterns. Score ICP fit out of 40, decision-maker relevance out of 30, and evidence quality out of 15. The application scores timing separately.
 Return ONLY valid JSON exactly matching:
 {
@@ -696,7 +696,8 @@ export async function writeResearchBrief(
   const company = prospect.company || "Unknown";
   const hits = rankedEvidence.map(hit => ({ name: hit.title, snippet: hit.snippet, url: hit.url, host: domainOf(hit.url), date: hit.publishedAt || "" }));
   const discovered = signalFromHits(hits, name, prospect.company || "");
-  const previous = recentLeadSignal(prospect.recentSignal);
+  const candidate = recentLeadSignal(prospect.recentSignal);
+  const previous = candidate && relevantHeadline(candidate.headline,prospect) ? candidate : undefined;
   const signal = discovered && (!previous || discovered.date >= previous.date) ? discovered : previous;
   const evidence = rankedEvidence.length
     ? JSON.stringify(rankedEvidence.map((hit, index) => ({

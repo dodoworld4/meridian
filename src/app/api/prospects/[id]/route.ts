@@ -1,3 +1,4 @@
+import { callContext } from "@/lib/seller-knowledge-server";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
@@ -5,7 +6,7 @@ import { prospectUpdateSchema, parseBody } from "@/lib/validation";
 import { guard } from "@/lib/rate-limit";
 import { logAudit, logActivity, AUDIT } from "@/lib/audit";
 import { accountForUser } from "@/lib/account";
-import { confirmedBuyer, outcomeLabels } from "@/lib/campaign-intelligence";
+import { outcomeLabels } from "@/lib/campaign-intelligence";
 import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     take: 30,
     select: { id: true, type: true, message: true, createdAt: true },
   });
-  return NextResponse.json({ prospect: {...prospect, sellerOffer: confirmedBuyer(prospect.campaign.buyerIcp)?.productSummary}, activity, canEdit: membership.role === "ADMIN" || prospect.ownerId === user.id });
+  return NextResponse.json({ prospect: {...prospect, ...await callContext(prospect.campaign)}, activity, canEdit: membership.role === "ADMIN" || prospect.ownerId === user.id });
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
