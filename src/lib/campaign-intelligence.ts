@@ -106,3 +106,16 @@ export function recentLeadSignal(value: unknown, now = Date.now()) {
   const age = signal ? (now - Date.parse(signal.date)) / 86400000 : Infinity;
   return age >= 0 && age < 120 ? signal : undefined;
 }
+
+export function companyLabel(company?:string|null) {
+  return (company || "").trim().replace(/(?:[,\s]+(?:private|pvt|limited|ltd|incorporated|inc|llc|plc|corp|corporation)\.?)+$/i,"").trim();
+}
+
+export function relevantHeadline(headline:string, person:{name?:string|null;company?:string|null}) {
+  const normalize=(value:string)=>value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const text=" "+normalize(headline)+" ";
+  const account=normalize(companyLabel(person.company));
+  const name=normalize(person.name||"");
+  return !!((account.length>=2 && text.includes(" "+account+" ")) ||
+    (name.includes(" ") && text.includes(" "+name+" ")));
+}

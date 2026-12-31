@@ -1,4 +1,4 @@
-import { confirmedBuyer } from "@/lib/campaign-intelligence";
+import { callContext } from "@/lib/seller-knowledge-server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -29,11 +29,11 @@ export async function GET(req: NextRequest) {
   const headers = { "Cache-Control": "private, no-store" };
   if (id) {
     const record = await db.prospect.findFirst({ where: { ...where, id }, select: {
-      callScript: { select: {body:true,version:true} }, campaign: {select:{name:true,buyerIcp:true}},
+      callScript: { select: {body:true,version:true} }, campaign: {select:{id:true,accountId:true,name:true,buyerIcp:true,icpJson:true}},
       phone:true,email:true,targetAccountEvidence:true,briefJson:true,recentSignal:true,sourceUrl:true
     }});
     if (!record) return NextResponse.json({error:"Unavailable"}, {status:404});
-    return NextResponse.json({...record, campaign:{name:record.campaign.name}, sellerOffer:confirmedBuyer(record.campaign.buyerIcp)?.productSummary},{headers});
+    return NextResponse.json({...record, campaign:{name:record.campaign.name}, ...await callContext(record.campaign)},{headers});
   }
   const prospects = await db.prospect.findMany({
     where: { ...where, AND: [...where.AND, {OR:[
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   const rows = prospects.flatMap(({briefJson,recentSignal,...p})=>{
     const brief = parseBrief(briefJson);
     if (!p.followUpAt && (!brief || typeof brief !== "object")) return [];
-    const signal = resolveSignal(brief,recentSignal);
+    const signal = resolveSignal(brief,recentSignal,p);
     return [{...p,signal,rank:p.followUpAt?0:signal?1:2}];
   }).sort((a,b)=>a.rank-b.rank || Number(a.followUpAt)-Number(b.followUpAt));
   const sample = await db.campaign.count({where:{accountId:where.campaign.accountId,isSample:true}});

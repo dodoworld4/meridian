@@ -7,7 +7,7 @@ import { complete } from "@/lib/ai/index";
 import { ProviderError, providerRequest } from "@/lib/reliability";
 import { websiteProfileFromText } from "@/lib/website-profile";
 import {
-  buyerFields, buyerIcpSchema, emptyBuyer, confirmedBuyer, recentLeadSignal, sourceLink,
+  relevantHeadline, buyerFields, buyerIcpSchema, emptyBuyer, confirmedBuyer, recentLeadSignal, sourceLink,
   type BuyerInput, type LeadSignal, type TargetCandidate,
 } from "@/lib/campaign-intelligence";
 
@@ -230,9 +230,9 @@ export function signalFromHits(hits: SearchHit[], name: string, company: string)
   return hits.flatMap((hit) => {
     const date = hit.date.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
     if (!date || !sourceLink.safeParse(hit.url).success || !hit.name.trim() || !publicWebsite(hit.url)) return [];
-    if (company ? !containsFacts(hit.name, company) && !containsFacts(hit.snippet, company) : !containsFacts(hit.name, name)) return [];
+    if (!relevantHeadline(hit.name,{name,company})) return [];
     const kind = kinds.find(([, pattern]) => pattern.test(hit.name))?.[0];
-    if (!kind && !containsFacts(hit.name, company || name)) return [];
+
     const signal = recentLeadSignal({ headline: hit.name.trim().slice(0, 220), url: hit.url, date, kind: kind || "public update" });
     return signal ? [signal] : [];
   }).sort((a, b) => b.date.localeCompare(a.date))[0];

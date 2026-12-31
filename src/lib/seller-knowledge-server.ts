@@ -1,4 +1,5 @@
 import "server-only";
+import { confirmedBuyer } from "./campaign-intelligence";
 import { db } from "@/lib/db";
 import { sellerSchema, type SellerProfile } from "./seller-knowledge";
 
@@ -22,4 +23,18 @@ export async function loadSeller(accountId:string, campaignId?:string) {
   }
   const override=campaignId ? read(key) : null;
   return {profile:override ?? read(base), overridden:!!override};
+}
+
+export async function callContext(campaign:{accountId:string|null;id:string;buyerIcp:unknown;icpJson:string|null}) {
+  const seller=campaign.accountId ? (await loadSeller(campaign.accountId,campaign.id)).profile : null;
+  let analysis;
+  try { analysis=JSON.parse(campaign.icpJson||"null"); } catch { analysis=null; }
+  const offer=seller?.offer || confirmedBuyer(campaign.buyerIcp)?.productSummary || analysis?.productSummary;
+  const question=analysis?.discoveryQuestions?.[0];
+  return {
+    sellerOffer:typeof offer==="string"?offer.slice(0,350):undefined,
+    callContext:{goal:seller?.goal,minutes:seller?.minutes,
+      approvedReply:seller?.objection && seller.response ? {objection:seller.objection,response:seller.response}:undefined,
+      question:typeof question==="string"&&question.endsWith("?")&&question.length<180?question:undefined},
+  };
 }

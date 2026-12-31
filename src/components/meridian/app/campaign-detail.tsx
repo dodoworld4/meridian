@@ -725,8 +725,8 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
       />
 
       {/* Prospect brief drawer */}
-      <ProspectDrawer sellerOffer={campaign.buyerIcp?.productSummary}
-        prospect={drawerProspect && {...drawerProspect, callPreview: previews.get(drawerProspect.id)}}
+      <ProspectDrawer sellerOffer={campaign.sellerOffer||campaign.buyerIcp?.productSummary}
+        prospect={drawerProspect && {...drawerProspect, callContext:campaign.callContext, callPreview: previews.get(drawerProspect.id)}}
         onClose={() => setDrawerId(null)}
         researching={singleResearch?.id === drawerProspect?.id && Boolean(singleResearch)}
         trackingDisabled={researching || Boolean(singleResearch)}

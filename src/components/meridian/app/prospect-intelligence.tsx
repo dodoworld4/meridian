@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { outcomeLabels, outcomes, recentLeadSignal, rejectionReasons } from "@/lib/campaign-intelligence";
+import { outcomeLabels, outcomes, relevantHeadline, recentLeadSignal, rejectionReasons } from "@/lib/campaign-intelligence";
 import { hostOf, safePublicUrl, type LedgerItem } from "@/lib/prospect-view";
 import type { ProspectDto, ProspectPatch } from "@/lib/client-api";
 import { SourceLedgerRow } from "./source-ledger";
 
-export function ProspectSignal({ prospect, dense = false }: { prospect: Pick<ProspectDto, "recentSignal">; dense?: boolean }) {
+export function ProspectSignal({ prospect, dense = false }: { prospect: Pick<ProspectDto, "recentSignal"|"name"|"company">; dense?: boolean }) {
   const signal = recentLeadSignal(prospect.recentSignal);
-  if (!signal) return null;
+  if (!signal || !relevantHeadline(signal.headline,prospect)) return null;
   const href = safePublicUrl(signal.url) ?? undefined;
   const item: LedgerItem = {
     id: "signal",

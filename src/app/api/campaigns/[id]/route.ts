@@ -1,3 +1,4 @@
+import { callContext } from "@/lib/seller-knowledge-server";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
@@ -28,12 +29,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const { campaign, error } = await getOwnedCampaign(req, id);
   if (error) return error;
-  const prospects = await db.prospect.findMany({
+  const [guidance,prospects]=await Promise.all([callContext(campaign), db.prospect.findMany({
     where: { campaignId: id },
     orderBy: [{ score: "desc" }, { createdAt: "asc" }],
-  });
+  })]);
   return NextResponse.json({
-    campaign: { ...campaign, filters: parseFiltersJson(campaign.filtersJson) },
+    campaign: { ...campaign, ...guidance, filters: parseFiltersJson(campaign.filtersJson) },
     prospects,
   });
 }

@@ -11,7 +11,7 @@ import type {LeadSignal} from "@/lib/campaign-intelligence";
 import ResearchHandoffCard from "./research-handoff-card";
 
 type Row=Pick<ProspectDto,"id"|"name"|"title"|"company"|"score"|"followUpAt">&{campaign:{isSample:boolean};rank:number;signal:LeadSignal|null};
-type Detail=Pick<ProspectDto,"sellerOffer"|"phone"|"email"|"targetAccountEvidence"|"briefJson"|"recentSignal"|"sourceUrl">&{campaign:{name:string};callScript:{body:string;version:number}|null};
+type Detail=Pick<ProspectDto,"callContext"|"sellerOffer"|"phone"|"email"|"targetAccountEvidence"|"briefJson"|"recentSignal"|"sourceUrl">&{campaign:{name:string};callScript:{body:string;version:number}|null};
 const endpoint="/api/prospects/today";
 const labels=["Callbacks due","Recent signals","Strong fit"];
 const icons=[Clock3,Radio,Target];
@@ -110,7 +110,7 @@ function Brief({row,user,draft,edit,open}:{row:Row;user:UserDto;draft?:string;ed
   if(error)return <div role="alert">Brief unavailable. <button onClick={()=>{setError(false);setRetry(n=>n+1)}}>Retry</button></div>;
   if(!data)return <p role="status">Opening {row.name}’s brief…</p>;
   const person={...row,...data};
-  const b=readClassicBrief(person),signal=resolveSignal(b,data.recentSignal);
+  const b=readClassicBrief(person),signal=resolveSignal(b,data.recentSignal,person);
   const script=buildCallScript({...row,email:data.email,signal,brief:b});
   const intro="Hi "+row.name.split(" ")[0]+", this is "+(user.name||"[your name]")+(user.company?" from "+user.company:"")+". Do you have a minute?";
   const plan=b?callPlan(person,b):null;
