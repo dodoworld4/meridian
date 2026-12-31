@@ -16,10 +16,19 @@ const topics: Record<string,string> = {
   triggerEvents:"Timing", intentHook:"Timing"
 };
 
+const responses = [
+  ["friction","There’s a problem"],
+  ["covered","Already handled"],
+  ["referral","Someone else owns it"],
+] as const;
+type ResponseKey = typeof responses[number][0];
+
 export default function QuickBrief({person,brief,children,actions,showScore}:{
   person: BriefPerson; brief: ResearchBrief; children: ReactNode; actions?: ReactNode; showScore?: boolean;
 }) {
   const [alternative,setAlternative]=useState(0);
+  const [answer,setAnswer]=useState<{id:string;key:ResponseKey} | null>(null);
+  const selected=answer?.id===person.id ? answer.key : null;
   const contact=person.targetAccountEvidence?.phone;
   const phoneSource=contact?.value===person.phone && contact?.verification==="verified" && safePublicUrl(contact.url);
   const signal=resolveSignal(brief,person.recentSignal,person);
@@ -45,7 +54,12 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
   const openers=plan.openers;
   const active=openers[alternative]??openers[0];
   const opener=active?.text??plan.opener;
-  const lines=[opener,plan.question,plan.meetingAsk];
+  const followUp=selected && plan.followUps[selected];
+  const propose=!selected || selected==="friction";
+  const lines=[opener,plan.question,...(followUp?[followUp]:[]),...(propose?[plan.meetingAsk]:[])];
+  const fields=["callOpeners."+(active?.index??plan.openerIndex),"questionsToAsk."+plan.questionIndex,
+    ...(followUp?["followUps."+selected]:[]),"meetingAsk"];
+  const labels=["Open the call","Ask and listen",...(followUp?["Follow their answer"]:[]),"If interested, propose a meeting"];
   return <div className="qb">
     <div className="qb-label">Call playbook{showScore&&<span>Fit {brief.score}/100</span>}</div>
     {!showScore && person.phone && <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -70,14 +84,20 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
     <div className="play-grid">
       <div className="play-script">
         <div className="play-head"><strong>What to say</strong><CopyButton text={lines.join("\n\n")} label="talk track"/></div>
-        {["Open the call","Ask and listen","If there’s interest, propose a meeting"].map((label,i)=>
-          <div key={label} className="play-line">
+        {lines.map((line,i)=>
+          <div key={labels[i]} className="play-line">
             <span aria-hidden="true">{i+1}</span>
             <div>
-              <div className="play-step">{label}
+              <div className="play-step">{labels[i]}
                 {!i&&openers.length>1&&<button type="button" onClick={()=>setAlternative((alternative+1)%openers.length)}>Try another opener</button>}
               </div>
-              {lines[i]} {refs(["callOpeners."+(active?.index??plan.openerIndex),"questionsToAsk."+plan.questionIndex,"meetingAsk"][i])}
+              {line} {refs(fields[i])}
+              {i===1&&<div className="play-answers" role="group" aria-label="How did they respond?">
+                <span>How did they respond?</span>
+                {responses.map(([key,label])=><button type="button" key={key} aria-pressed={selected===key}
+                  onClick={()=>setAnswer(selected===key?null:{id:person.id,key})}>{label}</button>)}
+                {selected&&<button type="button" onClick={()=>setAnswer(null)}>Reset</button>}
+              </div>}
             </div>
           </div>)}
       </div>

@@ -396,6 +396,7 @@ test("a sourced call is published before details, stays consistent, and survives
   const evidence = [{ title: "Example Co offices", url: "https://example.org/news",
     snippet: "Example Co has offices in Pune.", publishedAt: null, providers: ["exa"] }];
   const call = { score: 68, scoreReasoning: "Finance leader", urgency: "low",
+    followUps:{friction:"Which invoice misses the cutoff?",covered:"Book a meeting?",referral:"Who owns billing? [S3]"},
     pitchAngle: "Explore billing work across offices.", questionsToAsk: ["Who tracks invoices?"],
     objections: [{ objection: "We use an ERP.", response: "How do you manage exceptions?" }],
     callOpeners: [{type:"direct",text:"I saw the Pune office. [S1] Can I ask about billing?"}] };
@@ -417,6 +418,8 @@ test("a sourced call is published before details, stays consistent, and survives
           accountFacts: ["Offices in Pune. [S1]", "Unknown fact. [S99]"]});
       }, async value => { preview = value; });
     assert.equal(result.detailStatus, fail ? "unavailable" : undefined);
+    assert.deepEqual(JSON.parse(JSON.stringify(preview.followUps)),{friction:"Which invoice misses the cutoff?"});
+    assert.deepEqual(result.followUps,preview.followUps);
     assert.deepEqual(result.callOpeners, preview.callOpeners);
     assert.equal(result.score, preview.score);
     assert.equal(result.pitchAngle, call.pitchAngle);
@@ -477,4 +480,24 @@ test("a passing company mention in a snippet does not establish a timing signal"
   for(const headline of ["Northwind Securities is hiring","Alex Morgan leads hiring"]) {
     assert.equal(resolveSignal(null,{...signal,headline},person)?.headline,headline);
   }
+});
+
+test("discovery and follow-ups reflect the role, seller and buyer response",()=>{
+  const {load}=harness();
+  const {callPlan}=load("lib/call-plan");
+  const lead={name:"Jo",company:"Example",title:"Director of Learning",sellerOffer:"Turn policies into video courses"};
+  const brief={questionsToAsk:["How are you handling it today?","What is your biggest priority this quarter?"]};
+  const director=callPlan(lead,brief);
+  assert.match(director.question,/signs off/);
+  assert.match(director.followUps.covered,/last-minute change/);
+  assert.match(director.followUps.referral,/policy training at Example/);
+  assert.match(callPlan({...lead,title:"Compliance officer"},brief).question,/version/);
+  const finance=callPlan({...lead,title:"CFO",sellerOffer:"Employee benefits"},brief);
+  assert.match(finance.question,/premium invoice/);
+  assert.match(finance.followUps.friction,/coverage/);
+  const specific=callPlan({...lead,sellerOffer:"Manage supplier invoices"},{
+    questionsToAsk:["How do you spend your week?","Who checks supplier invoices?"],
+    followUps:{friction:"Which invoice missed the cutoff?"}});
+  assert.equal(specific.questionIndex,1);
+  assert.equal(specific.followUps.friction,"Which invoice missed the cutoff?");
 });

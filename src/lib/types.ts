@@ -59,6 +59,7 @@ export interface CompanyConstraintCheck {
 
 export interface ResearchBrief {
   meetingAsk?: string;
+  followUps?: { friction?: string; covered?: string; referral?: string };
   playbookOffer?: string;
   approvedReply?: {objection:string;response:string};
   detailStatus?: "building" | "unavailable";

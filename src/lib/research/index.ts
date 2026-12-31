@@ -25,7 +25,7 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
   const { id, name, title, company, location, industry, companySize, website, icp } = prospect;
   const sellerContext = options.sellerContext || "";
   const inputKey = createHash("sha256").update(JSON.stringify([
-    4, name, title, company, location, industry, companySize, website, icp, prospect.recentSignal, sellerContext, enabled,
+    5, name, title, company, location, industry, companySize, website, icp, prospect.recentSignal, sellerContext, enabled,
   ])).digest("hex");
 
   if (id && !options.force) {

@@ -633,3 +633,8 @@
 .seller-import label {flex:1 1 210px}
 .seller-editor p[role=alert] {color:#b42318}
 .seller-editor p[role=status] {color:#166534}
+.qb .play-answers {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:13px}
+.qb .play-answers span {flex-basis:100%;font-weight:600;color:#5c6372}
+.qb .play-answers button {background:#fff;color:#263654;border:1px solid #ccd4e1;border-radius:6px;padding:6px 9px;cursor:pointer;min-height:34px}
+.qb .play-answers button:hover,.qb .play-answers button[aria-pressed=true] {border-color:#2647d9;color:#183abf;background:#edf1ff}
+@media(pointer:coarse){.qb .play-answers button{min-height:44px}}
