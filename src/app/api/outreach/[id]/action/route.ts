@@ -1,3 +1,6 @@
+import { loadSeller } from "@/lib/seller-knowledge-server";
+import { sellerPrompt } from "@/lib/seller-knowledge";
+import { accountForUser } from "@/lib/account";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
@@ -34,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const outreach = await db.outreach.findUnique({
     where: { id },
     include: {
-      campaign: { select: { id: true, name: true, userId: true, brief: true } },
+      campaign: { select: { id: true, name: true, userId: true, accountId: true, brief: true } },
       prospect: { select: { id: true, name: true, company: true } },
     },
   });
@@ -42,6 +45,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Outreach not found." }, { status: 404 });
   }
 
+  const member = await accountForUser(user.id);
+  if(!member || member.account.id!==outreach.campaign.accountId) return NextResponse.json({error:"Outreach unavailable."},{status:404});
   const parsed = await parseBody(req, outreachActionSchema);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
@@ -65,7 +70,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         firstName: outreach.prospect.name.split(" ")[0] || outreach.prospect.name,
         company: outreach.prospect.company,
         slots,
-        sellerContext: outreach.campaign.brief,
+        sellerContext: sellerPrompt((await loadSeller(member.account.id, outreach.campaign.id)).profile,outreach.campaign.brief),
       });
       const followUp = await db.outreach.create({
         data: {

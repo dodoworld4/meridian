@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CopyButton } from "./ui-bits";
 import { safePublicUrl, hostOf } from "@/lib/prospect-view";
 import { resolveSignal } from "@/lib/brief-script";
@@ -8,7 +8,7 @@ import { callPlan } from "@/lib/call-plan";
 import type { ResearchBrief } from "@/lib/types";
 import type { ProspectDto } from "@/lib/client-api";
 
-export type BriefPerson = Pick<ProspectDto,"id"|"name"|"sellerOffer"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
+export type BriefPerson = Pick<ProspectDto,"id"|"name"|"sellerOffer"|"phone"|"score"|"email"|"briefJson"|"recentSignal"|"targetAccountEvidence"|"evidence">;
 
 const topics: Record<string,string> = {
   whyCallNow:"Reason to call", recentSignal:"Timing", scoreReasoning:"Fit", accountFacts:"Company",
@@ -19,6 +19,9 @@ const topics: Record<string,string> = {
 export default function QuickBrief({person,brief,children,actions,showScore}:{
   person: BriefPerson; brief: ResearchBrief; children: ReactNode; actions?: ReactNode; showScore?: boolean;
 }) {
+  const [alternative,setAlternative]=useState(0);
+  const contact=person.targetAccountEvidence?.phone;
+  const phoneSource=contact?.value===person.phone && contact?.verification==="verified" && safePublicUrl(contact.url);
   const signal=resolveSignal(brief,person.recentSignal);
   const signalUrl=safePublicUrl(signal?.url);
   const plan=callPlan(person,brief);
@@ -39,32 +42,56 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
     links("accountFacts."+i).length && !reason.includes(f) && f!==signal?.headline);
   const angle=brief.generationMode!=="evidence-only" && brief.pitchAngle.trim();
   const fit=links("scoreReasoning").length && brief.scoreReasoning!==angle ? brief.scoreReasoning : "";
+  const openers=brief.callOpeners.map((o,i)=>({...o,index:i})).filter(o=>o.text.trim() && links("callOpeners."+o.index).length);
+  const active=openers[alternative]??openers[0];
+  const opener=active?.text??plan.opener;
+  const lines=[opener,plan.question,plan.meetingAsk];
   return <div className="qb">
+    <div className="qb-label">Call playbook{showScore&&<span>Fit {brief.score}/100</span>}</div>
+    {!showScore && person.phone && <div className="mb-2 flex flex-wrap items-center gap-2">
+      <strong>{person.phone}</strong>
+      {phoneSource?<a className="text-xs underline" href={phoneSource} target="_blank" rel="noreferrer">Verified phone</a>:<span className="play-muted text-xs">Unverified phone</span>}
+    </div>}
     {brief.detailStatus==="building"&&<p role="status" className="qb-progress">Call brief ready. Checking fit and preparing details in the background. Confirm the match before outreach.</p>}
     {brief.detailStatus==="unavailable"&&<p role="status" className="qb-warning">Call brief saved. Extended research could not finish. Refresh research to try again.</p>}
-    <div className="qb-label">Why call{showScore&&<span>Fit {brief.score}/100</span>}</div>
+
     {brief.generationMode==="evidence-only"&&<p>Preliminary evidence only. Refresh the brief for tailored call guidance.</p>}
     {(brief.olderResults||brief.usingBackup||!urls.length||brief.constraintCheck?.verified===false)&&
       <p className="qb-warning">{!urls.length?"No linked research sources. ":brief.olderResults?"Older research. ":brief.usingBackup?"Backup source. ":""}Check fit and timing before outreach.</p>}
-    <div className="qb-row"><strong>Timing</strong><div>{signal&&signalUrl?<mark>{signal.headline} · {signal.date} {refs("recentSignal")}</mark>:"No recent signal confirmed. Check timing on the call."}</div></div>
-    {reason&&<div className="qb-row"><strong>Why now</strong><div>{reason} {refs("whyCallNow")}</div></div>}
-    {fit?<div className="qb-row"><strong>Fit</strong><div>{fit} {refs("scoreReasoning")}</div></div>:
-      fact>=0&&<div className="qb-row"><strong>Company</strong><div>{brief.accountFacts[fact]} {refs("accountFacts."+fact)}</div></div>}
-    {plan.offer&&<div className="qb-row"><strong>Your offer</strong><div>{plan.offer}</div></div>}
-    <div className="qb-row"><strong>Angle to test</strong><div>{angle?<>{angle} {refs("pitchAngle")}</>:plan.offer?
-      "Check who owns this decision, what they use today and whether they are open to a change.":
-      "Confirm your product or service in the campaign and refresh this brief for a specific pitch."}</div></div>
-    <div className="qb-opener">
-      <div><strong>What to say</strong><CopyButton text={plan.opener+"\n\n"+plan.question} label="talk track"/></div>
-      <div>{plan.opener} {refs("callOpeners."+plan.openerIndex)}</div>
-      <div className="qb-ask"><strong>Then ask </strong>{plan.question} {refs("questionsToAsk."+plan.questionIndex)}</div>
+    <div className="play-why">
+      <strong>Why call</strong>
+      {signal && signalUrl ? <div><mark>{signal.headline} · {signal.date} {refs("recentSignal")}</mark></div> :
+        <div className="play-muted">No recent signal confirmed. Check timing on the call.</div>}
+      {reason ? <div>{reason} {refs("whyCallNow")}</div> : fit ? <div>{fit} {refs("scoreReasoning")}</div> :
+        fact>=0 && <div>{brief.accountFacts[fact]} {refs("accountFacts."+fact)}</div>}
+      {angle?<div>{angle} {refs("pitchAngle")}</div>:plan.offer?<div>{plan.offer}</div>:
+        <div>Add your offer in Seller knowledge and refresh research for a tailored opener.</div>}
     </div>
-    <div className="qb-label">Likely objections and replies</div>
-    {plan.replies.map(o=><div key={o.index} className="qb-reply">
-      <strong>“{o.objection}”</strong> {refs("objections."+o.index+".objection")}
-      <div>{o.response} {refs("objections."+o.index+".response")}</div>
-    </div>)}
-    {!plan.replies.length&&<p>No tailored replies saved. Refresh research with your offer in the campaign brief.</p>}
+    <div className="play-grid">
+      <div className="play-script">
+        <div className="play-head"><strong>What to say</strong><CopyButton text={lines.join("\n\n")} label="talk track"/></div>
+        {["Open the call","Ask and listen","Ask for a meeting"].map((label,i)=>
+          <div key={label} className="play-line">
+            <span aria-hidden="true">{i+1}</span>
+            <div>
+              <div className="play-step">{label}
+                {!i&&openers.length>1&&<button type="button" onClick={()=>setAlternative((alternative+1)%openers.length)}>Try another opener</button>}
+              </div>
+              {lines[i]} {refs(["callOpeners."+(active?.index??plan.openerIndex),"questionsToAsk."+plan.questionIndex,"meetingAsk"][i])}
+            </div>
+          </div>)}
+      </div>
+      <div className="play-support">
+        <div className="play-head"><strong>Handle objections</strong></div>
+        {plan.replies.map(o=><details key={o.index} className="play-reply">
+          <summary>{o.objection}</summary>
+          <div><strong>{o.index<0?"Approved reply":"Suggested reply"}</strong>
+          {o.response} {refs("objections."+o.index+".response")}</div>
+        </details>)}
+        {!plan.replies.length&&<p>No replies saved. Refresh research with your offer in Seller knowledge.</p>}
+        {plan.offer&&<details className="play-reply"><summary>Your offer</summary><div>{plan.offer}</div></details>}
+      </div>
+    </div>
     {brief.detailStatus!=="building"&&actions}
     {!brief.detailStatus&&<details><summary>Full research</summary><div className="qb-full">{children}</div></details>}
     <details>

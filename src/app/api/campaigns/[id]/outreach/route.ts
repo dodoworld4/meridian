@@ -1,3 +1,6 @@
+import { loadSeller } from "@/lib/seller-knowledge-server";
+import { sellerPrompt } from "@/lib/seller-knowledge";
+import { accountForUser } from "@/lib/account";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
@@ -112,6 +115,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
        lead in one run gets a structurally different, intent-led email. */
     let batchIndex = usedSubjects.length;
 
+    const member = await accountForUser(user.id);
+    if (!member || member.account.id !== campaign.accountId) return NextResponse.json({error:"Campaign unavailable."},{status:404});
+    const knowledge = await loadSeller(member.account.id, campaign.id);
     for (const p of candidates) {
       const brief = parseBrief(p.briefJson);
       const suggestion = brief?.emailDraft;
@@ -132,7 +138,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         triggerEvents: brief?.triggerEvents,
         accountFacts: brief?.accountFacts,
         urgency: brief?.urgency,
-        sellerContext: campaign.brief,
+        sellerContext: sellerPrompt(knowledge.profile,campaign.brief),
         variantIndex: batchIndex,
         usedSubjects,
       });

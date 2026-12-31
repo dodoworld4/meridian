@@ -1,3 +1,5 @@
+import { loadSeller } from "@/lib/seller-knowledge-server";
+import { playbookGuidance, sellerPrompt } from "@/lib/seller-knowledge";
 import "server-only";
 import { createHash } from "node:crypto";
 import { after } from "next/server";
@@ -176,13 +178,14 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
   }
   const group = selected.slice(0, available);
   for (const rest of selected.slice(group.length)) { rest.status = "queued"; rest.attempts--; }
-  const [prospects, rejections] = await Promise.all([
+  const [prospects, rejections, seller] = await Promise.all([
     db.prospect.findMany({ where: {
       id: { in: group.map(i => i.id) }, campaignId: campaign.id, AND: [callable, { OR: [{status: {not:"researching"}}, {updatedAt:{lt:new Date(Date.now() - 120000)}}] }],
     } }),
     rejectionContext(campaign.id),
+    loadSeller(accountId,campaign.id),
   ]);
-  const sellerContext = [rejections, buyerContext(campaign.brief, campaign.buyerIcp)].filter(Boolean).join("\n");
+  const sellerContext = sellerPrompt(seller.profile,[rejections, buyerContext(campaign.brief, campaign.buyerIcp)].filter(Boolean).join("\n"));
   const icp = profile(campaign);
   const companySize = icp?.companySize?.trim() || "";
   const constraintChecks = new Map<string, Promise<CompanyConstraintCheck | null>>();
@@ -216,7 +219,7 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
               // Patch just this item under the worker lease. Sibling previews may
               // arrive concurrently. The final commit replaces all temporary data.
               const index = items.indexOf(item);
-              const preview = JSON.stringify({ ...call, usingBackup: backup || call.usingBackup });
+              const preview = JSON.stringify({ ...call, ...playbookGuidance(seller.profile,call.meetingAsk), usingBackup: backup || call.usingBackup });
               await db.$executeRaw`
                 UPDATE "CampaignJob" SET "items" = jsonb_set("items",
                   ARRAY[${String(index)}, 'callPreview']::text[], to_jsonb(${preview}::text)),
@@ -233,6 +236,7 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
     ]);
     const { result: brief, sample: costSample } = costed;
     brief.usingBackup ||= backup;
+    Object.assign(brief,playbookGuidance(seller.profile,brief.meetingAsk));
     if (constraintCheck && (!constraintCheck.verified || constraintCheck.sources.length)) brief.constraintCheck = constraintCheck;
     return { prospect, brief, costSample };
   }));

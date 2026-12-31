@@ -58,6 +58,9 @@ export interface CompanyConstraintCheck {
 }
 
 export interface ResearchBrief {
+  meetingAsk?: string;
+  playbookOffer?: string;
+  approvedReply?: {objection:string;response:string};
   detailStatus?: "building" | "unavailable";
   olderResults?: boolean;
   usingBackup?: boolean;

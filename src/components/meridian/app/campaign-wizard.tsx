@@ -1,4 +1,5 @@
 "use client";
+import SellerKnowledge from "./seller-knowledge";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -848,6 +849,7 @@ export default function CampaignWizard({ user, navigate }: WizardProps) {
           <h2 className="flex items-center gap-2 font-semibold tracking-tight">
             <Rocket className="h-4 w-4 text-gold" /> Ready to launch
           </h2>
+          {campaignId && <SellerKnowledge campaignId={campaignId} offer={icp?.productSummary} pains={icp?.painPoints} titles={icp?.targetTitles}/>}
           <dl className="mt-5 space-y-3 text-sm">
             <div className="flex justify-between gap-4 border-b border-line pb-3">
               <dt className="text-inkmuted">Campaign</dt>

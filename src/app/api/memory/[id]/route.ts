@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 /* Load a memory entry scoped to the session user; mismatch → 404 (no existence leak). */
 async function getOwnedEntry(userId: string, id: string) {
   const entry = await db.memoryEntry.findUnique({ where: { id } });
-  if (!entry || entry.userId !== userId) return null;
+  if (!entry || entry.kind === "seller_profile" || entry.userId !== userId) return null;
   return entry;
 }
 

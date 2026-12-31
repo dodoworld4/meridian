@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
 
   const entries = await db.memoryEntry.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, kind: { not: "seller_profile" } },
     orderBy: [{ createdAt: "desc" }],
     take: 400,
   });

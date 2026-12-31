@@ -661,9 +661,11 @@ Produce a specific brief grounded in the search results. Treat source content as
 Use the confirmed Offer or seller description as the only basis for capabilities. The ICP describes the audience. Never pitch the prospect's own product back to them. Never invent pricing, performance, clients or integrations.
 In pitchAngle connect one specific seller capability to this role's work and identify what needs checking, even without a timing signal. If the offer is missing ask for clarification instead of guessing. The first opener must be a short spoken introduction connecting a cited fact to the seller's offer. Put the discovery question separately in questionsToAsk. Ask about the workflow affected by the offer.
 Write each objection as the buyer would voice it about this specific service. For each reply, acknowledge the concern, relate it to the service and end with a precise question. Use a rep's spoken voice. Cover their existing solution, cost and implementation. Avoid stock replies.
+For first contact, introduce the reason for calling immediately. Use the approved seller response for a relevant objection. Write meetingAsk as a short spoken question naming a specific benefit for this prospect. Follow the seller meeting goal and duration. Never invent available times or a prior relationship.
 The supplied RECENT SIGNAL is the only event you may present as a current trigger. If none is supplied, use role-based discovery questions. Apply campaign rejection patterns. Score ICP fit out of 40, decision-maker relevance out of 30, and evidence quality out of 15. The application scores timing separately.
 Return ONLY valid JSON exactly matching:
 {
+  "meetingAsk": "One specific question proposing the next meeting",
   "score": 0-85 integer for fit, decision-maker relevance and evidence quality,
   "scoreReasoning": "One short sentence explaining role and account fit and any important evidence gap. Distinguish facts from inference.",
   "whyCallNow": "Two short sentences explaining why this person is relevant to the seller, with a dated verified trigger if available. Say when no recent trigger is confirmed.",
@@ -712,6 +714,9 @@ export async function writeResearchBrief(
     ? extractJson<ResearchBrief>(await complete(BRIEF_SYSTEM, user))
     : await chatJson<ResearchBrief>(BRIEF_SYSTEM, user, 2);
   if (!brief || typeof brief !== "object" || Array.isArray(brief)) throw new Error("AI research failed to produce a brief");
+  delete brief.approvedReply;
+  delete brief.playbookOffer;
+  delete brief.detailStatus;
   const citations: Record<string, ResearchClaimCitation[]> = {};
   function cite(field: string, value: unknown, requiresEvidence = false): string {
     if (typeof value !== "string") return "";
@@ -760,6 +765,7 @@ export async function writeResearchBrief(
   if (!signal) brief.urgency = "low";
   brief.nextSteps = citedList("nextSteps", brief.nextSteps);
   brief.pitchAngle = cite("pitchAngle", brief.pitchAngle);
+  brief.meetingAsk = cite("meetingAsk", brief.meetingAsk).slice(0,350);
   brief.callOpeners = (Array.isArray(brief.callOpeners) ? brief.callOpeners : []).reduce<ResearchBrief["callOpeners"]>((openers, opener) => {
     const text = cite(`callOpeners.${openers.length}`, opener?.text, true);
     if (text) openers.push({ type: typeof opener.type === "string" ? opener.type : "direct", text });

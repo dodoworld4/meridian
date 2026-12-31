@@ -5,8 +5,8 @@ import type { RankedItem } from "./rank";
 
 export type PhaseWriter = (phase: "call" | "details", system: string, input: string) => Promise<string>;
 
-const callInstructions = `Prepare the first, spoken part only. Keep it under 170 words. Return JSON:
-{"score":0,"scoreReasoning":"one sentence","whyCallNow":"one sourced sentence","urgency":"low","pitchAngle":"one specific offer-to-role connection","callOpeners":[{"type":"direct","text":"one natural opener with a cited fact [S1]"}],"questionsToAsk":["one discovery question"],"objections":[{"objection":"likely concern","response":"spoken reply ending in a question"}]}
+const callInstructions = `Prepare the first, spoken part only. Keep it under 200 words. Return JSON:
+{"meetingAsk":"one spoken question with the meeting duration, goal and prospect-specific payoff","score":0,"scoreReasoning":"one sentence","whyCallNow":"one sourced sentence","urgency":"low","pitchAngle":"one specific offer-to-role connection","callOpeners":[{"type":"direct","text":"one natural opener with a cited fact [S1]"}],"questionsToAsk":["one discovery question"],"objections":[{"objection":"likely concern","response":"spoken reply ending in a question"}]}
 Write two distinct objection and response pairs. Cite the actual source number, never a placeholder. Do not include drafts, extra openers or account history.`;
 
 const detailInstructions = `Complete the supporting research for the supplied call. Return JSON with these fields only:
@@ -34,7 +34,7 @@ export async function progressiveBrief(
   const call = await writeResearchBrief(prospect, seller, evidence, async (system, input) => {
     rawCall = await write("call", system.split("Return ONLY valid JSON exactly matching:")[0] + callInstructions, input);
     const fields = JSON.parse(rawCall);
-    rawCall = JSON.stringify(Object.fromEntries(["score","scoreReasoning","urgency","whyCallNow","pitchAngle",
+    rawCall = JSON.stringify(Object.fromEntries(["meetingAsk","score","scoreReasoning","urgency","whyCallNow","pitchAngle",
       "questionsToAsk","callOpeners","objections"].map(key=>[key,fields[key]])));
     return rawCall;
   });
