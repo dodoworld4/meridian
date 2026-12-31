@@ -1,4 +1,7 @@
 "use client";
+import type { SellerProfile } from "./seller-knowledge";
+type SellerResult = {profile: SellerProfile|null; overridden:boolean};
+const sellerPath = (id?:string) => "/api/seller-knowledge" + (id ? "?campaignId="+encodeURIComponent(id) : "");
 
 import Papa from "papaparse";
 export { parseLeadFile, parseLeadText, rowsToImport, type ParsedFile } from "./lead-import";
@@ -515,6 +518,8 @@ async function importLeadRows(id: string, rows: ImportRow[], onProgress?: (done:
 }
 
 export const api = {
+  sellerKnowledge:(id?:string)=>request<SellerResult>(sellerPath(id)),
+  saveSellerKnowledge:(id:string|undefined,profile:SellerProfile|null)=>request<SellerResult>(sellerPath(id),{method:"PUT",body:JSON.stringify(profile)}),
   me: () => request<{ user: UserDto | null }>("/api/auth/me"),
   login: (email: string, password: string) =>
     request<{ user: UserDto }>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),

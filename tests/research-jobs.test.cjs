@@ -423,3 +423,25 @@ test("a sourced call is published before details, stays consistent, and survives
     assert.deepEqual(result.accountFacts, fail ? [] : ["Offices in Pune."]);
   }
 });
+
+test("seller knowledge stays scoped and supplies the meeting goal and approved reply", async () => {
+  const rows = [];
+  const {load} = harness({memoryEntry:{findMany:async ({where}) =>
+    rows.filter(row=>where.id.in.includes(row.id))}});
+  const {sellerSchema,blankSeller,playbookGuidance,sellerPrompt}=load("lib/seller-knowledge");
+  const {sellerKey,loadSeller}=load("lib/seller-knowledge-server");
+  const {callPlan}=load("lib/call-plan");
+  const base={...blankSeller,offer:"We compare plans.",goal:"compare benefits",minutes:20,
+    objection:"Already covered",response:"When do you review benefits?"};
+  assert.equal(sellerSchema.safeParse({...base,response:""}).success,false);
+  rows.push({id:sellerKey("a"),body:JSON.stringify(base)},
+    {id:sellerKey("a","c"),body:JSON.stringify({...base,offer:"Custom offer"})});
+  assert.equal((await loadSeller("a","c")).profile.offer,"Custom offer");
+  assert.equal((await loadSeller("a","d")).profile.offer,base.offer);
+  assert.equal((await loadSeller("b","c")).profile,null);
+  assert.ok(sellerPrompt(base,"ICP").includes(base.response));
+  const play=callPlan({name:"Sam"},{...playbookGuidance(base),callOpeners:[],objections:[]});
+  assert.match(play.meetingAsk,/20 minutes to compare benefits/);
+  assert.equal(play.replies[0].response,base.response);
+  assert.equal(playbookGuidance(base,"Can we review this?").meetingAsk,"Can we review this?");
+});

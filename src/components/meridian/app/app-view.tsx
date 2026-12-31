@@ -1,4 +1,5 @@
 "use client";
+import SellerKnowledge from "./seller-knowledge";
 
 import dynamicImport from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
@@ -733,6 +734,7 @@ function SettingsView({
   const initialTab = (() => {
     if (typeof window === "undefined") return "profile";
     const h = window.location.hash;
+    if (h.includes("tab=seller")) return "seller";
     if (h.includes("tab=security")) return "security";
     if (h.includes("tab=plan")) return "plan";
     return "profile";
@@ -745,7 +747,8 @@ function SettingsView({
   useEffect(() => {
     const sync = () => {
       const h = window.location.hash;
-      if (h.includes("tab=security")) setTab("security");
+      if (h.includes("tab=seller")) setTab("seller");
+      else if (h.includes("tab=security")) setTab("security");
       else if (h.includes("tab=plan")) setTab("plan");
       else setTab("profile");
     };
@@ -760,6 +763,7 @@ function SettingsView({
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
         <TabsList className="desk-tabs">
           <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="seller">Seller knowledge</TabsTrigger>
           <TabsTrigger value="plan">Plan &amp; billing</TabsTrigger>
           <TabsTrigger value="team" className="gap-1.5">
             <Users className="h-3.5 w-3.5" /> Team
@@ -777,6 +781,7 @@ function SettingsView({
           )}
         </TabsList>
 
+        <TabsContent value="seller"><SellerKnowledge /></TabsContent>
         <TabsContent value="profile">
           <ProfileTab user={user} onUserUpdated={onUserUpdated} />
         </TabsContent>

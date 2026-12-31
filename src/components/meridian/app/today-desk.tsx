@@ -114,7 +114,7 @@ function Brief({row,user,draft,edit,open}:{row:Row;user:UserDto;draft?:string;ed
   const script=buildCallScript({...row,email:data.email,signal,brief:b});
   const intro="Hi "+row.name.split(" ")[0]+", this is "+(user.name||"[your name]")+(user.company?" from "+user.company:"")+". Do you have a minute?";
   const plan=b?callPlan(person,b):null;
-  const initial=[row.followUpAt?"I’m following up on our scheduled call.":"",plan?.opener||intro,plan?.question||script.questions[0],"Would it make sense to explore this in a short follow-up?"].filter(Boolean).join("\n\n");
+  const initial=[row.followUpAt?"I’m following up on our scheduled call.":"",plan?.opener||intro,plan?.question||script.questions[0],plan?.meetingAsk||"Would it make sense to explore this in a short follow-up?"].filter(Boolean).join("\n\n");
   const saved=data.callScript?.body??initial;
   const value=draft??saved;
   const version=data.callScript?.version??0;

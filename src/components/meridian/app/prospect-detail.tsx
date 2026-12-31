@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 type DetailTab = "brief" | ActionsTab;
 
 const TABS: { key: DetailTab; label: string }[] = [
-  { key: "brief", label: "Brief" },
+  { key: "brief", label: "Call playbook" },
   { key: "outreach", label: "Outreach" },
   { key: "pipeline", label: "Pipeline" },
 ];
@@ -79,7 +79,7 @@ export default function ProspectDetail({
   if (loading && !prospect) {
     return (
       <div className="flex min-h-full flex-col px-5 py-5 sm:px-6">
-        <p role="status" className="text-sm text-inkmuted">Opening brief…</p>
+        <p role="status" className="text-sm text-inkmuted">Opening playbook…</p>
         <div className="workspace-scan mt-3" aria-hidden="true" />
       </div>
     );

@@ -1,4 +1,5 @@
 "use client";
+import SellerKnowledge from "./seller-knowledge";
 
 import { EvidenceText } from "@/components/meridian/evidence-text";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -451,6 +452,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
         </div>
       </div>
 
+      {canManage && <SellerKnowledge campaignId={campaign.id} offer={campaign.buyerIcp?.productSummary} pains={campaign.buyerIcp?.painPoints} titles={campaign.buyerIcp?.targetTitles}/>}
       {campaign.buyerIcp && <div className="mt-3 rounded-lg border border-line p-3 text-sm">
         <p className="font-medium">Confirmed ICP · {campaign.buyerIcp.productSummary}</p>
         <p className="mt-1 break-words text-inkmuted">{[...campaign.buyerIcp.targetTitles, ...campaign.buyerIcp.targetIndustries, campaign.buyerIcp.companySize, ...campaign.buyerIcp.targetRegions].filter(Boolean).join(" · ")}</p>
@@ -818,7 +820,7 @@ function ProspectRow({
         </div>
         <div className="flex flex-none items-center gap-1.5">
           {prospect.callPreview ? (
-            <Button size="sm" variant="outline" onClick={onOpenBrief}>Open call brief</Button>
+            <Button size="sm" variant="outline" onClick={onOpenBrief}>Open playbook</Button>
           ) : prospect.status === "new" ? (
             <Button size="sm" variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={onResearch} disabled={disabled || !inCallList(prospect.outcome)}>
               <BrainCircuit className="h-3.5 w-3.5" /> Research
@@ -829,7 +831,7 @@ function ProspectRow({
             </Button>
           ) : (
             <Button size="sm" variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={onOpenBrief}>
-              <FileText className="h-3.5 w-3.5" /> Brief
+              <FileText className="h-3.5 w-3.5" /> Playbook
             </Button>
           )}
           <DropdownMenu>

@@ -125,7 +125,7 @@ export function buildCallScript(input: ScriptInput): CallScript {
       objectionReply(brief, PROCESS_OBJECTION_PATTERN) ||
       "That's fair — most teams have something in place. I'm not asking you to change anything today. Could I send you a short note on how we're different, and you can decide if it's worth ten minutes?",
     emailReply: objectionReply(brief, EMAIL_OBJECTION_PATTERN) || emailReplyFallback,
-    closing: `Thanks for your time, ${first}. I'll send over a short follow-up email — if it's useful, reply and we'll take it from there.`,
+    closing: text(brief?.meetingAsk) || `Thanks for your time, ${first}. I'll send over a short follow-up email — if it's useful, reply and we'll take it from there.`,
     fromSignal: Boolean(input.signal),
   };
 }
