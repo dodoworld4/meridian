@@ -162,8 +162,6 @@ export const PRICING_FOOTNOTES = {
   activation: "Paid plans are activated by Meridian after payment is confirmed.",
   afterTrial:
     "After the 7-day trial, new research pauses until you choose a plan — your campaigns and saved briefs stay viewable.",
-  allowance:
-    "Every plan's brief allowance is capped at price ÷ (4 × measured cost per brief), which holds a 75% gross-margin floor.",
 } as const;
 
 export function isPlanTier(value: string | null | undefined): value is PlanTier {

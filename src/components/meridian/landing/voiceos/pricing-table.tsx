@@ -223,7 +223,6 @@ export function PricingTable({
           <p>{PRICING_FOOTNOTES.briefs}</p>
           <p>{PRICING_FOOTNOTES.billing}</p>
           <p>{PRICING_FOOTNOTES.activation} {PRICING_FOOTNOTES.afterTrial}</p>
-          <p>{PRICING_FOOTNOTES.allowance}</p>
         </div>
       </Reveal>
     </div>
