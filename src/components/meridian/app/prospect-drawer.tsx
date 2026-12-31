@@ -49,7 +49,7 @@ interface Props {
 }
 
 export default function ProspectDrawer({ sellerOffer, prospect, onClose, researching, trackingDisabled, onUpdate, onWatch, onResearch, onOutreachChanged, onPhoneImported }: Props) {
-  const brief = useMemo(() => prospect ? readClassicBrief(prospect) : null, [prospect?.briefJson]);
+  const brief = useMemo(() => prospect ? readClassicBrief(prospect.callPreview ? {...prospect,briefJson:prospect.callPreview} : prospect) : null, [prospect?.briefJson, prospect?.callPreview]);
   const [activity, setActivity] = useState<ActivityEventDto[] | null>(null);
 
   // Load the pipeline timeline each time a prospect is opened
@@ -141,7 +141,7 @@ export default function ProspectDrawer({ sellerOffer, prospect, onClose, researc
               <p className="mt-1 text-sm text-inkmuted">{apolloMatch}</p>
             </section>
           )}
-          {(researching || prospect.status === "researching") && <ResearchProgress name={prospect.name} />}
+          {!prospect.callPreview && (researching || prospect.status === "researching") && <ResearchProgress name={prospect.name} />}
           {!brief && <CallWorkspace key={prospect.id} prospect={prospect} disabled={trackingDisabled} onUpdate={onUpdate} />}
           {!brief ? (
             !researching && prospect.status !== "researching" && <div className="rounded-2xl border border-dashed border-line2 bg-panel px-6 py-10 text-center">

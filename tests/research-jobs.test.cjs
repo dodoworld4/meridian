@@ -389,3 +389,37 @@ test("discovery returns unverified evidence without inventing a lead during an A
   assert.equal(found.length,0);
   assert.equal(raw[0].url,"https://acme.com/team");
 });
+
+test("a sourced call is published before details, stays consistent, and survives a failed second pass", async () => {
+  const { load } = harness();
+  const { progressiveBrief, validPhase } = load("lib/research/progressive");
+  const evidence = [{ title: "Example Co offices", url: "https://example.org/news",
+    snippet: "Example Co has offices in Pune.", publishedAt: null, providers: ["exa"] }];
+  const call = { score: 68, scoreReasoning: "Finance leader", urgency: "low",
+    pitchAngle: "Explore billing work across offices.", questionsToAsk: ["Who tracks invoices?"],
+    objections: [{ objection: "We use an ERP.", response: "How do you manage exceptions?" }],
+    callOpeners: [{type:"direct",text:"I saw the Pune office. [S1] Can I ask about billing?"}] };
+  for (const fail of [false, true]) {
+    let preview;
+    const result = await progressiveBrief({ name: "Alex", company: "Example Co" }, buyer.productSummary, evidence,
+      async (phase, system, input) => {
+        assert.ok(input.includes(buyer.productSummary));
+        if (phase === "call") {
+          assert.equal(validPhase("call", JSON.stringify(call)), true);
+          return JSON.stringify(call);
+        }
+        assert.equal(preview.detailStatus, "building");
+        assert.equal(preview.emailDraft.body, "");
+        assert.equal(preview.claimCitations["callOpeners.0"][0].sourceUrls[0], evidence[0].url);
+        if (fail) throw new Error("Provider timeout");
+        return JSON.stringify({score: 99, pitchAngle: "Do not overwrite", nextSteps: ["Confirm process"],
+          emailDraft: {subject:"Billing", body:"How are invoices handled?"}, linkedinDraft:"Hello",
+          accountFacts: ["Offices in Pune. [S1]", "Unknown fact. [S99]"]});
+      }, async value => { preview = value; });
+    assert.equal(result.detailStatus, fail ? "unavailable" : undefined);
+    assert.deepEqual(result.callOpeners, preview.callOpeners);
+    assert.equal(result.score, preview.score);
+    assert.equal(result.pitchAngle, call.pitchAngle);
+    assert.deepEqual(result.accountFacts, fail ? [] : ["Offices in Pune."]);
+  }
+});

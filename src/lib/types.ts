@@ -58,6 +58,7 @@ export interface CompanyConstraintCheck {
 }
 
 export interface ResearchBrief {
+  detailStatus?: "building" | "unavailable";
   olderResults?: boolean;
   usingBackup?: boolean;
   generationMode?: "ai" | "evidence-only";

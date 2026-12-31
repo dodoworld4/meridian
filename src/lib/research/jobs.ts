@@ -80,6 +80,7 @@ export async function failJob(id: string, warning: string) {
     const items = itemsOf(job);
     for (const item of items) {
       if (item.status === "done" || item.status === "needs attention") continue;
+      delete item.callPreview;
       item.status = "needs attention";
       item.message = warning;
       delete item.retryAt;

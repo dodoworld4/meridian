@@ -9,12 +9,14 @@ import { researchSettings } from "./settings";
 import { providers, type ResearchProspectInput } from "./types";
 import { webSearch } from "./web-search";
 import { companySite } from "./urls";
+import { progressiveBrief, type PhaseWriter } from "./progressive";
 import { quickBrief } from "./quick-brief";
 
 interface ResearchOptions {
   sellerContext?: string;
   complete?: (system: string, prompt: string) => Promise<string>;
   batch?: boolean;
+  progressive?: {write: PhaseWriter; publish: (brief: ResearchBrief) => Promise<void>};
   force?: boolean;
 }
 
@@ -55,7 +57,19 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
     if (!evidence.length) throw new Error("No public research evidence found.");
     let brief: ResearchBrief;
     try {
-      brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);
+      if (options.progressive) {
+        const { write, publish } = options.progressive;
+        try {
+          brief = await progressiveBrief(prospect, sellerContext, evidence, write,
+            call => publish({ ...call, olderResults, usingBackup }));
+        } catch (error) {
+          // An unusable first pass should not prevent the original full research path.
+          if (!options.complete) throw error;
+          brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);
+        }
+      } else {
+        brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);
+      }
       brief.generationMode = "ai";
     } catch (error) {
       console.warn("research.brief_evidence_fallback", { prospectId: id, error: error instanceof Error ? error.name : "UnknownError" });
@@ -68,7 +82,7 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
     brief.olderResults = !!olderResults;
     brief.usingBackup = !!usingBackup;
 
-    if (id) {
+    if (id && !brief.detailStatus) {
       const ttl = brief.generationMode === "evidence-only" ? 5 * 60_000 : researchSettings.cacheTtlMs;
       const data = { inputKey, briefJson: JSON.stringify(brief), expiresAt: new Date(Date.now() + ttl) };
       await db.prospectResearch.upsert({ where: { prospectId: id }, create: { prospectId: id, ...data }, update: data });

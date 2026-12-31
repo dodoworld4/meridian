@@ -40,6 +40,8 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
   const angle=brief.generationMode!=="evidence-only" && brief.pitchAngle.trim();
   const fit=links("scoreReasoning").length && brief.scoreReasoning!==angle ? brief.scoreReasoning : "";
   return <div className="qb">
+    {brief.detailStatus==="building"&&<p role="status" className="qb-progress">Call brief ready. Checking fit and preparing details in the background. Confirm the match before outreach.</p>}
+    {brief.detailStatus==="unavailable"&&<p role="status" className="qb-warning">Call brief saved. Extended research could not finish. Refresh research to try again.</p>}
     <div className="qb-label">Why call{showScore&&<span>Fit {brief.score}/100</span>}</div>
     {brief.generationMode==="evidence-only"&&<p>Preliminary evidence only. Refresh the brief for tailored call guidance.</p>}
     {(brief.olderResults||brief.usingBackup||!urls.length||brief.constraintCheck?.verified===false)&&
@@ -63,8 +65,8 @@ export default function QuickBrief({person,brief,children,actions,showScore}:{
       <div>{o.response} {refs("objections."+o.index+".response")}</div>
     </div>)}
     {!plan.replies.length&&<p>No tailored replies saved. Refresh research with your offer in the campaign brief.</p>}
-    {actions}
-    <details><summary>Full research</summary><div className="qb-full">{children}</div></details>
+    {brief.detailStatus!=="building"&&actions}
+    {!brief.detailStatus&&<details><summary>Full research</summary><div className="qb-full">{children}</div></details>}
     <details>
       <summary>Research sources ({urls.length})</summary>
       {!urls.length&&<p>No links saved. Refresh research to find sources.</p>}

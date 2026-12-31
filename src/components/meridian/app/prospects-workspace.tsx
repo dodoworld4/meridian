@@ -44,6 +44,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
   const [failedId, setFailedId] = useState<string | null>(null);
   const [retryDetail, setRetryDetail] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<{id:string;json:string} | null>(null);
   const [researching, setResearching] = useState<string | null>(null);
   const [listError, setListError] = useState("");
   const [reviewError, setReviewError] = useState("");
@@ -164,6 +165,8 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
           if (current?.items?.[0]?.message) setReviewError(current.items[0].message);
           break;
         }
+        const json = current.items?.find(item=>item.id===id)?.callPreview;
+        if(json) setPreview(old=>old?.json===json ? old : {id,json});
         previous = current;
       }
       const { prospect } = await api.getProspect(id);
@@ -172,6 +175,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
     } catch (err) {
       setReviewError(err instanceof Error ? err.message : "Could not research this prospect.");
     } finally {
+      setPreview(null);
       setResearching(null);
     }
   }
@@ -214,7 +218,7 @@ export default function ProspectsWorkspace({ navigate, prospectId, fromToday }: 
   const detail = (
     <ProspectDetail
       key={detailId ?? "empty"}
-      prospect={active}
+      prospect={active && preview?.id===active.id ? {...active,callPreview:preview.json} : active}
       loading={Boolean(opening)}
       researching={researching !== null}
       saving={saving}
