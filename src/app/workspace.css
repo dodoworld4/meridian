@@ -594,3 +594,5 @@
 .qb .qb-reply>div { margin-top:3px; }
 .qb details a.qb-source { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:9px 0; border-top:1px solid var(--line); color:#2647d9; font-size:13px; }
 .qb .qb-source:hover { text-decoration:underline; }
+
+.qb .qb-progress { border-left:3px solid #2647d9; background:#f3f6ff; color:#203880; padding:9px 12px; margin-bottom:12px; font-size:13px; }

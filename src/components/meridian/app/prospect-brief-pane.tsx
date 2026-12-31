@@ -46,12 +46,12 @@ export default function ProspectBriefPane({ prospect, loading, researching, canE
     );
   }
 
-  const brief = readClassicBrief(prospect);
+  const brief = readClassicBrief(prospect.callPreview ? {...prospect,briefJson:prospect.callPreview} : prospect);
   const hasBrief = Boolean(brief);
 
   return (
     <div key={prospect.id} className="workspace-enter min-w-0 px-4 py-4 sm:px-5">
-      {researching && (
+      {researching && !prospect.callPreview && (
         <div className="mb-5">
           <ResearchProgress name={prospect.name} />
         </div>

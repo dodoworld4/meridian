@@ -9,6 +9,7 @@ export type WorkItem = {
   retryAt?: number;
   message?: string;
   pending?: boolean;
+  callPreview?: string;
   raw?: { name: string; url: string; snippet: string; date: string; olderResults: boolean }[];
 };
 
@@ -28,6 +29,7 @@ export function begin(items: WorkItem[], size = 6) {
   const selected = items.filter(item => item.status === "running" || item.status === "queued" ||
     (item.status === "retrying" && (item.retryAt || 0) <= Date.now())).slice(0, size);
   for (const row of selected) {
+    delete row.callPreview;
     if (row.status !== "running") row.attempts++;
     row.status = "running";
     delete row.retryAt;

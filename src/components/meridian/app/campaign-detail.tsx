@@ -282,6 +282,10 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
     return list;
   }, [prospects, tierFilter, statusFilter, sortBy]);
 
+  const previews = useMemo(() => new Map(
+    job?.status === "running" ? (job.items ?? []).flatMap(item =>
+      item.callPreview ? [[item.id, item.callPreview] as const] : []) : []
+  ), [job]);
   const drawerProspect = prospects.find((p) => p.id === drawerId) || null;
 
   /* ---------------- bulk selection ---------------- */
@@ -630,7 +634,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
           visible.map((p) => (
             <ProspectRow
               key={p.id}
-              prospect={p}
+              prospect={previews.has(p.id) ? {...p, callPreview:previews.get(p.id)} : p}
               selected={selected.has(p.id)}
               onToggleSelect={(checked) => toggleSelect(p.id, checked)}
               onOpenBrief={() => setDrawerId(p.id)}
@@ -720,7 +724,7 @@ export default function CampaignDetail({ campaignId, user, navigate }: { campaig
 
       {/* Prospect brief drawer */}
       <ProspectDrawer sellerOffer={campaign.buyerIcp?.productSummary}
-        prospect={drawerProspect}
+        prospect={drawerProspect && {...drawerProspect, callPreview: previews.get(drawerProspect.id)}}
         onClose={() => setDrawerId(null)}
         researching={singleResearch?.id === drawerProspect?.id && Boolean(singleResearch)}
         trackingDisabled={researching || Boolean(singleResearch)}
@@ -813,7 +817,9 @@ function ProspectRow({
           <ProspectOutcome prospect={prospect} onUpdate={onOutcome} disabled={disabled} compact />
         </div>
         <div className="flex flex-none items-center gap-1.5">
-          {prospect.status === "new" ? (
+          {prospect.callPreview ? (
+            <Button size="sm" variant="outline" onClick={onOpenBrief}>Open call brief</Button>
+          ) : prospect.status === "new" ? (
             <Button size="sm" variant="outline" className="border-goldline text-gold hover:bg-goldsoft" onClick={onResearch} disabled={disabled || !inCallList(prospect.outcome)}>
               <BrainCircuit className="h-3.5 w-3.5" /> Research
             </Button>

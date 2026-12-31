@@ -27,7 +27,7 @@ export default function JobItems({ job, campaignId, onRetry }: {
       <summary className="cursor-pointer font-medium">Progress by item · {job.cursor}/{job.total}{job.failed ? " · " + job.failed + " need attention" : ""}</summary>
       <ul className="max-h-64 divide-y divide-line overflow-auto">
         {items.map(item => <li key={item.id} className="flex items-center justify-between gap-4 py-2">
-          <span>{item.label} · {job.status === "cancelled" && item.status !== "done" ? "stopped" : item.status}
+          <span>{item.label} · {job.status === "cancelled" && item.status !== "done" ? "stopped" : item.callPreview && job.status==="running" ? "Call brief ready. Preparing details." : item.status}
             {item.attempts > 1 && " · attempt " + item.attempts + "/5"}
             {item.message && <span className="block text-xs text-inkmuted">{item.message}</span>}</span>
           {["needs attention", "retrying"].includes(item.status) && job.status !== "cancelled" &&

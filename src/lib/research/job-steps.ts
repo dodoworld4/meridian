@@ -11,7 +11,8 @@ import { callableOutcome, rejectionContext, signalFromHits, targetCandidates } f
 import { enrichPublicEmails, sourceCampaignLeads } from "@/lib/campaign-leads";
 import { db } from "@/lib/db";
 import { parseFiltersJson } from "@/lib/filters";
-import { generateBrief } from "@/lib/ai/index";
+import { validPhase } from "./progressive";
+import { complete, generateBrief } from "@/lib/ai/index";
 import { makeItem, progress, rawSources, retry, type WorkItem } from "./work-items";
 import type { CompanyConstraintCheck, IcpAnalysis } from "@/lib/types";
 import { researchProspect } from "./index";
@@ -203,6 +204,29 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
         researchProspect({ ...prospect, icp }, {
           batch: true, force: job.force && !item.pending, sellerContext,
           complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
+          progressive: {
+            write: (phase, system, prompt) => complete(system, prompt, {
+              task: phase === "call" ? "brief-call" : "brief-details",
+              timeoutMs: phase === "call" ? 32000 : 42000,
+              maxTokens: phase === "call" ? 1200 : 2400,
+              validate: raw => validPhase(phase, raw),
+              onBackup: () => { backup = true; },
+            }),
+            publish: async call => {
+              // Patch just this item under the worker lease. Sibling previews may
+              // arrive concurrently. The final commit replaces all temporary data.
+              const index = items.indexOf(item);
+              const preview = JSON.stringify({ ...call, usingBackup: backup || call.usingBackup });
+              await db.$executeRaw`
+                UPDATE "CampaignJob" SET "items" = jsonb_set("items",
+                  ARRAY[${String(index)}, 'callPreview']::text[], to_jsonb(${preview}::text)),
+                  "updatedAt" = clock_timestamp() AT TIME ZONE 'UTC'
+                WHERE "id" = ${job.id} AND "campaignId" = ${campaign.id}
+                  AND "status" = 'running' AND "token" = ${job.token}
+                  AND "items" -> (${index}::int) ->> 'id' = ${prospect.id}
+              `;
+            },
+          },
         }),
       ),
       checkConstraints(prospect.company || ""),
@@ -249,7 +273,7 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
           await recordBriefCost(tx, { accountId, campaignId: campaign.id, prospectId: p.id, plan: charge.plan, month: charge.month, sample: costSample });
           row.pending = false;
           row.status = "done";
-          row.message = brief.olderResults ? "Using older results." : brief.usingBackup ? "Using a backup source." : "";
+          row.message = brief.detailStatus === "unavailable" ? "Call brief saved. Additional details unavailable." : brief.olderResults ? "Using older results." : brief.usingBackup ? "Using a backup source." : "";
         }
         await tx.prospect.update({ where: { id: p.id }, data: {
           status: ["new", "researching"].includes(p.status) ? "researched" : p.status,
