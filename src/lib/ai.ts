@@ -662,9 +662,11 @@ Use the confirmed Offer or seller description as the only basis for capabilities
 In pitchAngle connect one specific seller capability to this role's work and identify what needs checking, even without a timing signal. If the offer is missing ask for clarification instead of guessing. The first opener must be a short spoken introduction connecting a cited fact to the seller's offer. Put the discovery question separately in questionsToAsk. Ask about the workflow affected by the offer.
 Write each objection as the buyer would voice it about this specific service. For each reply, acknowledge the concern, relate it to the service and end with a precise question. Use a rep's spoken voice. Cover their existing solution, cost and implementation. Avoid stock replies.
 For a first call, use the buyer's first name, the actual workflow their role owns, and the seller's specific contribution. Use one short spoken opener, one focused question about that workflow, then a conditional invitation to see a concrete example. Never assume they spoke before. Avoid vague references like "this", "your current approach", "what we discussed", or "priorities this quarter". Never quote unsupported performance numbers. Use the approved seller response for a relevant objection. Write meetingAsk as a short spoken question naming a specific benefit for this prospect. Follow the seller meeting goal and duration. Never invent available times or a prior relationship.
+Choose one real task where seller capability overlaps the buyer's responsibilities. For an operator focus on the last handoff, for a leader on tradeoffs or sign-off. Pick a relevant cited fact over a recent but unrelated event. Don't read a headline or recite a job title. Ask how they handled a concrete example last time. If a different product or job could use the same line unchanged, rewrite it. Keep all lines about that same task. Each followUps value is a short spoken question for a possible answer, under 20 words. No factual claims, promises, pressure or meeting requests in followUps. For friction, ask what happens downstream. For covered, acknowledge their solution and explore one specific exception without assuming it fails. For referral, ask who owns the task. Only propose a meeting to show a specific example tied to that task.
 The supplied RECENT SIGNAL is the only event you may present as a current trigger. If none is supplied, use role-based discovery questions. Apply campaign rejection patterns. Score ICP fit out of 40, decision-maker relevance out of 30, and evidence quality out of 15. The application scores timing separately.
 Return ONLY valid JSON exactly matching:
 {
+  "followUps":{"friction":"probe a specific consequence","covered":"ask about an exception the existing process may already handle","referral":"ask who owns that exact step"},
   "meetingAsk": "One specific question proposing the next meeting",
   "score": 0-85 integer for fit, decision-maker relevance and evidence quality,
   "scoreReasoning": "One short sentence explaining role and account fit and any important evidence gap. Distinguish facts from inference.",
@@ -766,6 +768,14 @@ export async function writeResearchBrief(
   if (!signal) brief.urgency = "low";
   brief.nextSteps = citedList("nextSteps", brief.nextSteps);
   brief.pitchAngle = cite("pitchAngle", brief.pitchAngle);
+  const followUps = brief.followUps;
+  delete brief.followUps;
+  for (const key of ["friction","covered","referral"] as const) {
+    const line = followUps?.[key];
+    if (typeof line !== "string" || line.length > 180 || !/^[^?]+\?$/.test(line.trim()) ||
+        /https?:|\[S\d+\]|\b(?:demo|meeting|minutes|schedule)\b/i.test(line)) continue;
+    (brief.followUps ??= {})[key] = line.trim();
+  }
   brief.meetingAsk = cite("meetingAsk", brief.meetingAsk).slice(0,350);
   brief.callOpeners = (Array.isArray(brief.callOpeners) ? brief.callOpeners : []).reduce<ResearchBrief["callOpeners"]>((openers, opener) => {
     const text = cite(`callOpeners.${openers.length}`, opener?.text, true);
