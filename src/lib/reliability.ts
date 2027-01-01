@@ -100,7 +100,10 @@ function reportedBalance(provider: string, headers: Headers): Balance | undefine
 async function checkAvailability(id: string, provider: string) {
   const rows = await db.providerHealth.findMany({ where: { id: { in: provider.startsWith("gateway:") ? [id, "gateway"] : [id] } } });
   for (const row of rows) {
-    if (row.blockedUntil && row.blockedUntil.getTime() > Date.now()) throw new SkippedProvider("Circuit open");
+    if (row.blockedUntil && row.blockedUntil.getTime() > Date.now()) {
+      const limited = row.lastStatus === 429 && /rate_limit_exceeded/i.test(row.lastError || "");
+      throw new SkippedProvider("Circuit open", limited ? 429 : 0, row.blockedUntil.getTime() - Date.now());
+    }
     if (row.balanceAt && Date.now() - row.balanceAt.getTime() < DAY && row.remaining !== null &&
         row.remaining <= (row.allowance ?? 0) * 0.05) throw new SkippedProvider("Low balance");
   }
@@ -118,7 +121,7 @@ async function reserve(id: string, provider: string, day: string, probe?: boolea
   return rows[0].calls;
 }
 
-async function record(id: string, provider: string, day: string, status: number, error: string | null, calls: number) {
+async function record(id: string, provider: string, day: string, status: number, error: string | null, calls: number, delayMs: number) {
   const now = new Date();
   const limit = dailyLimit(provider);
   const restricted = [401, 402, 403, 429, 432, 433].includes(status) || /quota|credit|insufficient/i.test(error || "");
@@ -131,9 +134,14 @@ async function record(id: string, provider: string, day: string, status: number,
   });
   if (error) {
     await db.providerUsage.updateMany({ where: { id, day }, data: { failures: { increment: 1 } } });
-    if (provider !== "gateway" && state.consecutive >= 3) await db.providerHealth.updateMany({
-      where: { id, consecutive: { gte: 3 } }, data: { blockedUntil: new Date(Date.now() + 600_000) },
-    });
+    const throttled = provider.startsWith("gateway:") && status === 429 && /rate_limit_exceeded/i.test(error);
+    if (provider !== "gateway" && (throttled || state.consecutive >= 3)) {
+      const blockedUntil = new Date(Date.now() + Math.max(throttled ? 60_000 : 600_000, delayMs));
+      await db.providerHealth.updateMany({
+        where: { id, consecutive: { gte: throttled ? 1 : 3 }, OR: [{blockedUntil:null},{blockedUntil:{lt:blockedUntil}}] },
+        data: { blockedUntil },
+      });
+    }
     if (state.accessErrors === 2) await alertOwner(provider + "-access", provider + " returned repeated authentication, credit or quota errors.");
   }
   if (limit && (calls === Math.ceil(limit * 0.2) || calls === Math.ceil(limit * 0.8)))
@@ -158,10 +166,10 @@ export async function providerRequest<T>(opts: RequestOptions, endpoint: string 
     const started = performance.now();
     const day = today();
     let calls = 0, gatewayCalls = 0, status = 0;
-    const finish = async (error: string | null) => {
+    const finish = async (error: string | null, delayMs = 0) => {
       const [open] = await Promise.all([
-        record(id, provider, day, status, error, calls).catch(telemetryFailure),
-        gatewayCalls && record("gateway", "gateway", day, status, error, gatewayCalls).catch(telemetryFailure),
+        record(id, provider, day, status, error, calls, delayMs).catch(telemetryFailure),
+        gatewayCalls && record("gateway", "gateway", day, status, error, gatewayCalls, delayMs).catch(telemetryFailure),
       ]);
       return open;
     };
@@ -198,7 +206,10 @@ export async function providerRequest<T>(opts: RequestOptions, endpoint: string 
         costEstimateUsd: opts.costEstimateUsd, errorCode: status || (err instanceof Error ? err.name : "Error"), outcome: message, skipped });
       console.info("research.provider_request", details);
       if (skipped) throw err;
-      const open = await finish(message);
+      const delayMs = err instanceof ProviderError ? err.retryAfter : 0;
+      const open = await finish(message, delayMs);
+      if (provider.startsWith("gateway:") && status === 429 && /rate_limit_exceeded/i.test(message))
+        throw new ProviderError(message, status, Math.max(60_000, delayMs));
       const wait = Math.max(200 + Math.random() * 300, err instanceof ProviderError ? err.retryAfter : 0);
       if (attempt === 2 || opts.retry === false || open || signal.aborted || Date.now() + wait >= deadline ||
           !(status === 429 || status >= 500)) throw new ProviderError(message, status);

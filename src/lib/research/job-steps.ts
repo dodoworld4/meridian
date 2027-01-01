@@ -15,7 +15,7 @@ import { db } from "@/lib/db";
 import { parseFiltersJson } from "@/lib/filters";
 import { validPhase } from "./progressive";
 import { complete, generateBrief } from "@/lib/ai/index";
-import { makeItem, progress, rawSources, retry, type WorkItem } from "./work-items";
+import { makeItem, progress, rawSources, rateLimitedRetry, retry, type WorkItem } from "./work-items";
 import type { CompanyConstraintCheck, IcpAnalysis } from "@/lib/types";
 import { researchProspect } from "./index";
 import { canonicalUrlKey } from "./urls";
@@ -201,10 +201,11 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
     const prospect = prospects.find(p => p.id === item.id);
     if (!prospect || (!job.force && !item.pending && !prospect.briefPending && !["new", "researching"].includes(prospect.status))) return null;
     item.label = prospect.name;
-    let backup = false;
+    let backup = false, resumeAt = 0;
     const [costed, constraintCheck] = await Promise.all([
       withCostContext(() =>
         researchProspect({ ...prospect, icp }, {
+          onThrottle: ms => { resumeAt = Date.now() + ms; },
           batch: true, force: job.force && !item.pending, sellerContext,
           complete: (system, prompt) => generateBrief(system, prompt, () => { backup = true; }),
           progressive: {
@@ -238,10 +239,10 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
     brief.usingBackup ||= backup;
     Object.assign(brief,playbookGuidance(seller.profile,brief.meetingAsk));
     if (constraintCheck && (!constraintCheck.verified || constraintCheck.sources.length)) brief.constraintCheck = constraintCheck;
-    return { prospect, brief, costSample };
+    return { prospect, brief, costSample, resumeAt };
   }));
   return async tx => {
-    let saved = job.saved;
+    let saved = job.saved, pauseUntil = 0;
     for (const [index, result] of results.entries()) {
       const row = group[index];
       if (result.status === "rejected") {
@@ -250,7 +251,7 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
         continue;
       }
       if (!result.value) { retry(row, "Lead unavailable or already processed.", true); continue; }
-      const { prospect: p, brief, costSample } = result.value;
+      const { prospect: p, brief, costSample, resumeAt } = result.value;
       saved += await saveItem(tx, row, async () => {
         const limited = brief.generationMode === "evidence-only";
         const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Prospect" WHERE id = ${p.id} FOR UPDATE`;
@@ -260,7 +261,10 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
         }
         if (limited) {
           row.pending = true;
-          retry(row, "Brief pending. Evidence saved without charge.");
+          if (resumeAt) {
+            pauseUntil = Math.max(pauseUntil, resumeAt);
+            rateLimitedRetry(row, pauseUntil);
+          } else retry(row, "Brief pending. Evidence saved without charge.");
           // Preserve any previous full brief while a refreshed one is pending.
           if (p.briefJson && !p.briefJson.includes('"generationMode":"evidence-only"')) {
             await tx.prospect.update({ where: { id: p.id }, data: { briefPending: true } });
@@ -291,7 +295,12 @@ export async function briefStep(job: CampaignJob, campaign: Campaign, member: Me
         return limited ? 0 : 1;
       });
     }
-    return { ...progress(items), saved };
+    const next = progress(items);
+    if (pauseUntil && next.status === "queued") {
+      next.nextRunAt = new Date(Math.max(pauseUntil, next.nextRunAt instanceof Date ? next.nextRunAt.getTime() : 0));
+      next.warning = "AI rate limit reached. Research will resume automatically.";
+    }
+    return { ...next, saved };
   };
 }
 

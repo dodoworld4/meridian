@@ -149,7 +149,12 @@ test("campaign jobs on isolated PostgreSQL", { skip: !process.env.TEST_RESEARCH_
     assert.ok(url.includes("openai.com"));
     if (body.messages[0].content.includes("Extract public B2B")) return Response.json({choices:[{message:{content:'{"accounts":[],"people":[]}'}}]});
     if (failOne && body.messages[1].content.includes("Name: Broken Lead")) return Response.json({}, { status: 400 });
-    return Response.json({ choices: [{ message: { content: JSON.stringify({ score: 60, scoreReasoning: "Fit", questionsToAsk: ["Why now?"] }) } }] });
+    // Return valid first-call and detail payloads so parallel calls do not trip the invalid-response breaker.
+    const payload = body.messages[0].content.includes("Complete the supporting research")
+      ? {accountFacts:["Acme launched software. [S1]"],nextSteps:["Ask about billing"],emailDraft:{subject:"Billing",body:"Who handles invoices?"},linkedinDraft:"Could we connect?"}
+      : {score:60,scoreReasoning:"Fit",pitchAngle:"Review billing",callOpeners:[{type:"direct",text:"I saw the Acme news. [S1]"}],
+          questionsToAsk:["Who manages invoices?"],objections:[{objection:"We have an ERP.",response:"How do you manage exceptions?"}]};
+    return Response.json({choices:[{message:{content:JSON.stringify(payload)}}]});
   });
   const jobs = load("lib/research/jobs");
   const cron = load("app/api/cron/signals/route");
@@ -334,6 +339,45 @@ test("campaign jobs on isolated PostgreSQL", { skip: !process.env.TEST_RESEARCH_
     assert.equal(calls.length, 3);
     assert.doesNotMatch(JSON.stringify({mails,rows}),/very-secret/);
   });
+
+  await t.test("a throttled campaign waits before processing the rest and recovers two at a time", async () => {
+    let limited=true;
+    const batch=harness(db,async url=>{
+      if(url.includes("exa.ai")) return Response.json({results:[{title:"Acme",url:"https://acme.com/news",highlights:["Acme is growing"]}]});
+      if(limited)return Response.json({error:{code:"rate_limit_exceeded"}},{status:429,headers:{"Retry-After":"95"}});
+      return Response.json({choices:[{message:{content:JSON.stringify({score:65,scoreReasoning:"Fit",pitchAngle:"Billing",
+        callOpeners:[{type:"direct",text:"Acme is growing. [S1]"}],questionsToAsk:["Who manages billing?"],objections:[{objection:"Cost",response:"What is the budget?"}],
+        accountFacts:["Acme is growing. [S1]"],nextSteps:["Ask"],emailDraft:{body:"Hello",subject:"Billing"},linkedinDraft:"Hello"})}}]});
+    });
+    Object.assign(batch.env,{AI_GATEWAY_API_KEY:"test",AI_GATEWAY_MODEL:"queue/test",AI_GATEWAY_FALLBACK_MODELS:"",OPENAI_API_KEY:""});
+    const worker=batch.load("lib/research/jobs");
+    const rows=await db.prospect.createManyAndReturn({data:Array.from({length:8},(_,i)=>({campaignId:id,name:"Recovery "+i,company:"Acme"}))});
+    const before=(await db.accountUsage.findFirst()).briefs;
+    const run=await worker.startJob(id,user.id,{phase:"research",ids:rows.map(r=>r.id)});
+    await worker.runStep(run.id,headers);
+    const paused=await worker.jobStatus(id);
+    assert.equal(paused.preliminary,6);
+    assert.ok(await worker.nextDelay(run.id)>80);
+    assert.equal(paused.items.filter(row=>row.attempts===0).length,2);
+    assert.equal((await db.accountUsage.findFirst()).briefs,before);
+    limited=false;
+    await db.providerHealth.updateMany({where:{id:"gateway:queue/test"},data:{blockedUntil:null}});
+    await db.campaignJob.update({where:{id:run.id},data:{nextRunAt:null,items:paused.items.map(row=>({...row,retryAt:0}))}});
+    await worker.runStep(run.id,headers);
+    assert.equal((await worker.jobStatus(id)).saved,2);
+    for(let i=0;i<3;i++)await worker.runStep(run.id,headers);
+    assert.equal((await worker.jobStatus(id)).saved,8);
+    assert.equal((await db.accountUsage.findFirst()).briefs,before+8);
+  });
+
+  await t.test("a gateway rate limit persists the provider retry time", async () => {
+    const throttled = harness(db, async () => Response.json({error:{code:"rate_limit_exceeded"}},
+      {status:429,headers:{"Retry-After":"90"}}));
+    const request=()=>throttled.load("lib/reliability").providerRequest(
+      {provider:"gateway:limited/model",task:"brief-call"},"https://example.org",{},x=>x);
+    await assert.rejects(request(),e=>e.status===429 && e.retryAfter===90000);
+    await assert.rejects(request(),e=>e.status===429 && e.retryAfter>80000 && e.retryAfter<=90000);
+  });
 });
 
 test("a rate limited main model retries once and fails over before the direct provider", async () => {
@@ -500,4 +544,28 @@ test("discovery and follow-ups reflect the role, seller and buyer response",()=>
     followUps:{friction:"Which invoice missed the cutoff?"}});
   assert.equal(specific.questionIndex,1);
   assert.equal(specific.followUps.friction,"Which invoice missed the cutoff?");
+});
+
+test("brief throttling respects provider delay and moves to backup without duplicating requests",async()=>{
+  const calls=[];
+  const {env,load}=harness(null,async(url,init)=>{
+    const model=JSON.parse(init.body).model;
+    calls.push(model);
+    return Response.json({error:{code:"rate_limit_exceeded"}},{status:429,headers:{"Retry-After":model==="a/b"?"125":"90"}});
+  });
+  Object.assign(env,{AI_GATEWAY_API_KEY:"test",OPENAI_API_KEY:"",AI_GATEWAY_MODEL:"a/b",AI_GATEWAY_FALLBACK_MODELS:"c/d"});
+  await assert.rejects(load("lib/ai/index").complete("system","test",{task:"brief-call"}),
+    e=>e.status===429 && e.retryAfter>80000 && e.retryAfter<=90000);
+  assert.deepEqual(calls,["a/b","c/d"]);
+  const {rateLimitedRetry,makeItem,begin}=load("lib/research/work-items");
+  const row=makeItem("1");
+  row.attempts=4;
+  rateLimitedRetry(row,Date.now()+90000);
+  assert.equal(row.status,"retrying");
+  assert.ok(row.retryAt-Date.now()<=240000 && row.retryAt-Date.now()>230000);
+  assert.equal(begin([row]).length,0);
+  row.attempts=5;
+  rateLimitedRetry(row,Date.now()+90000);
+  assert.equal(row.status,"needs attention");
+  assert.doesNotMatch(row.message,/automatically/);
 });
