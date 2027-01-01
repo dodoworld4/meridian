@@ -173,7 +173,8 @@ export async function runStep(id: string, headers: Headers) {
       return false;
     }
     const items = itemsOf(job);
-    const selected = begin(items, job.phase === "search" || job.phase === "target" ? 1 : 6);
+    const recovering = job.phase === "research" && items.some(item => item.throttled);
+    const selected = begin(items, job.phase === "search" || job.phase === "target" ? 1 : recovering ? 2 : 6);
     const marked = await db.campaignJob.updateMany({ where: { id, token, status: "running" }, data: { items } });
     if (!marked.count) return false;
     const preparedAt = Date.now();

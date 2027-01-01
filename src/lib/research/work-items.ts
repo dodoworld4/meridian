@@ -9,6 +9,7 @@ export type WorkItem = {
   retryAt?: number;
   message?: string;
   pending?: boolean;
+  throttled?: boolean;
   callPreview?: string;
   raw?: { name: string; url: string; snippet: string; date: string; olderResults: boolean }[];
 };
@@ -44,6 +45,15 @@ export function retry(row: WorkItem, message: string, permanent = false) {
   } else {
     row.status = "retrying";
     row.retryAt = Date.now() + 15_000 * 4 ** (row.attempts - 1);
+  }
+}
+// Wait for capacity once per campaign instead of burning attempts on every queued lead.
+export function rateLimitedRetry(row: WorkItem, until: number) {
+  retry(row, "AI rate limit reached. Evidence saved without charge.");
+  row.throttled = true;
+  if (row.status === "retrying") {
+    row.retryAt = Math.max(until, Date.now() + Math.min(240_000, 60_000 * 2 ** (row.attempts - 1)));
+    row.message += " Retrying automatically.";
   }
 }
 export function rawSources(hits: SearchHit[]) {

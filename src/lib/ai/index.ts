@@ -67,6 +67,7 @@ function completionBudget(model: string, maxTokens = 10000) {
 }
 
 export async function complete(system: string, input: string, opts: Options) {
+  let retryAt = Infinity;
   const chain = opts.probe ? [opts.probe] : models();
   const end = Date.now() + (opts.timeoutMs ?? 60000);
   for (const [i, model] of chain.entries()) {
@@ -99,8 +100,12 @@ export async function complete(system: string, input: string, opts: Options) {
         });
       if (i || model.direct) opts.onBackup?.();
       return output;
-    } catch { /* The runner records each failure. Continue with the next model. */ }
+    } catch (error) {
+      if (error instanceof ProviderError && error.status === 429 && error.retryAfter > 0)
+        retryAt = Math.min(retryAt, Date.now() + error.retryAfter);
+    }
   }
+  if (Number.isFinite(retryAt)) throw new ProviderError("AI rate limited", 429, Math.max(1, retryAt - Date.now()));
   throw new ProviderError("AI models unavailable", 503);
 }
 

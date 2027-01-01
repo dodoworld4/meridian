@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { writeResearchBrief } from "@/lib/ai";
 import { recordSearchUsage } from "@/lib/cost";
+import { ProviderError } from "@/lib/reliability";
 import { db } from "@/lib/db";
 import type { ResearchBrief } from "@/lib/types";
 import { researchSettings } from "./settings";
@@ -14,6 +15,7 @@ import { quickBrief } from "./quick-brief";
 
 interface ResearchOptions {
   sellerContext?: string;
+  onThrottle?: (retryAfter: number) => void;
   complete?: (system: string, prompt: string) => Promise<string>;
   batch?: boolean;
   progressive?: {write: PhaseWriter; publish: (brief: ResearchBrief) => Promise<void>};
@@ -64,7 +66,7 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
             call => publish({ ...call, olderResults, usingBackup }));
         } catch (error) {
           // An unusable first pass should not prevent the original full research path.
-          if (!options.complete) throw error;
+          if (!options.complete || (error instanceof ProviderError && error.status === 429)) throw error;
           brief = await writeResearchBrief(prospect, sellerContext, evidence, options.complete);
         }
       } else {
@@ -72,6 +74,7 @@ export async function researchProspect(prospect: ResearchProspectInput, options:
       }
       brief.generationMode = "ai";
     } catch (error) {
+      if (error instanceof ProviderError && error.status === 429) options.onThrottle?.(error.retryAfter);
       console.warn("research.brief_evidence_fallback", { prospectId: id, error: error instanceof Error ? error.name : "UnknownError" });
       brief = await writeResearchBrief(prospect, sellerContext, evidence, async () => quickBrief(prospect, evidence));
       brief.generationMode = "evidence-only";
